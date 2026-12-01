@@ -161,6 +161,17 @@ body.off #offbar{display:block}
 .mapa{width:100%;height:220px;border:0;border-radius:16px;margin-top:10px;background:var(--card)}
 .clima{display:flex;gap:12px;align-items:center}.clima .ic{font-size:2rem}
 .lotado{color:#ffb4a8;font-weight:600}
+.levar summary{display:flex;justify-content:space-between;align-items:center;gap:10px;cursor:pointer;font-weight:700;list-style:none}
+.levar summary::-webkit-details-marker{display:none}
+.levar summary::after{content:"▾";color:var(--lima);transition:transform .15s}.levar[open] summary::after{transform:rotate(180deg)}
+.levar summary .meta{margin-left:auto;font-weight:400;font-size:.82rem}
+.litem{display:flex;align-items:center;gap:10px;padding:10px 0;border-top:1px solid var(--linha)}
+.levar summary+.litem{margin-top:10px}
+.litem label{flex:1;display:flex;align-items:center;gap:10px;margin:0;font-weight:500;color:var(--texto);cursor:pointer}
+.litem input{width:20px;height:20px;min-height:0;flex:0 0 auto;accent-color:var(--lima)}
+.litem input:checked+span{color:var(--mudo);text-decoration:line-through}
+.litem a{color:var(--lima);font-weight:600;font-size:.85rem;text-decoration:none;border:1px solid var(--lima);border-radius:99px;padding:4px 12px;white-space:nowrap}
+.levar .aviso{font-size:.78rem;margin:8px 0 0}
 
 /* Participantes e conversas privadas */
 .plist{padding:6px}
@@ -233,6 +244,58 @@ const SUPABASE_KEY = 'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZ
 const sb = supabase.createClient(SUPABASE_URL, SUPABASE_KEY);
 const CATS = {trilha:'Trilha',cachoeira:'Cachoeira',camping:'Camping',passeio:'Passeio',viagem:'Viagem'};
 const DIFS = {facil:'Fácil',moderada:'Moderada',dificil:'Difícil'};
+// ====== O QUE LEVAR: COLE AQUI SEUS LINKS DE AFILIADO DO MERCADO LIVRE ======
+// Cada item tem: n = nome que aparece, b = o que buscar no Mercado Livre, l = seu link de afiliado.
+// Enquanto "l" estiver vazio (''), o botão abre uma busca normal no Mercado Livre (sem comissão).
+// Para ganhar comissão: gere o link do produto no painel de afiliados e cole entre as aspas do "l".
+const LEVAR = {
+  base: [
+    {n:'Garrafa ou mochila de hidratação', b:'garrafa termica trilha', l:''},
+    {n:'Protetor solar', b:'protetor solar fps 50', l:''},
+    {n:'Lanche leve (castanhas, barra de cereal)', b:'mix castanhas', l:''},
+    {n:'Saco para trazer o lixo de volta', b:'saco estanque', l:''},
+    {n:'Celular carregado + bateria extra', b:'power bank 10000mah', l:''}
+  ],
+  trilha: [
+    {n:'Tênis ou bota de trilha', b:'bota trilha impermeavel', l:''},
+    {n:'Mochila de ataque (20 a 30 L)', b:'mochila trilha 30 litros', l:''},
+    {n:'Corta-vento ou capa de chuva', b:'jaqueta corta vento impermeavel', l:''},
+    {n:'Boné ou chapéu', b:'chapeu trekking protecao uv', l:''}
+  ],
+  cachoeira: [
+    {n:'Roupa de banho e toalha de secagem rápida', b:'toalha microfibra secagem rapida', l:''},
+    {n:'Sandália ou papete com boa aderência', b:'papete trilha', l:''},
+    {n:'Saco estanque para celular e documentos', b:'bolsa estanque celular', l:''},
+    {n:'Muda de roupa seca', b:'saco estanque 10 litros', l:''}
+  ],
+  camping: [
+    {n:'Barraca', b:'barraca camping 4 pessoas', l:''},
+    {n:'Saco de dormir', b:'saco de dormir', l:''},
+    {n:'Isolante térmico', b:'isolante termico camping', l:''},
+    {n:'Lanterna de cabeça', b:'lanterna de cabeca recarregavel', l:''},
+    {n:'Fogareiro e cartucho de gás', b:'fogareiro camping', l:''},
+    {n:'Agasalho (na Serra esfria à noite)', b:'jaqueta fleece', l:''}
+  ],
+  passeio: [
+    {n:'Tênis confortável', b:'tenis caminhada', l:''},
+    {n:'Mochila pequena', b:'mochila pequena impermeavel', l:''},
+    {n:'Agasalho leve', b:'jaqueta corta vento', l:''}
+  ],
+  viagem: [
+    {n:'Mochila ou mala de viagem', b:'mochila viagem 40 litros', l:''},
+    {n:'Organizadores de mala', b:'organizador de mala', l:''},
+    {n:'Kit de higiene', b:'necessaire viagem', l:''},
+    {n:'Agasalho e capa de chuva', b:'capa de chuva', l:''}
+  ],
+  dificil: [
+    {n:'Bastões de caminhada', b:'bastao caminhada trekking', l:''},
+    {n:'Kit de primeiros socorros', b:'kit primeiros socorros', l:''},
+    {n:'Lanterna de cabeça (caso escureça)', b:'lanterna de cabeca', l:''},
+    {n:'Apito de emergência', b:'apito emergencia', l:''}
+  ]
+};
+// ============================================================================
+
 const CIDADES = ['Gramado','Canela','São Francisco de Paula','Cambará do Sul','Nova Petrópolis','Igrejinha','Três Coroas','Picada Café'];
 const S = {user:undefined,profile:null,tab:'inicio',acts:[],f:{city:'',cat:'',dif:''},msg:null,authMode:'login',edit:null,group:null,msgs:[],opts:[],canal:null,rep:null,blocks:[],notifs:[],notifCanal:null};
 const $ = id => document.getElementById(id);
@@ -567,6 +630,29 @@ function chatHtml() {
     return `<div class="bolha ${eu ? 'eu' : ''}">${eu ? '' : `<small>${esc(m.profiles?.name || 'Alguém')}</small>`}${esc(m.content)}<time>${horaMsg(m.created_at)}</time>${eu ? '' : `<details class="mm"><summary>Opções</summary><button class="link" onclick="abreDenuncia('mensagem','${m.id}','${m.user_id}')">Denunciar</button> · <button class="link" onclick="bloquear('${m.user_id}')">Bloquear</button></details>`}</div>`; }).join('')
     : '<div class="vazio">Nenhuma mensagem ainda. Diga um oi!</div>';
 }
+// ---------- O que levar ----------
+function itensLevar(a) {
+  const extra = a.difficulty === 'dificil' && ['trilha','cachoeira','camping'].includes(a.category) ? LEVAR.dificil : [];
+  const vistos = new Set();
+  return [...(LEVAR[a.category] || []), ...extra, ...LEVAR.base].filter(i => !vistos.has(i.n) && vistos.add(i.n));
+}
+const linkLevar = i => i.l || `https://lista.mercadolivre.com.br/${encodeURIComponent(i.b.trim().replace(/\s+/g, '-'))}`;
+function levarMarcados(id) { try { return JSON.parse(localStorage.getItem('bj_levar_' + id) || '[]'); } catch (e) { return []; } }
+function marcaLevar(id, idx, ok) {
+  const m = new Set(levarMarcados(id)); ok ? m.add(idx) : m.delete(idx);
+  try { localStorage.setItem('bj_levar_' + id, JSON.stringify([...m])); } catch (e) {}
+  const lista = itensLevar(S.acts.find(x => x.id === id) || {});
+  const c = $('levarN'); if (c) c.textContent = `${m.size} de ${lista.length} separados`;
+}
+function levarHtml(a) {
+  const itens = itensLevar(a); if (!itens.length) return '';
+  const m = levarMarcados(a.id);
+  return `<h3 class="sec-t">O que levar</h3><details class="card levar" ${m.length < itens.length ? 'open' : ''}>
+  <summary><span>Checklist para ${esc((CATS[a.category] || 'a atividade').toLowerCase())}</span><span id="levarN" class="meta">${m.length} de ${itens.length} separados</span></summary>
+  ${itens.map((i, k) => `<div class="litem"><label><input type="checkbox" ${m.includes(k) ? 'checked' : ''} onchange="marcaLevar('${a.id}',${k},this.checked)"><span>${esc(i.n)}</span></label>
+  <a href="${esc(linkLevar(i))}" target="_blank" rel="sponsored noopener">Ver</a></div>`).join('')}
+  <p class="meta aviso">Marque o que já separou (fica salvo só neste aparelho). Alguns links são de afiliado: o Bora Junto pode ganhar uma comissão, sem custo extra para você.</p></details>`;
+}
 function telaGrupo() {
   const a = S.acts.find(x => x.id === S.group);
   if (!a) return `<div class="wrap">${semNada('users', 'Grupo não encontrado', 'Esta atividade pode ter sido removida.', `<button onclick="go('comunidade')">Voltar para Grupos</button>`)}</div>`;
@@ -584,6 +670,7 @@ function telaGrupo() {
   ${mapaEmbed(a)}
   ${participantesHtml(a)}
   <h3 class="sec-t">Previsão do tempo</h3><div class="card">${climaBox(a, false)}</div>
+  ${levarHtml(a)}
   <div class="card"><b>Dicas de segurança</b><p class="meta" style="margin:6px 0 0">Combine o primeiro encontro em local público, avise alguém de confiança sobre o local e o horário, leve água e confira a previsão do tempo. Emergência: 192 (SAMU), 193 (Bombeiros), 190 (Polícia).</p></div>
   <h3 class="sec-t">Datas</h3><div class="card">${ops}
   <div class="row" style="margin-top:8px"><input id="nd" type="date" min="${hoje()}" aria-label="Sugerir uma data"><button class="sec" onclick="propor()">Sugerir data</button></div>
