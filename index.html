@@ -171,6 +171,7 @@ body.off #offbar{display:block}
 .litem input{width:20px;height:20px;min-height:0;flex:0 0 auto;accent-color:var(--lima)}
 .litem input:checked+span{color:var(--mudo);text-decoration:line-through}
 .litem a{color:var(--lima);font-weight:600;font-size:.85rem;text-decoration:none;border:1px solid var(--lima);border-radius:99px;padding:4px 12px;white-space:nowrap}
+.vertodos{display:block;text-align:center;margin-top:12px;background:var(--lima);color:var(--on-lima);font-weight:700;border-radius:13px;padding:12px 16px;text-decoration:none}
 .levar .aviso{font-size:.78rem;margin:8px 0 0}
 
 /* Participantes e conversas privadas */
@@ -293,6 +294,17 @@ const LEVAR = {
     {n:'Lanterna de cabeça (caso escureça)', b:'lanterna de cabeca', l:''},
     {n:'Apito de emergência', b:'apito emergencia', l:''}
   ]
+};
+// ====== LISTAS DE AFILIADO DO MERCADO LIVRE (um link por categoria) ======
+// Cole o link de compartilhar de cada lista entre as aspas. "geral" é usado quando a categoria ficar vazia.
+// Se tiver só UMA lista para tudo, cole só no "geral".
+const LISTAS_ML = {
+  geral: 'https://meli.la/2mir8K9',
+  trilha: '',
+  cachoeira: '',
+  camping: '',
+  passeio: '',
+  viagem: ''
 };
 // ============================================================================
 
@@ -636,7 +648,8 @@ function itensLevar(a) {
   const vistos = new Set();
   return [...(LEVAR[a.category] || []), ...extra, ...LEVAR.base].filter(i => !vistos.has(i.n) && vistos.add(i.n));
 }
-const linkLevar = i => i.l || `https://lista.mercadolivre.com.br/${encodeURIComponent(i.b.trim().replace(/\s+/g, '-'))}`;
+const listaDe = a => LISTAS_ML[a.category] || LISTAS_ML.geral || '';
+const linkLevar = (i, a) => i.l || (a && listaDe(a)) || `https://lista.mercadolivre.com.br/${encodeURIComponent(i.b.trim().replace(/\s+/g, '-'))}`;
 function levarMarcados(id) { try { return JSON.parse(localStorage.getItem('bj_levar_' + id) || '[]'); } catch (e) { return []; } }
 function marcaLevar(id, idx, ok) {
   const m = new Set(levarMarcados(id)); ok ? m.add(idx) : m.delete(idx);
@@ -650,7 +663,8 @@ function levarHtml(a) {
   return `<h3 class="sec-t">O que levar</h3><details class="card levar" ${m.length < itens.length ? 'open' : ''}>
   <summary><span>Checklist para ${esc((CATS[a.category] || 'a atividade').toLowerCase())}</span><span id="levarN" class="meta">${m.length} de ${itens.length} separados</span></summary>
   ${itens.map((i, k) => `<div class="litem"><label><input type="checkbox" ${m.includes(k) ? 'checked' : ''} onchange="marcaLevar('${a.id}',${k},this.checked)"><span>${esc(i.n)}</span></label>
-  <a href="${esc(linkLevar(i))}" target="_blank" rel="sponsored noopener">Ver</a></div>`).join('')}
+  <a href="${esc(linkLevar(i, a))}" target="_blank" rel="sponsored noopener">Ver</a></div>`).join('')}
+  ${listaDe(a) ? `<a class="vertodos" href="${esc(listaDe(a))}" target="_blank" rel="sponsored noopener">Ver todos os itens no Mercado Livre</a>` : ''}
   <p class="meta aviso">Marque o que já separou (fica salvo só neste aparelho). Alguns links são de afiliado: o Bora Junto pode ganhar uma comissão, sem custo extra para você.</p></details>`;
 }
 function telaGrupo() {
