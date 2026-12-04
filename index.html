@@ -205,6 +205,10 @@ nav button{position:relative}nav .nb{position:absolute;top:5px;left:calc(50% + 6
 .pilha>span:last-child{margin-left:10px}
 .fim{position:absolute;right:56px;top:12px;background:rgba(11,15,12,.78);border-radius:99px;padding:3px 12px;font-size:.78rem;font-weight:600;color:#ffd0c9}
 .grp.velha .topo{filter:saturate(.45) brightness(.85)}
+.fim.adi{color:#ffe3a3}
+.stb{border-radius:14px;padding:12px 14px;margin-top:12px;background:#3a1d19;color:#ffd0c9}
+.stb.adi{background:#3a311a;color:#ffe3a3}
+.stb b{display:block;margin-bottom:2px}
 .gcapa{height:190px;border-radius:var(--r);position:relative;margin-bottom:14px;border:1px solid var(--linha)}
 .sub-t{font-size:.8rem;font-weight:800;letter-spacing:.1em;text-transform:uppercase;color:var(--mudo);margin:22px 0 10px}
 /* Álbum de fotos */
@@ -388,7 +392,7 @@ function pt(m) {
     ['same as the old','A nova senha precisa ser diferente da antiga.'],['rate limit','Muitas tentativas. Aguarde alguns minutos e tente de novo.'],
     ['For security purposes','Muitas tentativas. Aguarde um minuto e tente de novo.'],['Failed to fetch','Sem conexão com a internet. Tente de novo.'],
     ['NetworkError','Sem conexão com a internet. Tente de novo.'],['row-level security','Você não tem permissão para fazer isso.'],
-    ['duplicate key','Isso já existe.'],['LOTADO','Esta atividade está lotada.'],['JWT expired','Sua sessão expirou. Entre de novo.'],['VOLTA_PASSADA','O horário de volta precisa ser no futuro.'],['VOLTA_LONGE','O horário de volta pode ser no máximo 7 dias à frente.'],['seg_','O alerta de segurança ainda não foi ativado no banco de dados.'],['ALBUM_LIMITE','Você já enviou 10 fotos nesta atividade.'],['ALBUM_FECHADO','O envio de fotos deste álbum está fechado.'],['ALBUM_SEM_DATA','O álbum abre quando a data da atividade for definida.'],['Bucket not found','O álbum de fotos ainda não foi ativado no banco de dados.'],['album_','O álbum de fotos ainda não foi ativado no banco de dados.']];
+    ['duplicate key','Isso já existe.'],['LOTADO','Esta atividade está lotada.'],['EVENTO_CANCELADO','Esta atividade foi cancelada pelo organizador.'],['JWT expired','Sua sessão expirou. Entre de novo.'],['VOLTA_PASSADA','O horário de volta precisa ser no futuro.'],['VOLTA_LONGE','O horário de volta pode ser no máximo 7 dias à frente.'],['seg_','O alerta de segurança ainda não foi ativado no banco de dados.'],['ALBUM_LIMITE','Você já enviou 10 fotos nesta atividade.'],['ALBUM_FECHADO','O envio de fotos deste álbum está fechado.'],['ALBUM_SEM_DATA','O álbum abre quando a data da atividade for definida.'],['Bucket not found','O álbum de fotos ainda não foi ativado no banco de dados.'],['album_','O álbum de fotos ainda não foi ativado no banco de dados.']];
   for (const [k, v] of t) if (m.includes(k)) return v;
   return 'Algo deu errado. Tente de novo. (' + m + ')';
 }
@@ -551,7 +555,7 @@ function badge(a) {
 }
 const dataCurta = a => a.date_mode !== 'definida' || !a.event_date ? 'A combinar' : new Date(a.event_date + 'T12:00').toLocaleDateString('pt-BR', {weekday:'short', day:'2-digit', month:'short'}).replace(/\./g, '');
 // Atividade ainda válida para aparecer em Início e Explorar (as que já passaram ficam só em Comunidade).
-const ativa = a => !(a.date_mode === 'definida' && a.event_date && a.event_date < hoje());
+const ativa = a => a.status !== 'cancelado' && !(a.date_mode === 'definida' && a.event_date && a.event_date < hoje());
 function cardAtividade(a) {
   const eu = a.interests.some(i => i.user_id === S.user.id);
   const dono = a.creator_id === S.user.id;
@@ -560,7 +564,7 @@ function cardAtividade(a) {
     ? `<button onclick="editar('${a.id}')">Editar atividade</button><button class="per" onclick="excluir('${a.id}')">Excluir atividade</button>`
     : `<button onclick="abreDenuncia('atividade','${a.id}','${a.creator_id}')">Denunciar atividade</button><button class="per" onclick="bloquear('${a.creator_id}')">Bloquear criador</button>`;
   return `<article class="card ev"><div class="topo c-${a.category}" ${a.cover_url ? `style="background:linear-gradient(0deg,rgba(11,15,12,.75),rgba(11,15,12,.05) 60%),url('${esc(a.cover_url)}') center/cover"` : ''}>
-    <span class="tag">${CATS[a.category] || 'Atividade'}</span>${badge(a)}
+    <span class="tag">${CATS[a.category] || 'Atividade'}</span>${badge(a)}${a.status === 'adiado' ? '<span class="fim adi">Adiada</span>' : ''}
     <details class="menu"><summary aria-label="Mais opções">${ic('more')}</summary><div class="menu-l">${menu}</div></details></div>
   <div class="corpo"><h3>${esc(a.title)}</h3>
   <div class="info"><span>${ic('pin', 16)}${esc(a.city)}</span><span>${ic('cal', 16)}${dataCurta(a)}</span><span class="dif d-${a.difficulty}">${DIFS[a.difficulty] || ''}</span></div>
@@ -633,7 +637,7 @@ function telaComunidade() {
   const meus = S.acts.filter(a => a.interests.some(i => i.user_id === S.user.id));
   const chave = a => a.date_mode === 'definida' && a.event_date ? a.event_date : '9999'; // com data primeiro (a mais próxima no topo), depois "a combinar"
   const ativos = meus.filter(ativa).sort((x, y) => chave(x).localeCompare(chave(y)));
-  const antigos = meus.filter(a => !ativa(a)).sort((x, y) => y.event_date.localeCompare(x.event_date));
+  const antigos = meus.filter(a => !ativa(a)).sort((x, y) => (y.event_date || '').localeCompare(x.event_date || ''));
   return `<div class="wrap"><h2>Comunidade</h2>${abas}
   ${meus.length ? '' : semNada('users', 'Você ainda não está em nenhum grupo', 'Encontre uma atividade em Explorar e toque em “Bora junto”.', `<button onclick="go('explorar')">Explorar atividades</button>`)}
   ${ativos.map(cardGrupo).join('')}
@@ -649,12 +653,12 @@ function cardGrupo(a) {
   const avaliei = (a.reviews || []).some(r => r.user_id === S.user.id);
   const menu = (dono ? `<button onclick="editar('${a.id}')">Editar atividade</button>` : '') + `<button class="per" onclick="toggleInteresse('${a.id}',true)">Sair do grupo</button>`;
   return `<article class="card ev grp ${velha ? 'velha' : ''}"><div class="topo c-${a.category}" ${capaAttr(a)}>
-    <span class="tag">${CATS[a.category] || 'Atividade'}</span>${badge(a)}${velha ? '<span class="fim">Encerrada</span>' : ''}
+    <span class="tag">${CATS[a.category] || 'Atividade'}</span>${badge(a)}${a.status === 'cancelado' ? '<span class="fim">Cancelada</span>' : a.status === 'adiado' ? '<span class="fim adi">Adiada</span>' : velha ? '<span class="fim">Encerrada</span>' : ''}
     <details class="menu"><summary aria-label="Mais opções">${ic('more')}</summary><div class="menu-l">${menu}</div></details></div>
   <div class="corpo"><h3>${esc(a.title)}</h3>
   <div class="info"><span>${ic('pin', 16)}${esc(a.city)}</span><span>${ic('cal', 16)}${dataCurta(a)}</span>${dono ? '<span class="dif d-facil">Você organiza</span>' : ''}</div>
   ${pilhaHtml(a)}
-  <button class="full ${velha && avaliei ? 'sec' : ''}" onclick="abrirGrupo('${a.id}')">${velha ? (avaliei ? 'Abrir grupo' : 'Abrir e avaliar') : `${ic('chat', 18)} Abrir grupo`}</button></div></article>`;
+  <button class="full ${velha && avaliei ? 'sec' : ''}" onclick="abrirGrupo('${a.id}')">${velha ? (avaliei || a.status === 'cancelado' ? 'Abrir grupo' : 'Abrir e avaliar') : `${ic('chat', 18)} Abrir grupo`}</button></div></article>`;
 }
 const fd = d => new Date(d + 'T12:00').toLocaleDateString('pt-BR');
 const horaMsg = d => d ? new Date(d).toLocaleString('pt-BR', {day:'2-digit', month:'2-digit', hour:'2-digit', minute:'2-digit'}) : '';
@@ -701,12 +705,14 @@ function telaGrupo() {
   <h2>${esc(a.title)}</h2>
   <div class="info"><span>${ic('pin', 16)}${esc(a.city)}</span><span>${ic('cal', 16)}${dataTxt(a)}</span><span>${ic('users', 16)}${a.interests.length}${a.max_people ? '/' + a.max_people : ''} participante(s)</span></div>
   ${a.meeting_point ? `<div class="meta" style="margin-top:6px">Encontro: ${esc(a.meeting_point)}</div>` : ''}
+  ${statusFaixa(a)}
   <div class="meta" style="margin-top:6px">${mapaLink(a)}</div>
   ${mapaEmbed(a)}
   ${participantesHtml(a)}
   <h3 class="sec-t">Previsão do tempo</h3><div class="card">${climaBox(a, false)}</div>
+  ${dono ? statusOrganizador(a) : ''}
   ${levarHtml(a)}
-  ${segurancaHtml(a)}
+  ${a.status === 'cancelado' ? '' : segurancaHtml(a)}
   <h3 class="sec-t">Datas</h3><div class="card">${ops}
   <div class="row" style="margin-top:8px"><input id="nd" type="date" min="${hoje()}" aria-label="Sugerir uma data"><button class="sec" onclick="propor()">Sugerir data</button></div>
   ${dono ? `<div style="border-top:1px solid var(--linha);margin-top:14px;padding-top:12px"><b>Você organiza: defina a data quando quiser</b>
@@ -1108,12 +1114,49 @@ async function desbloquear(uid) {
 // ---------- Avaliações ----------
 const hoje = () => new Date().toLocaleDateString('en-CA'); // AAAA-MM-DD
 const passou = a => a.date_mode === 'definida' && a.event_date && a.event_date <= hoje();
+// ---------- Cancelar / adiar (ex.: tempo ruim) ----------
+function statusFaixa(a) {
+  if (a.status === 'cancelado') return `<div class="stb"><b>Atividade cancelada</b>${a.status_motivo ? esc(a.status_motivo) : 'O organizador cancelou esta atividade.'}</div>`;
+  if (a.status === 'adiado') return `<div class="stb adi"><b>Atividade adiada</b>${a.status_motivo ? esc(a.status_motivo) + '. ' : ''}Sugira e vote numa nova data abaixo.</div>`;
+  return '';
+}
+function motivoSugerido(a) {
+  const c = a.event_date && S.clima[a.city + '|' + a.event_date];
+  if (!c || c.erro) return '';
+  if ((c.chuva ?? 0) >= 60) return 'Previsão de chuva para o dia';
+  if (c.vento >= 50) return 'Previsão de vento forte para o dia';
+  if (c.cod >= 95) return 'Previsão de tempestade para o dia';
+  if (c.cod === 3 && /c[ée]u|estrela|meteoro|lua|astro/i.test(a.title + ' ' + (a.description || ''))) return 'Céu nublado previsto, sem visibilidade';
+  return '';
+}
+function statusOrganizador(a) {
+  if (a.status === 'cancelado') return `<h3 class="sec-t">Mudança de planos</h3><div class="card"><p class="meta" style="margin-top:0">A atividade está cancelada. Se o plano voltar, você pode reativar.</p>
+  <button class="sec full" onclick="mudaStatus('confirmado')">Reativar atividade</button></div>`;
+  if (passou(a)) return '';
+  return `<h3 class="sec-t">Mudança de planos</h3><div class="card"><p class="meta" style="margin-top:0">Tempo ruim ou outro imprevisto? Todo o grupo recebe o aviso no sininho e no chat.</p>
+  <label for="smot">Motivo (aparece para o grupo)</label><input id="smot" maxlength="200" value="${esc(motivoSugerido(a))}" placeholder="Ex.: Previsão de chuva forte">
+  <div class="row" style="margin-top:8px">${a.status === 'adiado' ? '' : `<button class="sec" onclick="mudaStatus('adiado')">Adiar</button>`}<button class="sec" style="color:var(--erro)" onclick="mudaStatus('cancelado')">Cancelar atividade</button></div>
+  ${a.status === 'adiado' ? '<p class="meta" style="margin-bottom:0">Já está adiada: defina a nova data em “Datas” e ela volta a ficar confirmada.</p>' : ''}</div>`;
+}
+async function mudaStatus(novo) {
+  const a = S.acts.find(x => x.id === S.group); if (!a) return;
+  const motivo = ($('smot')?.value || '').trim();
+  const txt = novo === 'cancelado' ? 'Cancelar esta atividade? O grupo continua existindo, mas ninguém novo poderá entrar.'
+    : novo === 'adiado' ? 'Adiar esta atividade? A data volta para “a combinar” e o grupo vota uma nova data.'
+    : 'Reativar esta atividade?';
+  if (!await confirma(txt + ' Todo o grupo será avisado.', novo === 'cancelado' ? 'Cancelar atividade' : novo === 'adiado' ? 'Adiar' : 'Reativar', novo === 'cancelado')) return;
+  const {error} = await sb.rpc('evento_status', {atividade: a.id, novo, motivo: motivo || null});
+  if (error) return toast(/evento_status/i.test(error.message) ? 'Falta rodar o arquivo cancelamento-evento.sql no Supabase.' : /SO_ORGANIZADOR/.test(error.message) ? 'Só quem criou a atividade pode fazer isso.' : 'Erro: ' + pt(error.message), true);
+  await loadActs(); await loadMsgs(); render(); renderChat();
+  toast(novo === 'cancelado' ? 'Atividade cancelada. O grupo foi avisado.' : novo === 'adiado' ? 'Atividade adiada. O grupo foi avisado.' : 'Atividade reativada.');
+}
 function mediaTxt(a) {
   if (!a.reviews || !a.reviews.length) return '';
   const m = a.reviews.reduce((t, r) => t + r.rating, 0) / a.reviews.length;
   return `<span class="st">★</span> ${m.toFixed(1).replace('.', ',')} (${a.reviews.length})`;
 }
 function avaliacaoHtml(a) {
+  if (a.status === 'cancelado') return `<h3 style="margin-top:18px">Avaliação</h3><p class="meta">Atividade cancelada: não há avaliação.</p>`;
   if (!passou(a)) return `<h3 style="margin-top:18px">Avaliação</h3><p class="meta">A avaliação abre depois da data da atividade${a.date_mode === 'definida' ? '' : ' (defina a data primeiro)'}.</p>`;
   const minha = a.reviews.find(r => r.user_id === S.user.id);
   const nota = S.nota ?? minha?.rating ?? 0;
