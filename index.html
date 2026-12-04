@@ -709,7 +709,10 @@ function telaGrupo() {
   ${segurancaHtml(a)}
   <h3 class="sec-t">Datas</h3><div class="card">${ops}
   <div class="row" style="margin-top:8px"><input id="nd" type="date" min="${hoje()}" aria-label="Sugerir uma data"><button class="sec" onclick="propor()">Sugerir data</button></div>
-  ${dono ? '<p class="meta" style="margin-bottom:0">Como criador, toque em “Definir” para fixar a data escolhida.</p>' : ''}</div>
+  ${dono ? `<div style="border-top:1px solid var(--linha);margin-top:14px;padding-top:12px"><b>Você organiza: defina a data quando quiser</b>
+  <p class="meta" style="margin:4px 0 8px">Não precisa esperar os votos. ${a.date_mode === 'definida' && a.event_date ? 'Data atual: ' + fd(a.event_date) + '.' : 'Hoje a data está “a combinar”.'}</p>
+  <div class="row"><input id="ddono" type="date" min="${hoje()}" value="${a.date_mode === 'definida' && a.event_date ? a.event_date : ''}" aria-label="Data da atividade"><button onclick="definirDireto()">Definir data</button></div>
+  <p class="meta" style="margin-bottom:0">Ou toque em “Definir” numa das datas sugeridas acima.</p></div>` : ''}</div>
   ${avaliacaoHtml(a)}${albumHtml(a)}<h3 class="sec-t">Chat do grupo</h3><div id="chat" class="chat" aria-live="polite">${chatHtml()}</div>
   <div class="envia"><input id="cm" maxlength="1000" placeholder="Escreva uma mensagem" aria-label="Mensagem" autocomplete="off" enterkeyhint="send" onkeydown="if(event.key==='Enter')enviar()"><button onclick="enviar()" aria-label="Enviar mensagem">${ic('send')}</button></div></div>`;
 }
@@ -922,6 +925,13 @@ async function definirData(d) {
   const {error} = await sb.from('activities').update({date_mode: 'definida', event_date: d}).eq('id', S.group);
   if (error) return toast('Erro: ' + pt(error.message), true);
   await loadActs(); render(); renderChat();
+}
+
+function definirDireto() {
+  const d = $('ddono')?.value;
+  if (!d) return toast('Escolha uma data no calendário.', true);
+  if (d < hoje()) return toast('Escolha hoje ou uma data futura.', true);
+  definirData(d);
 }
 
 // ---------- Participantes e conversas privadas ----------
