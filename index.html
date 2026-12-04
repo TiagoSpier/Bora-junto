@@ -207,6 +207,22 @@ nav button{position:relative}nav .nb{position:absolute;top:5px;left:calc(50% + 6
 .grp.velha .topo{filter:saturate(.45) brightness(.85)}
 .gcapa{height:190px;border-radius:var(--r);position:relative;margin-bottom:14px;border:1px solid var(--linha)}
 .sub-t{font-size:.8rem;font-weight:800;letter-spacing:.1em;text-transform:uppercase;color:var(--mudo);margin:22px 0 10px}
+/* Álbum de fotos */
+.fotos{display:grid;grid-template-columns:repeat(3,1fr);gap:6px;margin-top:12px}
+.foto{aspect-ratio:1;min-height:0;border-radius:12px;background:var(--card2) center/cover;position:relative;padding:0}
+.foto .cur{position:absolute;left:6px;bottom:6px;background:rgba(11,15,12,.75);color:#fff;border-radius:99px;padding:1px 8px;font-size:.74rem;font-weight:600}
+.cur.on,.coracao.on{color:var(--lima)}
+.envfoto{display:block;text-align:center;background:var(--lima);color:var(--on-lima);font-weight:700;border-radius:13px;padding:12px 16px;margin:12px 0 0;cursor:pointer}
+.envfoto input{display:none}.envfoto.ocupado{opacity:.6;pointer-events:none}
+.fview .card{max-width:560px;padding:12px}
+.fview img{display:block;width:100%;max-height:62vh;object-fit:contain;border-radius:12px;background:#000}
+.facoes{display:flex;align-items:center;gap:10px;margin-top:10px}.facoes>div{flex:1;min-width:0}
+.coracao{background:var(--card2);color:var(--texto);min-height:44px;padding:8px 14px;font-size:1rem}
+.fview .aceite{margin-top:10px;font-size:.9rem}
+.galera{display:flex;gap:10px;overflow-x:auto;scroll-snap-type:x mandatory;margin:0 -16px 20px;padding:0 16px 6px;scrollbar-width:none}
+.galera::-webkit-scrollbar{display:none}
+.gfoto{flex:0 0 70%;max-width:280px;aspect-ratio:4/5;min-height:0;border-radius:var(--r);background-color:var(--card2);background-size:cover;background-position:center;scroll-snap-align:start;padding:12px;text-align:left;color:#fff;display:flex;flex-direction:column;justify-content:flex-end;font-weight:400}
+.gfoto b{font-size:1rem;line-height:1.25}.gfoto small{opacity:.85}
 .conv{display:flex;align-items:center;gap:12px}.conv>div{flex:1;min-width:0}.conv h3{margin:0;font-size:1.02rem}
 
 /* Janelas */
@@ -312,7 +328,7 @@ const LISTAS_ML = {
 // ============================================================================
 
 const CIDADES = ['Gramado','Canela','São Francisco de Paula','Cambará do Sul','Nova Petrópolis','Igrejinha','Três Coroas','Picada Café'];
-const S = {seg:[],user:undefined,profile:null,tab:'inicio',acts:[],f:{city:'',cat:'',dif:''},msg:null,authMode:'login',edit:null,group:null,msgs:[],opts:[],canal:null,rep:null,blocks:[],notifs:[],notifCanal:null};
+const S = {seg:[],user:undefined,profile:null,tab:'inicio',acts:[],f:{city:'',cat:'',dif:''},msg:null,authMode:'login',edit:null,group:null,msgs:[],opts:[],canal:null,rep:null,blocks:[],notifs:[],notifCanal:null,fotos:[],urls:{},urlsAt:0,destaques:[]};
 const $ = id => document.getElementById(id);
 const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const opts = (o, sel) => Object.entries(o).map(([k,v]) => `<option value="${k}" ${k===sel?'selected':''}>${v}</option>`).join('');
@@ -336,7 +352,8 @@ const IC = {
   cam: '<path d="M4 8h3l1.5-2.5h7L17 8h3v11H4z"/><circle cx="12" cy="13" r="3.2"/>',
   tree: '<path d="M12 3 6 11h3l-4 6h14l-4-6h3z"/><path d="M12 17v4"/>',
   fwd: '<path d="m9 5 7 7-7 7"/>',
-  chat: '<path d="M4 5h16v11H10l-6 4z"/>'
+  chat: '<path d="M4 5h16v11H10l-6 4z"/>',
+  img: '<rect x="3.5" y="4.5" width="17" height="15" rx="2.5"/><circle cx="9" cy="10" r="1.8"/><path d="m4 18 5-5 4 4 2.5-2.5L20 18"/>'
 };
 const ic = (n, s = 20) => `<svg class="i" width="${s}" height="${s}" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${IC[n]}</svg>`;
 // ---------- Avisos, confirmações e botões ocupados ----------
@@ -371,7 +388,7 @@ function pt(m) {
     ['same as the old','A nova senha precisa ser diferente da antiga.'],['rate limit','Muitas tentativas. Aguarde alguns minutos e tente de novo.'],
     ['For security purposes','Muitas tentativas. Aguarde um minuto e tente de novo.'],['Failed to fetch','Sem conexão com a internet. Tente de novo.'],
     ['NetworkError','Sem conexão com a internet. Tente de novo.'],['row-level security','Você não tem permissão para fazer isso.'],
-    ['duplicate key','Isso já existe.'],['LOTADO','Esta atividade está lotada.'],['JWT expired','Sua sessão expirou. Entre de novo.'],['VOLTA_PASSADA','O horário de volta precisa ser no futuro.'],['VOLTA_LONGE','O horário de volta pode ser no máximo 7 dias à frente.'],['seg_','O alerta de segurança ainda não foi ativado no banco de dados.']];
+    ['duplicate key','Isso já existe.'],['LOTADO','Esta atividade está lotada.'],['JWT expired','Sua sessão expirou. Entre de novo.'],['VOLTA_PASSADA','O horário de volta precisa ser no futuro.'],['VOLTA_LONGE','O horário de volta pode ser no máximo 7 dias à frente.'],['seg_','O alerta de segurança ainda não foi ativado no banco de dados.'],['ALBUM_LIMITE','Você já enviou 10 fotos nesta atividade.'],['ALBUM_FECHADO','O envio de fotos deste álbum está fechado.'],['ALBUM_SEM_DATA','O álbum abre quando a data da atividade for definida.'],['Bucket not found','O álbum de fotos ainda não foi ativado no banco de dados.'],['album_','O álbum de fotos ainda não foi ativado no banco de dados.']];
   for (const [k, v] of t) if (m.includes(k)) return v;
   return 'Algo deu errado. Tente de novo. (' + m + ')';
 }
@@ -563,6 +580,7 @@ function telaInicio() {
   return `<div class="hero"><div class="marca">Bora Junto</div><h1>${nome ? 'Olá, ' + esc(nome) + '.' : 'Bora pra natureza?'}</h1><p>Atividades ao ar livre na Serra Gaúcha, com data marcada ou a combinar com o grupo.</p></div>
   <div class="wrap" style="padding-top:8px">
   <div class="cats">${Object.entries(CATS).map(([k, n]) => `<button class="cat c-${k}" onclick="S.f.cat='${k}';go('explorar')">${n}</button>`).join('')}</div>
+  ${galeraHtml()}
   <div class="cab"><h2>Novidades</h2>${novas.length ? `<button class="link" onclick="go('explorar')">Ver todas</button>` : ''}</div>
   ${lista(novas, semNada('tree', 'Nenhuma atividade por enquanto', 'Seja a primeira pessoa a chamar a galera para uma trilha ou cachoeira.', `<button onclick="go('criar')">Criar atividade</button>`))}</div>`;
 }
@@ -692,7 +710,7 @@ function telaGrupo() {
   <h3 class="sec-t">Datas</h3><div class="card">${ops}
   <div class="row" style="margin-top:8px"><input id="nd" type="date" min="${hoje()}" aria-label="Sugerir uma data"><button class="sec" onclick="propor()">Sugerir data</button></div>
   ${dono ? '<p class="meta" style="margin-bottom:0">Como criador, toque em “Definir” para fixar a data escolhida.</p>' : ''}</div>
-  ${avaliacaoHtml(a)}<h3 class="sec-t">Chat do grupo</h3><div id="chat" class="chat" aria-live="polite">${chatHtml()}</div>
+  ${avaliacaoHtml(a)}${albumHtml(a)}<h3 class="sec-t">Chat do grupo</h3><div id="chat" class="chat" aria-live="polite">${chatHtml()}</div>
   <div class="envia"><input id="cm" maxlength="1000" placeholder="Escreva uma mensagem" aria-label="Mensagem" autocomplete="off" enterkeyhint="send" onkeydown="if(event.key==='Enter')enviar()"><button onclick="enviar()" aria-label="Enviar mensagem">${ic('send')}</button></div></div>`;
 }
 function perfilTopo(p) {
@@ -860,7 +878,7 @@ async function salvaPerfil(e) {
   if (error) return say('Erro ao salvar: ' + pt(error.message), true);
   await loadProfile(); say('Perfil salvo.');
 }
-function go(t) { fechaCanal(); fechaDm(); S.tab = t; S.edit = null; S.group = null; S.dm = null; S.verP = null; S.msg = null; render(); window.scrollTo(0,0); }
+function go(t) { fechaFoto(); fechaCanal(); fechaDm(); S.tab = t; S.edit = null; S.group = null; S.dm = null; S.verP = null; S.msg = null; render(); window.scrollTo(0,0); }
 
 // ---------- Grupo: chat e votação ----------
 function fechaCanal() { if (S.canal) { sb.removeChannel(S.canal); S.canal = null; } }
@@ -875,7 +893,7 @@ async function loadOpts() {
 function renderChat() { const c = $('chat'); if (c) { c.innerHTML = chatHtml(); c.scrollTop = c.scrollHeight; } renderDm(); }
 async function abrirGrupo(id) {
   fechaCanal(); fechaDm(); S.dm = null; S.verP = null; S.nota = null; S.group = id; S.msgs = []; S.opts = [];
-  S.seg = []; await Promise.all([loadMsgs(), loadOpts(), loadParts(S.acts.find(a => a.id === id)), loadSeg(id)]);
+  S.seg = []; S.fotos = []; await Promise.all([loadMsgs(), loadOpts(), loadParts(S.acts.find(a => a.id === id)), loadSeg(id), loadFotos(id)]);
   segEnviaFila();
   render(); renderChat();
   S.canal = sb.channel('chat-' + id).on('postgres_changes', {event:'INSERT', schema:'public', table:'messages', filter:'activity_id=eq.' + id},
@@ -1057,7 +1075,7 @@ function fechaRep() { S.rep = null; render(); renderChat(); }
 async function enviaDenuncia() {
   const r = S.rep;
   const {error} = await sb.from('reports').insert({reporter_id: S.user.id, target_type: r.tipo, target_id: r.id, reported_user_id: r.user,
-    reason: $('rm').value, details: (r.priv ? '[Conversa privada] ' : '') + $('rd').value.trim()});
+    reason: $('rm').value, details: (r.priv ? '[Conversa privada] ' : r.foto ? '[Foto do álbum] ' : '') + $('rd').value.trim()});
   if (error) return toast('Não foi possível enviar: ' + pt(error.message), true);
   fechaRep(); toast('Denúncia enviada. Obrigado por ajudar a manter a comunidade segura.');
 }
@@ -1286,6 +1304,131 @@ function instalarHtml() {
 async function instalarApp() { const e = S.instalar; S.instalar = null; render(); if (e) e.prompt(); }
 if ('serviceWorker' in navigator) navigator.serviceWorker.register('sw.js').catch(() => {});
 
+// ---------- Álbum de fotos do grupo ----------
+// Só quem está no grupo vê o álbum. As 3 mais curtidas de cada grupo aparecem em "Fotos da galera" (Início)
+// depois do dia da atividade, menos as que o autor marcou "não mostrar fora do grupo".
+const ALBUM_MAX = 10, ALBUM_DIAS = 7;
+const somaDias = (d, n) => { const x = new Date(d + 'T12:00'); x.setDate(x.getDate() + n); return x.toLocaleDateString('en-CA'); };
+function albumJanela(a) {
+  if (a.date_mode !== 'definida' || !a.event_date) return 'sem_data';
+  const h = hoje();
+  if (h < a.event_date) return 'antes';
+  return h <= somaDias(a.event_date, ALBUM_DIAS) ? 'aberto' : 'fechado';
+}
+const bloqueado = uid => S.blocks.some(b => b.blocked_id === uid);
+async function assinaUrls(paths) {
+  if (Date.now() - S.urlsAt > 5 * 3600e3) { S.urls = {}; S.urlsAt = Date.now(); } // links valem 6 h
+  const novos = [...new Set(paths)].filter(p => !S.urls[p]);
+  if (!novos.length) return;
+  const {data} = await sb.storage.from('album').createSignedUrls(novos, 6 * 3600);
+  (data || []).forEach(d => { if (d.signedUrl) S.urls[d.path] = d.signedUrl; });
+}
+async function loadFotos(id) {
+  const {data, error} = await sb.from('album_fotos').select('*, album_curtidas(user_id), profiles(name)').eq('activity_id', id).order('created_at');
+  S.albumOff = !!error; // se o banco ainda não tem as tabelas, a seção mostra um aviso
+  S.fotos = error ? [] : (data || []);
+  try { await assinaUrls(S.fotos.map(f => f.path)); } catch (e) {}
+}
+async function loadDestaques() {
+  const {data, error} = await sb.rpc('album_destaques');
+  S.destaques = error ? [] : (data || []);
+  try { await assinaUrls(S.destaques.map(f => f.path)); } catch (e) {}
+}
+const curtiu = f => f.album_curtidas.some(c => c.user_id === S.user.id);
+function albumCard(a) {
+  if (S.albumOff) return `<div class="card" id="album"><p class="meta" style="margin:0">O álbum de fotos ainda não foi ativado no banco de dados.</p></div>`;
+  const j = albumJanela(a), fim = a.event_date ? fd(somaDias(a.event_date, ALBUM_DIAS)) : '';
+  const minhas = S.fotos.filter(f => f.user_id === S.user.id).length, resta = ALBUM_MAX - minhas;
+  const status = {
+    sem_data: 'O álbum abre no dia da atividade, assim que a data for definida.',
+    antes: `O álbum abre no dia da atividade (${fd(a.event_date)}) e fica aberto por ${ALBUM_DIAS} dias.`,
+    aberto: `Envie até ${ALBUM_MAX} fotos até ${fim}. Você enviou ${minhas} de ${ALBUM_MAX}.`,
+    fechado: `O envio de fotos encerrou em ${fim}.`
+  }[j];
+  const envio = j === 'aberto' && resta > 0
+    ? `<label class="envfoto ${S.albumEnv ? 'ocupado' : ''}">${S.albumEnv ? esc(S.albumEnv) : ic('img', 18) + ' Adicionar fotos'}<input type="file" accept="image/*" multiple onchange="enviaFotos(this)"></label>` : '';
+  const vis = S.fotos.filter(f => !bloqueado(f.user_id));
+  const grade = vis.length ? `<div class="fotos">${vis.map(f => { const n = f.album_curtidas.length, eu = curtiu(f);
+    return `<button class="foto" style="background-image:url('${esc(S.urls[f.path] || '')}')" onclick="abreFoto('${f.id}')" aria-label="Abrir foto de ${esc(f.profiles?.name || 'alguém')}">${n ? `<span class="cur ${eu ? 'on' : ''}">♥ ${n}</span>` : ''}</button>`; }).join('')}</div>`
+    : `<p class="meta" style="margin:10px 0 0">${j === 'aberto' ? 'Nenhuma foto ainda. Seja a primeira pessoa a compartilhar!' : 'Nenhuma foto neste álbum.'}</p>`;
+  return `<div class="card" id="album"><p class="meta" style="margin:0">${status}</p>${envio}${grade}
+  <p class="meta" style="margin:12px 0 0;font-size:.78rem">Só quem está no grupo vê este álbum. Depois da atividade, as 3 fotos mais curtidas podem aparecer em “Fotos da galera” para outras pessoas. Nas suas fotos, você pode impedir isso.</p></div>`;
+}
+const albumHtml = a => `<h3 class="sec-t">Fotos do grupo</h3>${albumCard(a)}`;
+function albumRender() { const c = $('album'), a = S.acts.find(x => x.id === S.group); if (c && a) c.outerHTML = albumCard(a); }
+async function enviaFotos(inp) {
+  const a = S.acts.find(x => x.id === S.group); if (!a) return;
+  let files = [...inp.files].filter(f => f.type.startsWith('image/')); inp.value = '';
+  const resta = ALBUM_MAX - S.fotos.filter(f => f.user_id === S.user.id).length;
+  if (!files.length || resta <= 0) return;
+  if (files.length > resta) { toast(`Você pode enviar só mais ${resta} foto(s). Vou enviar as ${resta} primeiras.`); files = files.slice(0, resta); }
+  let ok = 0;
+  for (const [k, f] of files.entries()) {
+    S.albumEnv = files.length > 1 ? `Enviando ${k + 1} de ${files.length}...` : 'Enviando...'; albumRender();
+    try {
+      const blob = await redimensiona(f, 1600);
+      const path = `${a.id}/${S.user.id}/${Date.now()}-${Math.random().toString(36).slice(2, 8)}.jpg`;
+      const {error: e1} = await sb.storage.from('album').upload(path, blob, {contentType: 'image/jpeg'});
+      if (e1) throw e1;
+      const {error: e2} = await sb.from('album_fotos').insert({activity_id: a.id, user_id: S.user.id, path});
+      if (e2) { await sb.storage.from('album').remove([path]); throw e2; }
+      ok++;
+    } catch (e) { toast('Não foi possível enviar: ' + pt(e.message), true); break; }
+  }
+  S.albumEnv = null; await loadFotos(a.id); albumRender();
+  if (ok) toast(ok === 1 ? 'Foto adicionada ao álbum.' : ok + ' fotos adicionadas ao álbum.');
+}
+function fotoModal(id, fonte) {
+  if (fonte === 'galera') {
+    const d = S.destaques.find(x => x.foto_id === id); if (!d) return '';
+    return `<div class="modal fview" id="fview" role="dialog" aria-modal="true" aria-label="Foto" onclick="if(event.target===this)fechaFoto()"><div class="card">
+    <img src="${esc(S.urls[d.path] || '')}" alt="Foto de ${esc(d.titulo)}">
+    <div class="facoes"><div><b>${esc(d.titulo)}</b><div class="meta">${esc(d.cidade)} · ${fd(d.event_date)} · ♥ ${d.curtidas} no grupo</div></div></div>
+    <div class="row" style="margin-top:10px"><button class="sec" onclick="denunciaFoto('${d.foto_id}','${d.user_id}')">Denunciar</button><button onclick="fechaFoto()">Fechar</button></div></div></div>`;
+  }
+  const f = S.fotos.find(x => x.id === id), a = S.acts.find(x => x.id === S.group); if (!f || !a) return '';
+  const minha = f.user_id === S.user.id, pode = minha || a.creator_id === S.user.id, eu = curtiu(f), n = f.album_curtidas.length;
+  return `<div class="modal fview" id="fview" role="dialog" aria-modal="true" aria-label="Foto" onclick="if(event.target===this)fechaFoto()"><div class="card">
+  <img src="${esc(S.urls[f.path] || '')}" alt="Foto enviada por ${esc(f.profiles?.name || 'alguém')}">
+  <div class="facoes"><div><b>${minha ? 'Sua foto' : esc(f.profiles?.name || 'Alguém')}</b><div class="meta">${horaMsg(f.created_at)}</div></div>
+  <button class="coracao ${eu ? 'on' : ''}" onclick="curtir('${f.id}')" aria-pressed="${eu}" aria-label="${eu ? 'Descurtir' : 'Curtir'}">${eu ? '♥' : '♡'} ${n}</button></div>
+  ${minha ? `<label class="aceite"><input type="checkbox" ${f.so_grupo ? 'checked' : ''} onchange="soGrupo('${f.id}',this.checked)"><span>Não mostrar fora do grupo (nunca aparece em “Fotos da galera”)</span></label>` : ''}
+  <div class="row" style="margin-top:10px">${pode ? `<button class="sec" onclick="apagaFoto('${f.id}')">Apagar</button>` : `<button class="sec" onclick="denunciaFoto('${f.id}','${f.user_id}')">Denunciar</button>`}<button onclick="fechaFoto()">Fechar</button></div></div></div>`;
+}
+function abreFoto(id, fonte) { fechaFoto(); S.fotoVer = {id, fonte}; document.body.insertAdjacentHTML('beforeend', fotoModal(id, fonte)); }
+function fechaFoto() { const m = $('fview'); if (m) m.remove(); S.fotoVer = null; }
+function fotoRefresh() { const m = $('fview'); if (m && S.fotoVer) m.outerHTML = fotoModal(S.fotoVer.id, S.fotoVer.fonte); }
+async function curtir(id) {
+  const f = S.fotos.find(x => x.id === id); if (!f) return;
+  const eu = curtiu(f), q = sb.from('album_curtidas');
+  f.album_curtidas = eu ? f.album_curtidas.filter(c => c.user_id !== S.user.id) : [...f.album_curtidas, {user_id: S.user.id}];
+  fotoRefresh(); albumRender();
+  const {error} = eu ? await q.delete().match({foto_id: id, user_id: S.user.id}) : await q.insert({foto_id: id, user_id: S.user.id});
+  if (error && !/duplicate key/.test(error.message)) { toast(pt(error.message), true); await loadFotos(S.group); fotoRefresh(); albumRender(); }
+}
+async function soGrupo(id, v) {
+  const {error} = await sb.from('album_fotos').update({so_grupo: v}).eq('id', id);
+  if (error) return toast(pt(error.message), true);
+  const f = S.fotos.find(x => x.id === id); if (f) f.so_grupo = v;
+  toast(v ? 'Esta foto fica só no grupo.' : 'Esta foto pode aparecer em “Fotos da galera” se for das mais curtidas.');
+}
+async function apagaFoto(id) {
+  const f = S.fotos.find(x => x.id === id); if (!f) return;
+  if (!await confirma(f.user_id === S.user.id ? 'Apagar esta foto do álbum?' : 'Apagar esta foto do álbum? Ela foi enviada por outra pessoa do grupo.', 'Apagar', true)) return;
+  const {data, error} = await sb.from('album_fotos').delete().eq('id', id).select();
+  if (error || !data?.length) return toast(error ? pt(error.message) : 'Você não tem permissão para apagar esta foto.', true);
+  await sb.storage.from('album').remove([f.path]);
+  fechaFoto(); await loadFotos(S.group); albumRender(); toast('Foto apagada.');
+}
+function denunciaFoto(id, uid) {
+  fechaFoto(); S.rep = {tipo: 'mensagem', id, user: uid, foto: true}; render(); renderChat();
+}
+function galeraHtml() {
+  const ds = S.destaques; if (!ds.length) return '';
+  return `<div class="cab"><h2>Fotos da galera</h2></div><div class="galera">${ds.map(d => `<button class="gfoto" style="background-image:linear-gradient(0deg,rgba(11,15,12,.85),rgba(11,15,12,0) 55%),url('${esc(S.urls[d.path] || '')}')" onclick="abreFoto('${d.foto_id}','galera')">
+  <b>${esc(d.titulo)}</b><small>${esc(d.cidade)} · ♥ ${d.curtidas}</small></button>`).join('')}</div>`;
+}
+
 // ---------- Render ----------
 const ABAS = [['inicio','Início','home'],['explorar','Explorar','compass'],['criar','Criar','plus'],['comunidade','Comunidade','users'],['perfil','Perfil','user']];
 function render() {
@@ -1308,7 +1451,7 @@ sb.auth.onAuthStateChange((_ev, session) => {
   // setTimeout evita travar o Supabase ao fazer consultas dentro deste evento
   setTimeout(async () => {
     try {
-      if (S.user) { await loadProfile(); await loadBlocks(); await loadNotifs(); assinaNotif(); await loadActs(); await loadDms(); assinaDm(); } else { S.profile = null; S.acts = []; S.notifs = []; S.dms = []; S.dm = null; S.parts = {}; fechaDm(); if (S.dmtCanal) { sb.removeChannel(S.dmtCanal); S.dmtCanal = null; } if (S.notifCanal) { sb.removeChannel(S.notifCanal); S.notifCanal = null; } }
+      if (S.user) { await loadProfile(); await loadBlocks(); await loadNotifs(); assinaNotif(); await loadActs(); await loadDms(); assinaDm(); await loadDestaques(); } else { S.profile = null; S.acts = []; S.notifs = []; S.dms = []; S.dm = null; S.parts = {}; fechaDm(); if (S.dmtCanal) { sb.removeChannel(S.dmtCanal); S.dmtCanal = null; } if (S.notifCanal) { sb.removeChannel(S.notifCanal); S.notifCanal = null; } }
     } catch (e) { toast('Erro ao carregar: ' + pt(e.message), true); }
     render();
   }, 0);
