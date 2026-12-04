@@ -102,6 +102,9 @@ button.load::after{content:"";position:absolute;inset:0;margin:auto;width:18px;h
 button.sec.load::after{border-color:var(--lima);border-right-color:transparent}
 @keyframes gira{to{transform:rotate(360deg)}}
 .row{display:flex;gap:10px}.row>*{flex:1}
+.seg-st{background:var(--card2);border-radius:12px;padding:12px;margin-bottom:12px;border-left:4px solid var(--lima)}.seg-st.atr{border-left-color:var(--erro)}
+.btn-sec{display:grid;place-items:center;text-align:center;border:1px solid var(--lima);color:var(--lima);border-radius:13px;padding:12px 16px;font-weight:700;min-height:48px;text-decoration:none}
+.seg-lista{margin-top:14px;border-top:1px solid var(--linha);padding-top:10px}.seg-p{display:flex;justify-content:space-between;gap:10px;align-items:center;padding:8px 0;border-bottom:1px solid var(--linha)}.seg-p a{text-align:right;white-space:nowrap}.erro-t{color:var(--erro)}
 .busca{position:relative}.busca .i{position:absolute;left:14px;top:15px;color:var(--mudo);pointer-events:none}.busca input{padding-left:42px}
 .senha{position:relative}.senha input{padding-right:84px}
 .olho{position:absolute;right:6px;top:6px;min-height:36px;padding:6px 10px;background:none;color:var(--lima);font-size:.85rem;font-weight:600}
@@ -309,7 +312,7 @@ const LISTAS_ML = {
 // ============================================================================
 
 const CIDADES = ['Gramado','Canela','São Francisco de Paula','Cambará do Sul','Nova Petrópolis','Igrejinha','Três Coroas','Picada Café'];
-const S = {user:undefined,profile:null,tab:'inicio',acts:[],f:{city:'',cat:'',dif:''},msg:null,authMode:'login',edit:null,group:null,msgs:[],opts:[],canal:null,rep:null,blocks:[],notifs:[],notifCanal:null};
+const S = {seg:[],user:undefined,profile:null,tab:'inicio',acts:[],f:{city:'',cat:'',dif:''},msg:null,authMode:'login',edit:null,group:null,msgs:[],opts:[],canal:null,rep:null,blocks:[],notifs:[],notifCanal:null};
 const $ = id => document.getElementById(id);
 const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const opts = (o, sel) => Object.entries(o).map(([k,v]) => `<option value="${k}" ${k===sel?'selected':''}>${v}</option>`).join('');
@@ -368,7 +371,7 @@ function pt(m) {
     ['same as the old','A nova senha precisa ser diferente da antiga.'],['rate limit','Muitas tentativas. Aguarde alguns minutos e tente de novo.'],
     ['For security purposes','Muitas tentativas. Aguarde um minuto e tente de novo.'],['Failed to fetch','Sem conexão com a internet. Tente de novo.'],
     ['NetworkError','Sem conexão com a internet. Tente de novo.'],['row-level security','Você não tem permissão para fazer isso.'],
-    ['duplicate key','Isso já existe.'],['LOTADO','Esta atividade está lotada.'],['JWT expired','Sua sessão expirou. Entre de novo.']];
+    ['duplicate key','Isso já existe.'],['LOTADO','Esta atividade está lotada.'],['JWT expired','Sua sessão expirou. Entre de novo.'],['VOLTA_PASSADA','O horário de volta precisa ser no futuro.'],['VOLTA_LONGE','O horário de volta pode ser no máximo 7 dias à frente.'],['seg_','O alerta de segurança ainda não foi ativado no banco de dados.']];
   for (const [k, v] of t) if (m.includes(k)) return v;
   return 'Algo deu errado. Tente de novo. (' + m + ')';
 }
@@ -685,7 +688,7 @@ function telaGrupo() {
   ${participantesHtml(a)}
   <h3 class="sec-t">Previsão do tempo</h3><div class="card">${climaBox(a, false)}</div>
   ${levarHtml(a)}
-  <div class="card"><b>Dicas de segurança</b><p class="meta" style="margin:6px 0 0">Combine o primeiro encontro em local público, avise alguém de confiança sobre o local e o horário, leve água e confira a previsão do tempo. Emergência: 192 (SAMU), 193 (Bombeiros), 190 (Polícia).</p></div>
+  ${segurancaHtml(a)}
   <h3 class="sec-t">Datas</h3><div class="card">${ops}
   <div class="row" style="margin-top:8px"><input id="nd" type="date" min="${hoje()}" aria-label="Sugerir uma data"><button class="sec" onclick="propor()">Sugerir data</button></div>
   ${dono ? '<p class="meta" style="margin-bottom:0">Como criador, toque em “Definir” para fixar a data escolhida.</p>' : ''}</div>
@@ -872,7 +875,8 @@ async function loadOpts() {
 function renderChat() { const c = $('chat'); if (c) { c.innerHTML = chatHtml(); c.scrollTop = c.scrollHeight; } renderDm(); }
 async function abrirGrupo(id) {
   fechaCanal(); fechaDm(); S.dm = null; S.verP = null; S.nota = null; S.group = id; S.msgs = []; S.opts = [];
-  await Promise.all([loadMsgs(), loadOpts(), loadParts(S.acts.find(a => a.id === id))]);
+  S.seg = []; await Promise.all([loadMsgs(), loadOpts(), loadParts(S.acts.find(a => a.id === id)), loadSeg(id)]);
+  segEnviaFila();
   render(); renderChat();
   S.canal = sb.channel('chat-' + id).on('postgres_changes', {event:'INSERT', schema:'public', table:'messages', filter:'activity_id=eq.' + id},
     async () => { await loadMsgs(); renderChat(); }).subscribe();
@@ -1100,6 +1104,135 @@ async function salvaAval() {
   const {error} = await sb.from('reviews').upsert({activity_id: S.group, user_id: S.user.id, rating: nota, comment: $('rc').value.trim() || null}, {onConflict: 'activity_id,user_id'});
   if (error) return toast('Não foi possível salvar: ' + pt(error.message), true);
   S.nota = null; await loadActs(); render(); renderChat(); toast('Avaliação salva. Obrigado!');
+}
+
+// ---------- Alerta de segurança ----------
+// Antes de sair: "Estou saindo" com horário previsto de volta. Ao voltar: "Voltei bem".
+// Se passar do horário, o banco avisa a pessoa e o grupo no sininho (conferência a cada 5 min).
+// A posição só é pega quando a pessoa toca no botão. Sem sinal, a ação fica guardada e é enviada quando a internet voltar.
+// O contato de confiança fica salvo só neste aparelho.
+const SEG_ST = {em_atividade: 'Em atividade', atrasado: 'Atrasado', voltou: 'Voltou bem'};
+const lsGet = (k, d) => { try { return JSON.parse(localStorage.getItem(k)) ?? d; } catch (e) { return d; } };
+const lsSet = (k, v) => { try { localStorage.setItem(k, JSON.stringify(v)); } catch (e) {} };
+const segContato = () => lsGet('bj_contato', {nome: '', tel: ''});
+const hm = d => new Date(d).toLocaleTimeString('pt-BR', {hour: '2-digit', minute: '2-digit'});
+const dhm = d => { const x = new Date(d); return x.toDateString() === new Date().toDateString() ? 'hoje às ' + hm(d) : x.toLocaleDateString('pt-BR', {day: '2-digit', month: '2-digit'}) + ' às ' + hm(d); };
+const localInput = d => { const x = new Date(d); x.setMinutes(x.getMinutes() - x.getTimezoneOffset()); return x.toISOString().slice(0, 16); };
+const mapsPos = (lat, lng) => `https://www.google.com/maps?q=${lat},${lng}`;
+function pegaPosicao() {
+  return new Promise(ok => {
+    if (!navigator.geolocation) return ok(null);
+    navigator.geolocation.getCurrentPosition(p => ok({lat: +p.coords.latitude.toFixed(5), lng: +p.coords.longitude.toFixed(5), em: new Date().toISOString()}),
+      () => ok(null), {enableHighAccuracy: true, timeout: 10000, maximumAge: 60000});
+  });
+}
+async function loadSeg(id) {
+  const {data, error} = await sb.rpc('seg_grupo', {atividade: id});
+  S.segErr = error ? error.message : null; S.seg = data || [];
+}
+// Fila para quando estiver sem sinal
+const segFila = () => lsGet('bj_seg_fila', []);
+function segGuarda(acao) { const f = segFila().filter(x => !(x.a === acao.a && x.id === acao.id && acao.tipo === 'pos' && x.tipo === 'pos')); f.push(acao); lsSet('bj_seg_fila', f); }
+async function segEnviaFila() {
+  const f = segFila(); if (!f.length || !navigator.onLine || !S.user) return;
+  const resta = [];
+  for (const x of f) {
+    const r = x.tipo === 'pos' ? await sb.rpc('seg_posicao', {atividade: x.id, lat: x.lat, lng: x.lng, quando: x.em})
+                               : await sb.rpc('seg_voltei', {atividade: x.id});
+    if (r.error && /fetch|Network/i.test(r.error.message)) resta.push(x);
+  }
+  lsSet('bj_seg_fila', resta);
+  if (resta.length < f.length) { toast('Atualizações de segurança enviadas.'); if (S.group) { await loadSeg(S.group); segRender(); } }
+}
+addEventListener('online', segEnviaFila);
+function segRender() { const c = $('seg'); if (c) { const a = S.acts.find(x => x.id === S.group); if (a) c.outerHTML = segurancaHtml(a); } }
+function segWhats(a, eu) {
+  const c = segContato(); const tel = (c.tel || '').replace(/\D/g, '');
+  const pos = eu?.last_lat != null ? `\nMinha última posição: ${mapsPos(eu.last_lat, eu.last_lng)} (${dhm(eu.last_pos_at)})` : '';
+  const txt = `Oi${c.nome ? ' ' + c.nome : ''}! Vou fazer "${a.title}" em ${a.city} com um grupo do app Bora Junto.` +
+    (a.meeting_point ? `\nEncontro: ${a.meeting_point}` : '') +
+    (eu ? `\nVolta prevista: ${dhm(eu.return_at)}.` : '') + pos +
+    `\nSe eu não der notícia até 1 hora depois desse horário, tente me ligar. Se não conseguir, ligue 193 (Bombeiros) e passe estas informações.`;
+  return `https://wa.me/${tel.length >= 10 ? (tel.length <= 11 ? '55' + tel : tel) : ''}?text=${encodeURIComponent(txt)}`;
+}
+function segurancaHtml(a) {
+  const eu = S.seg.find(s => s.user_id === S.user.id && s.status !== 'voltou');
+  const outros = S.seg.filter(s => s.user_id !== S.user.id);
+  const c = segContato();
+  const pend = segFila().filter(x => x.id === a.id).length;
+  const dicas = '<p class="meta" style="margin:10px 0 0">Combine o primeiro encontro em local público, leve água e confira a previsão do tempo. Emergência: 192 (SAMU), 193 (Bombeiros), 190 (Polícia).</p>';
+  let corpo;
+  if (S.segErr) corpo = `<p class="meta" style="margin:0">O alerta de segurança ainda não foi ativado no banco de dados.</p>`;
+  else if (eu) {
+    const atrasado = eu.status === 'atrasado' || new Date(eu.return_at) < new Date();
+    corpo = `<div class="seg-st ${atrasado ? 'atr' : ''}"><b>${atrasado ? '⚠️ Passou do horário previsto' : '🥾 Você está em atividade'}</b>
+      <div class="meta">Volta prevista: ${dhm(eu.return_at)}${eu.last_pos_at ? ` · Posição enviada ${dhm(eu.last_pos_at)}` : ''}</div></div>
+      ${pend ? `<p class="meta" style="color:var(--lima)">Sem sinal: ${pend} atualização(ões) guardada(s), serão enviadas quando a internet voltar.</p>` : ''}
+      <button class="full" onclick="segVoltei('${a.id}', this)">Voltei bem</button>
+      <div class="row" style="margin-top:10px"><button class="sec" onclick="segPos('${a.id}', this)">Enviar minha posição</button>
+      <a class="btn-sec" href="${esc(segWhats(a, eu))}" target="_blank" rel="noopener">Avisar contato</a></div>
+      <details style="margin-top:10px"><summary class="meta">Mudar horário de volta</summary>
+      <div class="row" style="margin-top:8px"><input id="segNv" type="datetime-local" value="${localInput(eu.return_at)}" aria-label="Novo horário de volta"><button class="sec" onclick="segNovaVolta('${a.id}', this)">Salvar</button></div></details>`;
+  } else {
+    const padrao = new Date(Date.now() + 4 * 3600e3); padrao.setMinutes(0, 0, 0);
+    corpo = `<p class="meta" style="margin:0 0 4px">Antes de sair, avise que está indo. Se você não confirmar a volta no horário, o grupo recebe um aviso.</p>
+      <label for="segV">Volta prevista</label><input id="segV" type="datetime-local" value="${localInput(padrao)}" min="${localInput(new Date())}">
+      <details ${c.tel ? '' : 'open'}><summary class="meta" style="margin-top:12px">Contato de confiança (opcional, fica só neste celular)</summary>
+      <div class="row"><div><label for="segCn">Nome</label><input id="segCn" maxlength="40" value="${esc(c.nome)}" autocomplete="off"></div>
+      <div><label for="segCt">WhatsApp com DDD</label><input id="segCt" type="tel" inputmode="tel" maxlength="20" value="${esc(c.tel)}" placeholder="54 99999-9999"></div></div></details>
+      <label class="aceite"><input id="segP" type="checkbox" checked><span>Enviar minha posição atual ao grupo (só agora, não fica acompanhando)</span></label>
+      <button class="full" onclick="segSair('${a.id}', this)">Estou saindo</button>`;
+  }
+  const lista = outros.length ? `<div class="seg-lista"><b class="meta">No grupo</b>${outros.map(s => {
+    const atr = s.status === 'atrasado' || (s.status === 'em_atividade' && new Date(s.return_at) < new Date());
+    return `<div class="seg-p"><span><b>${esc(s.nome || 'Participante')}</b> · <span class="${atr ? 'erro-t' : ''}">${atr ? 'Atrasado' : SEG_ST[s.status]}</span><br>
+      <span class="meta">${s.status === 'voltou' ? 'Voltou ' + dhm(s.finished_at) : 'Volta prevista ' + dhm(s.return_at)}</span></span>
+      ${s.status !== 'voltou' && s.last_lat != null ? `<a href="${mapsPos(s.last_lat, s.last_lng)}" target="_blank" rel="noopener" class="meta">Última posição<br>${hm(s.last_pos_at)}</a>` : ''}</div>`; }).join('')}</div>` : '';
+  return `<div id="seg"><h3 class="sec-t">Alerta de segurança</h3><div class="card">${corpo}${lista}${dicas}</div></div>`;
+}
+async function segSair(id, btn) {
+  const v = $('segV').value; if (!v) return toast('Informe o horário previsto de volta.', true);
+  const volta = new Date(v);
+  if (volta <= new Date()) return toast('O horário de volta precisa ser no futuro.', true);
+  lsSet('bj_contato', {nome: $('segCn').value.trim(), tel: $('segCt').value.trim()});
+  btn.classList.add('load'); btn.disabled = true;
+  const p = $('segP').checked ? await pegaPosicao() : null;
+  const {error} = await sb.rpc('seg_sair', {atividade: id, volta: volta.toISOString(), lat: p?.lat ?? null, lng: p?.lng ?? null});
+  btn.classList.remove('load'); btn.disabled = false;
+  if (error) return toast(/SEM_GRUPO/.test(error.message) ? 'Entre no grupo (botão de interesse) para usar o alerta.' : pt(error.message), true);
+  const pediuPos = $('segP').checked;
+  await loadSeg(id); segRender();
+  toast((pediuPos && !p ? 'Saída registrada, mas não foi possível pegar sua posição. ' : 'Boa atividade! ') +
+    (segContato().tel ? 'Toque em “Avisar contato” para mandar o plano pelo WhatsApp.' : 'Toque em “Voltei bem” quando voltar.'));
+}
+async function segPos(id, btn) {
+  btn.classList.add('load'); btn.disabled = true;
+  const p = await pegaPosicao();
+  btn.classList.remove('load'); btn.disabled = false;
+  if (!p) return toast('Não foi possível pegar sua posição. Confira se a localização do celular está ligada e permitida para o app.', true);
+  const {error} = await sb.rpc('seg_posicao', {atividade: id, lat: p.lat, lng: p.lng, quando: p.em});
+  if (error && /fetch|Network/i.test(error.message)) { segGuarda({tipo: 'pos', id, ...p}); segRender(); return toast('Sem sinal. Sua posição foi guardada e será enviada quando a internet voltar.'); }
+  if (error) return toast(pt(error.message), true);
+  await loadSeg(id); segRender(); toast('Posição enviada ao grupo.');
+}
+async function segVoltei(id, btn) {
+  btn.classList.add('load'); btn.disabled = true;
+  const {error} = await sb.rpc('seg_voltei', {atividade: id});
+  btn.classList.remove('load'); btn.disabled = false;
+  if (error && /fetch|Network/i.test(error.message)) {
+    segGuarda({tipo: 'voltei', id}); S.seg = S.seg.map(s => s.user_id === S.user.id ? {...s, status: 'voltou', finished_at: new Date().toISOString()} : s); segRender();
+    return toast('Sem sinal. Sua confirmação foi guardada e será enviada quando a internet voltar. Se puder, avise alguém por mensagem.');
+  }
+  if (error) return toast(pt(error.message), true);
+  await loadSeg(id); segRender(); toast('Que bom que voltou bem! 🙌');
+}
+async function segNovaVolta(id, btn) {
+  const v = $('segNv').value; if (!v) return;
+  btn.classList.add('load'); btn.disabled = true;
+  const {error} = await sb.rpc('seg_nova_volta', {atividade: id, volta: new Date(v).toISOString()});
+  btn.classList.remove('load'); btn.disabled = false;
+  if (error) return toast(pt(error.message), true);
+  await loadSeg(id); segRender(); toast('Horário de volta atualizado.');
 }
 
 // ---------- Notificações ----------

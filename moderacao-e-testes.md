@@ -67,3 +67,22 @@ Teste com pessoas reais (acrescente ao plano da seção 3):
 12. Pessoa A chama a pessoa B para conversa privada; B aceita; as duas trocam mensagens.
 13. Pessoa C recusa um pedido; conferir que quem pediu não consegue pedir de novo.
 14. Bloquear alguém dentro da conversa e conferir que ela some.
+
+## 5. Alerta de segurança
+Instalação: já foi rodado o arquivo `alerta-seguranca.sql` (se precisar refazer: SQL Editor > colar tudo > Run).
+Como funciona: no grupo, "Estou saindo" com horário de volta → "Voltei bem" ao voltar. A cada 5 minutos o banco confere atrasos e avisa a pessoa e o grupo no sininho. A posição só é enviada quando a pessoa toca no botão e é apagada após 7 dias. O contato de confiança fica só no celular.
+
+Teste com pessoas reais (acrescente ao plano da seção 3):
+15. Pessoa A toca em "Estou saindo" com volta daqui a 10 minutos e permite a localização.
+16. Pessoa B abre o grupo e vê A "Em atividade" com a última posição.
+17. Esperar passar o horário (até 5 min a mais): A e B recebem aviso no sininho.
+18. A toca em "Voltei bem": B recebe aviso de que A voltou bem.
+19. Com o celular em modo avião, tocar em "Enviar minha posição"; desligar o modo avião e conferir que ela é enviada.
+20. Cadastrar um contato de confiança e tocar em "Avisar contato": o WhatsApp abre com a mensagem pronta.
+
+Para ver alertas ativos (SQL Editor):
+```sql
+select s.status, p.name, a.title, s.return_at, s.last_pos_at
+from safety_checkins s join profiles p on p.id = s.user_id join activities a on a.id = s.activity_id
+where s.status <> 'voltou' order by s.return_at;
+```
