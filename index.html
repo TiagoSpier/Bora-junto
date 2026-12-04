@@ -1325,7 +1325,7 @@ async function assinaUrls(paths) {
 }
 async function loadFotos(id) {
   const {data, error} = await sb.from('album_fotos').select('*, album_curtidas(user_id), profiles!user_id(name)').eq('activity_id', id).order('created_at');
-  S.albumOff = !!error; // se o banco ainda não tem as tabelas, a seção mostra um aviso
+  S.albumOff = !!error; S.albumErr = error ? (error.code || '') + ' ' + error.message : ''; // se o banco ainda não tem as tabelas, a seção mostra um aviso
   S.fotos = error ? [] : (data || []);
   try { await assinaUrls(S.fotos.map(f => f.path)); } catch (e) {}
 }
@@ -1336,7 +1336,7 @@ async function loadDestaques() {
 }
 const curtiu = f => f.album_curtidas.some(c => c.user_id === S.user.id);
 function albumCard(a) {
-  if (S.albumOff) return `<div class="card" id="album"><p class="meta" style="margin:0">O álbum de fotos ainda não foi ativado no banco de dados.</p></div>`;
+  if (S.albumOff) return `<div class="card" id="album"><p class="meta" style="margin:0">O álbum de fotos ainda não foi ativado no banco de dados.</p><p class="meta" style="margin:6px 0 0;font-size:.72rem;opacity:.7">Detalhe: ${esc(S.albumErr || '')}</p></div>`;
   const j = albumJanela(a), fim = a.event_date ? fd(somaDias(a.event_date, ALBUM_DIAS)) : '';
   const minhas = S.fotos.filter(f => f.user_id === S.user.id).length, resta = ALBUM_MAX - minhas;
   const status = {
