@@ -1324,7 +1324,7 @@ async function assinaUrls(paths) {
   (data || []).forEach(d => { if (d.signedUrl) S.urls[d.path] = d.signedUrl; });
 }
 async function loadFotos(id) {
-  const {data, error} = await sb.from('album_fotos').select('*, album_curtidas(user_id), profiles(name)').eq('activity_id', id).order('created_at');
+  const {data, error} = await sb.from('album_fotos').select('*, album_curtidas(user_id), profiles!user_id(name)').eq('activity_id', id).order('created_at');
   S.albumOff = !!error; // se o banco ainda não tem as tabelas, a seção mostra um aviso
   S.fotos = error ? [] : (data || []);
   try { await assinaUrls(S.fotos.map(f => f.path)); } catch (e) {}
