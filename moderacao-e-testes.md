@@ -86,3 +86,12 @@ select s.status, p.name, a.title, s.return_at, s.last_pos_at
 from safety_checkins s join profiles p on p.id = s.user_id join activities a on a.id = s.activity_id
 where s.status <> 'voltou' order by s.return_at;
 ```
+
+## Denúncia de foto do álbum
+Aparece na consulta de denúncias (seção 2) com `target_type = mensagem` e os detalhes começando com `[Foto do álbum]`. O `target_id` é o código da foto. Para ver de qual atividade e de quem é:
+```sql
+select f.path, f.created_at, p.name as enviou, a.title as atividade
+from album_fotos f left join profiles p on p.id = f.user_id left join activities a on a.id = f.activity_id
+where f.id = 'COLE_AQUI_O_TARGET_ID';
+```
+Para ver a foto: Storage > album > abra a pasta pelo `path`. Se precisar remover: apague o arquivo no Storage e a linha em Table Editor > album_fotos.
