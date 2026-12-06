@@ -147,6 +147,27 @@ body.off #offbar{display:block}
 
 /* Autenticação */
 .auth{max-width:440px;margin:0 auto}
+.entrada{min-height:100vh;min-height:100dvh;margin-bottom:-92px;padding-bottom:calc(32px + env(safe-area-inset-bottom,0px));background:radial-gradient(110% 55% at 50% -8%,rgba(143,224,90,.24),transparent 62%),var(--bg);position:relative;overflow:hidden}
+.curvas{position:absolute;top:0;left:50%;transform:translateX(-50%);width:640px;max-width:none;height:auto;fill:none;stroke:var(--lima);stroke-width:1;opacity:.14;pointer-events:none}
+.cab-auth{position:relative;text-align:center;padding:calc(46px + env(safe-area-inset-top,0px)) 20px 24px}
+.logo{display:block;border-radius:24%;box-shadow:0 14px 40px rgba(143,224,90,.25)}
+.cab-auth .logo{margin:0 auto 16px;animation:sobe .5s ease-out}
+.cab-auth h1{font-size:2.35rem;font-weight:800;letter-spacing:-.04em;margin:0;line-height:1.1}
+.cab-auth h1 span{color:var(--lima)}
+.lema{color:#c9d3c5;max-width:330px;margin:10px auto 0;text-wrap:balance}
+.chips{display:flex;justify-content:center;gap:8px;flex-wrap:wrap;margin-top:18px}
+.chips span{display:inline-flex;align-items:center;gap:6px;background:rgba(143,224,90,.09);border:1px solid rgba(143,224,90,.22);color:#dcefcf;border-radius:99px;padding:6px 12px;font-size:.82rem;font-weight:600}
+.chips .i{color:var(--lima)}
+.painel{position:relative;max-width:440px;margin:0 auto;background:rgba(21,27,22,.92);border:1px solid var(--linha);border-radius:24px;padding:18px 18px 20px;box-shadow:0 20px 50px rgba(0,0,0,.45)}
+.entrada .painel-w{padding:0 16px}
+.abas-auth{display:flex;gap:4px;background:var(--bg);border:1px solid var(--linha);border-radius:15px;padding:4px;margin-bottom:4px}
+.abas-auth button{flex:1;background:none;color:var(--mudo);min-height:42px;padding:6px;border-radius:11px;font-weight:650}
+.abas-auth button.on{background:var(--lima);color:var(--on-lima)}
+.rodape-auth{position:relative;text-align:center;color:var(--mudo);font-size:.8rem;margin:18px 16px 0}
+.rodape-auth a{color:var(--mudo)}
+.splash .logo{animation:pulsa 1.4s ease-in-out infinite}
+@keyframes sobe{from{opacity:0;transform:translateY(10px) scale(.94)}}
+@keyframes pulsa{50%{transform:scale(.94);opacity:.8}}
 .aceite{display:flex;gap:10px;align-items:flex-start;font-weight:400;margin-top:16px}
 .aceite input{width:20px;height:20px;min-height:0;margin-top:2px;flex:0 0 auto;accent-color:var(--lima)}
 
@@ -357,9 +378,13 @@ const IC = {
   tree: '<path d="M12 3 6 11h3l-4 6h14l-4-6h3z"/><path d="M12 17v4"/>',
   fwd: '<path d="m9 5 7 7-7 7"/>',
   chat: '<path d="M4 5h16v11H10l-6 4z"/>',
+  drop: '<path d="M12 3.5s6 6.2 6 10.7a6 6 0 0 1-12 0C6 9.7 12 3.5 12 3.5z"/>',
+  tent: '<path d="M2.5 20h19M12 4.5 4 20M12 4.5 20 20M12 13l-3.2 7M12 13l3.2 7"/>',
   img: '<rect x="3.5" y="4.5" width="17" height="15" rx="2.5"/><circle cx="9" cy="10" r="1.8"/><path d="m4 18 5-5 4 4 2.5-2.5L20 18"/>'
 };
 const ic = (n, s = 20) => `<svg class="i" width="${s}" height="${s}" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${IC[n]}</svg>`;
+// Logo: duas pessoas lado a lado que também são duas montanhas
+const logo = (s = 88) => `<svg class="logo" width="${s}" height="${s}" viewBox="0 0 64 64" aria-hidden="true"><defs><linearGradient id="lg${s}" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#b4f27a"/><stop offset="1" stop-color="#5cc23a"/></linearGradient></defs><rect width="64" height="64" rx="15" fill="url(#lg${s})"/><g fill="#10200a" stroke="#10200a" stroke-linejoin="round"><path d="M33 49 42.5 30 52 49z" stroke-width="5" opacity=".5"/><circle cx="42.5" cy="22" r="4.6" opacity=".5" stroke="none"/><path d="M12 49 24 25l12 24z" stroke-width="5"/><circle cx="24" cy="15.5" r="5.4" stroke="none"/></g></svg>`;
 // ---------- Avisos, confirmações e botões ocupados ----------
 function toast(t, erro) {
   const d = document.createElement('div');
@@ -760,15 +785,19 @@ function telaPerfil() {
 }
 function telaAuth() {
   const cad = S.authMode === 'cadastro';
-  return `<div class="hero"><div class="marca">Bora Junto</div><h1>Sua próxima trilha começa aqui.</h1><p>Encontre gente para trilhas, cachoeiras e camping na Serra Gaúcha.</p></div>
-  <div class="wrap auth"><h2>${cad ? 'Criar conta' : 'Entrar'}</h2><form onsubmit="autentica(event)">
+  const modo = m => `S.authMode='${m}';render()`;
+  return `<div class="entrada"><svg class="curvas" viewBox="0 0 400 300" aria-hidden="true"><path d="M122 40 122 44 120 49 118 52 115 56 111 59 106 61 101 62 96 62 91 62 88 62 84 63 80 65 76 67 71 68 65 69 60 68 55 66 50 64 47 60 44 57 42 53 40 48 39 44 39 40 41 36 43 32 46 29 49 26 52 23 56 21 59 18 62 15 66 13 70 11 75 11 80 11 85 12 89 14 93 15 97 17 101 18 106 19 111 21 116 24 119 27 121 31 122 36Z"/><path d="M165 40 163 49 160 57 155 65 149 72 141 78 132 81 122 83 112 84 103 84 95 85 88 87 80 90 71 93 61 96 50 98 39 96 29 93 21 87 14 81 8 73 4 65 1 57 -1 49 -1 40 1 32 6 24 12 17 18 11 25 6 31 1 38 -4 44 -10 52 -14 61 -17 70 -18 80 -17 89 -15 97 -12 105 -9 114 -7 123 -5 133 -2 142 2 151 7 158 14 163 22 165 31Z"/><path d="M207 40 205 53 200 66 193 77 184 88 172 96 158 102 142 105 128 106 114 106 103 107 92 110 80 115 67 120 52 124 35 126 19 125 4 119 -9 111 -19 101 -27 90 -34 78 -39 65 -42 53 -42 40 -38 28 -32 16 -23 6 -13 -3 -3 -11 7 -18 16 -26 26 -34 38 -41 51 -46 66 -47 80 -46 94 -43 106 -38 118 -34 131 -30 144 -27 159 -23 174 -17 187 -9 198 1 204 13 207 27Z"/><path d="M250 40 246 58 240 74 231 90 218 104 202 115 183 123 163 127 144 128 126 128 110 130 95 133 80 139 62 147 42 152 20 155 -1 153 -21 146 -38 135 -52 121 -63 106 -72 90 -79 74 -82 57 -82 40 -78 23 -69 8 -57 -5 -43 -17 -30 -28 -17 -38 -5 -49 9 -59 24 -68 42 -74 61 -77 80 -75 98 -70 115 -64 131 -58 147 -53 166 -49 185 -44 205 -37 223 -26 237 -12 246 4 250 22Z"/><path d="M292 40 288 62 280 83 269 102 253 120 233 134 209 143 184 148 159 150 137 150 118 152 99 157 80 164 58 173 33 181 6 184 -22 181 -47 172 -68 158 -85 141 -99 123 -110 103 -118 82 -123 61 -123 40 -117 19 -106 0 -91 -17 -74 -31 -58 -44 -42 -57 -26 -71 -9 -84 10 -95 32 -103 56 -106 80 -104 103 -98 124 -90 144 -83 164 -77 187 -71 211 -65 236 -56 258 -42 276 -25 287 -4 292 18Z"/><path d="M335 40 329 66 320 91 306 115 287 136 263 153 235 164 205 170 175 172 149 173 125 175 103 180 80 189 54 200 23 209 -9 213 -42 209 -72 199 -98 182 -118 162 -135 139 -148 115 -158 91 -164 66 -164 40 -157 15 -143 -8 -125 -28 -105 -46 -85 -61 -66 -77 -47 -93 -27 -109 -4 -122 23 -132 51 -135 80 -132 107 -125 132 -116 156 -107 181 -100 208 -94 238 -86 267 -75 294 -59 315 -38 329 -13 335 13Z"/><path d="M365 150 364 154 362 157 360 160 358 163 357 166 355 170 352 173 348 175 344 177 339 177 334 177 330 176 326 174 322 173 319 171 316 170 313 168 310 166 307 164 305 161 303 159 301 156 299 153 296 150 294 146 293 142 293 138 295 134 299 131 304 129 309 128 314 127 318 127 322 127 326 127 330 126 334 127 338 127 341 129 344 130 348 132 351 133 354 135 358 137 361 140 363 143 365 146Z"/><path d="M399 150 397 157 394 164 391 170 387 176 383 183 379 189 374 195 366 200 358 204 348 205 339 204 330 201 322 198 315 195 308 192 302 189 295 186 290 182 285 178 281 173 277 168 272 162 267 157 263 150 258 142 256 134 257 126 261 118 268 112 277 108 287 105 297 104 306 104 314 103 322 103 330 103 338 103 345 105 352 107 359 110 365 113 372 116 379 120 386 124 392 129 397 136 399 143Z"/><path d="M434 150 431 161 426 171 421 180 415 189 410 199 404 209 395 218 385 226 372 231 357 232 343 231 330 227 318 223 307 218 297 213 287 209 278 204 270 198 262 191 256 184 250 177 243 169 236 160 229 150 223 139 219 126 220 114 226 102 237 93 251 87 266 83 281 82 294 81 307 80 318 80 330 79 341 80 353 82 363 86 373 90 383 95 393 100 403 105 413 111 423 119 430 129 434 139Z"/><path d="M469 150 465 164 458 178 451 190 444 203 437 215 428 229 417 241 403 251 386 257 367 259 348 258 330 253 314 247 300 241 286 235 273 229 261 222 250 214 240 205 231 196 223 185 214 175 205 163 195 150 187 135 182 118 184 102 192 86 206 74 225 66 245 61 264 59 282 58 299 57 315 56 330 56 345 57 360 60 374 64 388 70 401 76 414 83 428 90 441 99 454 109 463 121 469 135Z"/><path d="M503 150 499 168 490 184 481 200 472 216 463 232 453 248 439 264 421 276 399 284 376 287 352 284 330 279 310 271 292 263 275 256 259 248 244 240 230 230 217 219 207 207 196 194 185 181 174 166 161 150 151 131 145 110 147 89 157 70 175 55 198 45 223 39 248 36 270 35 291 34 311 33 330 32 349 34 368 37 385 43 402 50 418 58 435 66 452 75 469 86 485 99 497 114 503 132Z"/></svg>
+  <div class="cab-auth">${logo(88)}<h1>Bora <span>Junto</span></h1><p class="lema">Encontre gente para trilhas, cachoeiras e camping na Serra Gaúcha.</p>
+  <div class="chips"><span>${ic('tree', 16)}Trilhas</span><span>${ic('drop', 16)}Cachoeiras</span><span>${ic('tent', 16)}Camping</span></div></div>
+  <div class="painel-w"><div class="painel auth"><div class="abas-auth" role="tablist"><button type="button" role="tab" aria-selected="${!cad}" class="${cad ? '' : 'on'}" onclick="${modo('login')}">Entrar</button><button type="button" role="tab" aria-selected="${cad}" class="${cad ? 'on' : ''}" onclick="${modo('cadastro')}">Criar conta</button></div>
+  <form onsubmit="autentica(event)">
   ${cad ? '<label for="an">Nome</label><input id="an" required maxlength="60" autocomplete="name">' : ''}
-  <label for="ae">E-mail</label><input id="ae" type="email" required autocomplete="email" inputmode="email" autocapitalize="none">
+  <label for="ae">E-mail</label><input id="ae" type="email" required autocomplete="email" inputmode="email" autocapitalize="none" placeholder="voce@email.com">
   <label for="as">Senha${cad ? ' (mínimo de 6 caracteres)' : ''}</label><div class="senha"><input id="as" type="password" required minlength="6" autocomplete="${cad?'new-password':'current-password'}"><button type="button" class="olho" onclick="const i=$('as');i.type=i.type==='password'?'text':'password';this.textContent=i.type==='password'?'Mostrar':'Ocultar'">Mostrar</button></div>
   ${cad ? '<label class="aceite"><input id="at" type="checkbox" required><span>Tenho 18 anos ou mais e aceito os <a href="termos.html" target="_blank">Termos de Uso</a> e a <a href="privacidade.html" target="_blank">Política de Privacidade</a>.</span></label>' : ''}
-  <button class="full">${cad ? 'Criar conta' : 'Entrar'}</button></form>
-  ${cad ? '' : '<button type="button" class="link" style="display:block;margin:12px auto" onclick="esqueci()">Esqueci minha senha</button>'}
-  <button class="sec full" onclick="S.authMode='${cad?'login':'cadastro'}';render()">${cad ? 'Já tenho conta' : 'Quero criar uma conta'}</button></div>`;
+  <button class="full" style="margin-top:18px">${cad ? 'Criar conta' : 'Entrar'}</button></form>
+  ${cad ? '' : '<button type="button" class="link" style="display:block;margin:12px auto 0" onclick="esqueci()">Esqueci minha senha</button>'}</div></div>
+  <p class="rodape-auth"><a href="termos.html" target="_blank">Termos de Uso</a> · <a href="privacidade.html" target="_blank">Privacidade</a></p></div>`;
 }
 
 // ---------- Ações ----------
@@ -1486,7 +1515,7 @@ function galeraHtml() {
 const ABAS = [['inicio','Início','home'],['explorar','Explorar','compass'],['criar','Criar','plus'],['comunidade','Comunidade','users'],['perfil','Perfil','user']];
 function render() {
   const dl = `<datalist id="cidades">${CIDADES.map(c => `<option value="${c}">`).join('')}</datalist>`;
-  if (S.user === undefined) { $('app').innerHTML = '<div class="splash" role="status" aria-label="Carregando"><b>Bora Junto</b><div class="spin"></div></div>'; return; }
+  if (S.user === undefined) { $('app').innerHTML = `<div class="splash" role="status" aria-label="Carregando">${logo(72)}<b>Bora Junto</b></div>`; return; }
   if (!S.user) { $('app').innerHTML = telaAuth(); return; }
   if (S.recovery) { $('app').innerHTML = telaNovaSenha(); return; }
   if (S.avEdit) { $('app').innerHTML = telaAvatar(); return; }
