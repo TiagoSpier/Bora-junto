@@ -273,6 +273,34 @@ nav button{position:relative}nav .nb{position:absolute;top:5px;left:calc(50% + 6
 
 @media (min-width:720px){.hero{min-height:300px}.hero h1{font-size:2.6rem}.topo{height:200px}}
 @media (prefers-reduced-motion:reduce){*{animation-duration:.01ms!important;transition-duration:.01ms!important}}
+
+/* Como funciona (tour de boas-vindas) */
+.tour{position:fixed;inset:0;z-index:40;background:var(--bg);display:flex;flex-direction:column}
+.tour-s{flex:1;display:flex;overflow-x:auto;scroll-snap-type:x mandatory;scrollbar-width:none}
+.tour-s::-webkit-scrollbar{display:none}
+.tslide{flex:0 0 100%;scroll-snap-align:center;display:flex;flex-direction:column}
+.tfoto{flex:1 1 52%;min-height:220px;position:relative;background-size:cover;background-position:center}
+.tfoto::after{content:"";position:absolute;inset:0;background:linear-gradient(180deg,rgba(11,15,12,.1) 0,rgba(11,15,12,.25) 55%,var(--bg) 100%)}
+.tico{position:absolute;z-index:1;left:50%;bottom:-6px;transform:translateX(-50%);width:76px;height:76px;border-radius:22px;background:var(--lima);color:var(--on-lima);display:grid;place-items:center;box-shadow:0 10px 30px rgba(143,224,90,.28)}
+.tico .logo{border-radius:22px}
+.ttxt{flex:0 0 auto;padding:26px 24px 8px;max-width:520px;margin:0 auto;text-align:center}
+.ttxt .passo{font-size:.74rem;font-weight:800;letter-spacing:.16em;text-transform:uppercase;color:var(--lima);margin-bottom:8px}
+.ttxt h1{font-size:1.8rem;text-wrap:balance}
+.ttxt p{color:#d5ddd1;margin:.3em 0 0;text-wrap:pretty}
+.ttxt ul{list-style:none;padding:0;margin:14px 0 0;display:grid;gap:8px;text-align:left}
+.ttxt li{display:flex;gap:10px;align-items:center;background:var(--card);border:1px solid var(--linha);border-radius:14px;padding:10px 12px;font-size:.92rem}
+.ttxt li .i{color:var(--lima)}
+.tbase{padding:12px 20px calc(18px + env(safe-area-inset-bottom,0px));max-width:520px;width:100%;margin:0 auto}
+.tdots{display:flex;justify-content:center;gap:7px;margin-bottom:14px}
+.tdots i{width:8px;height:8px;border-radius:99px;background:var(--linha);transition:width .2s,background .2s}
+.tdots i.on{width:24px;background:var(--lima)}
+.tbase .row{display:flex;gap:10px}.tbase .row button{flex:1}
+.tpular{position:absolute;z-index:2;top:calc(12px + env(safe-area-inset-top,0px));right:12px;background:rgba(11,15,12,.6);backdrop-filter:blur(6px);-webkit-backdrop-filter:blur(6px);color:var(--texto);font-weight:600;font-size:.88rem;min-height:0;padding:8px 14px;border-radius:99px}
+.comofunc{display:flex;align-items:center;gap:12px;width:100%;text-align:left;background:var(--card);border:1px solid var(--linha);color:var(--texto);font-weight:500;border-radius:var(--r);padding:12px 14px;margin:4px 0 14px}
+.comofunc>span:first-child{width:40px;height:40px;border-radius:12px;background:rgba(143,224,90,.14);color:var(--lima);display:grid;place-items:center;flex:0 0 auto}
+.comofunc b{display:block;font-size:.98rem}.comofunc small{color:var(--mudo)}
+.comofunc .i:last-child{margin-left:auto;color:var(--mudo)}
+@media (prefers-reduced-motion:reduce){.tour-s{scroll-behavior:auto}}
 </style>
 </head>
 <body>
@@ -633,6 +661,36 @@ function cardAtividade(a) {
 }
 const lista = (arr, vazio) => arr.length ? arr.map(cardAtividade).join('') : vazio;
 
+// ---------- Como funciona (aparece na primeira vez que a pessoa entra) ----------
+const TOUR = [
+  {foto:'foto-capa.jpg', ico:() => logo(76), passo:'Bem-vindo(a)', t: n => n ? `Bora junto, ${esc(n)}?` : 'Bora junto?', p:'Aqui você encontra gente para trilhas, cachoeiras, camping e passeios na Serra Gaúcha. Veja como funciona em 3 passos.'},
+  {foto:'foto-trilha.jpg', ico:() => ic('compass', 38), passo:'Passo 1', t:() => 'Encontre um rolê', p:'Em Explorar, filtre por cidade, tipo de atividade e nível de dificuldade.', li:[['search','Busque por cidade'],['tree','Trilha, cachoeira, camping, passeio ou viagem'],['users','Opção de grupos exclusivos para mulheres ou para homens']]},
+  {foto:'foto-cachoeira.jpg', ico:() => ic('plus', 38), passo:'Passo 2', t:() => 'Ou chame a galera', p:'Toque em Criar, diga onde é e quantas pessoas cabem. A data pode ser fixa ou a combinar com o grupo.', li:[['pin','Ponto de encontro'],['cal','Data definida ou a combinar']]},
+  {foto:'foto-camping.jpg', ico:() => ic('chat', 38), passo:'Passo 3', t:() => 'Combinem tudo no grupo', p:'Quem entra na atividade participa do grupo, com tudo num lugar só.', li:[['chat','Chat do grupo'],['cal','Votação da data'],['tent','Lista do que levar'],['img','Álbum de fotos do passeio']]},
+];
+function abreTour() { S.tour = 0; render(); }
+function tourVisto() { if (S.user) lsSet('bj_tour_' + S.user.id, 1); }
+function fechaTour(tab) { tourVisto(); S.tour = null; if (tab) go(tab); else render(); }
+function tourIr(i) { const el = $('tourS'); if (el) el.scrollTo({left: i * el.clientWidth, behavior: matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth'}); }
+function tourRolou(el) {
+  const i = Math.round(el.scrollLeft / el.clientWidth); if (i === S.tour) return;
+  S.tour = i; const fim = i === TOUR.length - 1;
+  document.querySelectorAll('.tdots i').forEach((d, k) => d.classList.toggle('on', k === i));
+  $('tourB').innerHTML = tourBotoes(); $('tourPular').style.visibility = fim ? 'hidden' : 'visible';
+}
+const tourBotoes = () => S.tour === TOUR.length - 1
+  ? `<div class="row"><button class="sec" onclick="fechaTour('criar')">Criar atividade</button><button onclick="fechaTour('explorar')">Explorar</button></div>`
+  : `<button class="full" style="margin:0" onclick="tourIr(${S.tour + 1})">${S.tour ? 'Próximo' : 'Ver como funciona'}</button>`;
+function telaTour() {
+  const nome = (S.profile?.name || '').split(' ')[0];
+  return `<div class="tour" role="dialog" aria-modal="true" aria-label="Como o Bora Junto funciona">
+  <button id="tourPular" class="tpular" onclick="fechaTour()">Pular</button>
+  <div class="tour-s" id="tourS" onscroll="tourRolou(this)">${TOUR.map((s, k) => `<section class="tslide" aria-label="${k + 1} de ${TOUR.length}">
+    <div class="tfoto" style="background-image:url(${s.foto})"><span class="tico">${s.ico()}</span></div>
+    <div class="ttxt"><div class="passo">${s.passo}</div><h1>${s.t(nome)}</h1><p>${s.p}</p>${s.li ? `<ul>${s.li.map(([i, x]) => `<li>${ic(i, 20)}${x}</li>`).join('')}</ul>` : ''}</div></section>`).join('')}</div>
+  <div class="tbase"><div class="tdots" aria-hidden="true">${TOUR.map((_, k) => `<i class="${k === S.tour ? 'on' : ''}"></i>`).join('')}</div><div id="tourB">${tourBotoes()}</div></div></div>`;
+}
+const comoFuncionaHtml = () => `<button class="comofunc" onclick="abreTour()"><span>${ic('compass', 22)}</span><span><b>Como o Bora Junto funciona</b><small>Veja em 30 segundos</small></span>${ic('fwd', 18)}</button>`;
 function telaInicio() {
   const nome = (S.profile?.name || '').split(' ')[0];
   const novas = S.acts.filter(ativa).slice(0, 6);
@@ -640,6 +698,7 @@ function telaInicio() {
   <div class="wrap" style="padding-top:8px">
   <div class="cats">${Object.entries(CATS).map(([k, n]) => `<button class="cat c-${k}" onclick="S.f.cat='${k}';go('explorar')">${n}</button>`).join('')}</div>
   ${galeraHtml()}
+  ${comoFuncionaHtml()}
   <div class="cab"><h2>Novidades</h2>${novas.length ? `<button class="link" onclick="go('explorar')">Ver todas</button>` : ''}</div>
   ${lista(novas, semNada('tree', 'Nenhuma atividade por enquanto', 'Seja a primeira pessoa a chamar a galera para uma trilha ou cachoeira.', `<button onclick="go('criar')">Criar atividade</button>`))}</div>`;
 }
@@ -813,7 +872,7 @@ function telaPerfil() {
   <label for="pi">Interesses (separados por vírgula)</label><input id="pi" value="${esc((p.interests||[]).join(', '))}" placeholder="trilha, camping, cachoeira">
   <label for="pb">Sobre mim</label><textarea id="pb" rows="3" maxlength="300">${esc(p.bio)}</textarea>
   <button class="full">Salvar perfil</button></form>${msgHtml()}
-  ${instalarHtml()}<h3 style="margin-top:24px">Usuários bloqueados</h3>
+  ${instalarHtml()}<div style="margin-top:20px">${comoFuncionaHtml()}</div><h3 style="margin-top:24px">Usuários bloqueados</h3>
   ${S.blocks.length ? S.blocks.map(b => `<div class="row" style="align-items:center;margin-bottom:8px"><span>${esc(b.blocked_name || 'Usuário')}</span><button class="sec" onclick="desbloquear('${b.blocked_id}')">Desbloquear</button></div>`).join('') : '<p class="meta">Você não bloqueou ninguém.</p>'}
   <p class="meta">${esc(S.user.email)}</p><button class="sec full" onclick="sair()">Sair da conta</button>
   <p class="meta" style="text-align:center;margin-top:18px"><a href="termos.html" target="_blank">Termos de Uso</a> · <a href="privacidade.html" target="_blank">Política de Privacidade</a></p>
@@ -1570,6 +1629,7 @@ function render() {
   if (!S.user) { $('app').innerHTML = telaAuth(); return; }
   if (S.recovery) { $('app').innerHTML = telaNovaSenha(); return; }
   if (S.avEdit) { $('app').innerHTML = telaAvatar(); return; }
+  if (S.tour != null) { $('app').innerHTML = telaTour(); return; }
   const tela = {inicio:telaInicio, explorar:telaExplorar, criar:telaCriar, comunidade:telaComunidade, perfil:telaPerfil}[S.tab]();
   $('app').innerHTML = `<main>${tela}</main>` + dl + `<nav aria-label="Navegação principal">${ABAS.map(([k,n,i]) => k === 'criar' ? `<button class="mais" onclick="go('criar')"><span>${ic(i, 26)}</span>${n}</button>` : `<button class="${S.tab===k?'on':''}" ${S.tab===k?'aria-current="page"':''} onclick="go('${k}')">${ic(i, 22)}${n}${k === 'comunidade' ? `<i id="dmN" class="nb" style="display:${dmAvisos() ? 'inline-grid' : 'none'}">${dmAvisos()}</i>` : ''}</button>`).join('')}</nav>` + sinoHtml() + modalHtml() + pessoaHtml();
 }
@@ -1584,7 +1644,7 @@ sb.auth.onAuthStateChange((_ev, session) => {
   // setTimeout evita travar o Supabase ao fazer consultas dentro deste evento
   setTimeout(async () => {
     try {
-      if (S.user) { await loadProfile(); await loadBlocks(); await loadNotifs(); assinaNotif(); await loadActs(); await loadDms(); assinaDm(); await loadDestaques(); } else { S.profile = null; S.acts = []; S.notifs = []; S.dms = []; S.dm = null; S.parts = {}; fechaDm(); if (S.dmtCanal) { sb.removeChannel(S.dmtCanal); S.dmtCanal = null; } if (S.notifCanal) { sb.removeChannel(S.notifCanal); S.notifCanal = null; } }
+      if (S.user) { await loadProfile(); await loadBlocks(); await loadNotifs(); assinaNotif(); await loadActs(); await loadDms(); assinaDm(); await loadDestaques(); if (S.tour == null && !lsGet('bj_tour_' + S.user.id, 0)) S.tour = 0; } else { S.tour = null; S.profile = null; S.acts = []; S.notifs = []; S.dms = []; S.dm = null; S.parts = {}; fechaDm(); if (S.dmtCanal) { sb.removeChannel(S.dmtCanal); S.dmtCanal = null; } if (S.notifCanal) { sb.removeChannel(S.notifCanal); S.notifCanal = null; } }
     } catch (e) { toast('Erro ao carregar: ' + pt(e.message), true); }
     render();
   }, 0);
