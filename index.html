@@ -186,6 +186,14 @@ body.off #offbar{display:block}
 .verao .cat{flex:0 0 156px;height:128px;flex-direction:column;align-items:flex-start;justify-content:flex-end;gap:3px;padding:0 10px 10px;line-height:1.2}
 .verao .cat small{font-weight:500;font-size:.78rem;opacity:.9}
 .verao .cat.on{border-color:var(--lima);box-shadow:0 0 0 2px var(--lima) inset}
+.verao .cat{position:relative;overflow:hidden;isolation:isolate}
+.fts,.fts i{position:absolute;inset:0;z-index:-1}
+.fts i{background:center/cover;opacity:0;transition:opacity 1s}
+.fts i.on{opacity:1}
+.fts::after{content:'';position:absolute;inset:0;background:linear-gradient(0deg,rgba(11,15,12,.8),rgba(11,15,12,0) 65%)}
+.galeria{display:flex;gap:8px;overflow-x:auto;scroll-snap-type:x mandatory;margin:0 -14px 10px;padding:0 14px;scrollbar-width:none}
+.galeria::-webkit-scrollbar{display:none}
+.galeria img{flex:0 0 88%;height:190px;object-fit:cover;border-radius:12px;scroll-snap-align:center}
 .verao-sub{margin:2px 0 0}
 .lugar{background:var(--card);border:1px solid var(--linha);border-radius:var(--r);padding:14px;margin:6px 0 4px}
 .lugar h3{margin:0 0 4px;font-size:1.05rem}
@@ -407,6 +415,7 @@ const LISTAS_ML = {
 // ============================================================================
 
 // ====== LUGARES SUGERIDOS (aparecem em "Criar atividade") ======
+// fotos: ['lugares/nome-1.jpg', ...] (opcional, passam sozinhas no cartão) · mapa: link do Google Maps (opcional)
 // t: título sugerido · v: dica de verão (tela Início) · c: categoria · d: dificuldade · ci: cidade · mp: ponto de encontro · x: dica curta
 const LUGARES = [
   {t:'Trilha do Vértice no Cânion Itaimbezinho', v:'Vá cedo: no verão a neblina costuma subir à tarde', c:'trilha', d:'facil', ci:'Cambará do Sul', mp:'Portaria do Parque Nacional de Aparados da Serra', x:'Bordas do cânion, Cachoeira das Andorinhas'},
@@ -773,13 +782,15 @@ function veraoHtml() {
   const qtd = ab ? S.acts.filter(a => ativa(a) && a.city === ab.ci && a.category === ab.c).length : 0;
   return `<div id="veraow"><div class="cab"><h2>☀️ Verão na Serra</h2></div>
   <p class="meta verao-sub">Não sabe aonde ir? Escolha um lugar e chame a galera.</p>
-  <div class="verao">${lugares.map(([l, i]) => `<button class="cat c-${l.c} ${S.verao === i ? 'on' : ''}" aria-pressed="${S.verao === i}" onclick="abreVerao(${i})">${esc(l.t)}<small>${esc(l.ci)} · ${DIFS[l.d]}</small></button>`).join('')}</div>
-  ${ab ? `<div class="lugar"><h3>${esc(ab.t)}</h3><div class="meta">${CATS[ab.c]} · ${esc(ab.ci)} · ${DIFS[ab.d]}</div>
+  <div class="verao">${lugares.map(([l, i]) => `<button class="cat c-${l.c} ${S.verao === i ? 'on' : ''}" aria-pressed="${S.verao === i}" onclick="abreVerao(${i})">${l.fotos?.length ? `<span class="fts">${l.fotos.map((f, j) => `<i class="${j ? '' : 'on'}" style="background-image:url('${esc(f)}')"></i>`).join('')}</span>` : ''}${esc(l.t)}<small>${esc(l.ci)} · ${DIFS[l.d]}</small></button>`).join('')}</div>
+  ${ab ? `<div class="lugar">${ab.fotos?.length ? `<div class="galeria">${ab.fotos.map(f => `<img src="${esc(f)}" alt="${esc(ab.t)}" loading="lazy">`).join('')}</div>` : ''}<h3>${esc(ab.t)}</h3><div class="meta">${CATS[ab.c]} · ${esc(ab.ci)} · ${DIFS[ab.d]}</div>
     <p style="margin:8px 0 0">☀️ ${esc(ab.v)}</p><p class="meta" style="margin:4px 0 0">${esc(ab.x)}</p>
     <div class="acoes"><button onclick="criarNoLugar(${S.verao})">Chamar a galera</button>
     ${qtd ? `<button class="sec" onclick="S.f={city:'${esc(ab.ci)}',cat:'${ab.c}',dif:'',pub:''};go('explorar')">Ver ${qtd} ${qtd === 1 ? 'grupo' : 'grupos'} lá</button>` : ''}
-    <a class="link" style="align-self:center" href="https://www.google.com/maps/search/?api=1&query=${encodeURIComponent([ab.mp, ab.ci, 'RS, Brasil'].join(', '))}" target="_blank" rel="noopener">${ic('map', 16)} Ver no mapa</a></div></div>` : ''}</div>`;
+    <a class="link" style="align-self:center" href="${esc(ab.mapa || 'https://www.google.com/maps/search/?api=1&query=' + encodeURIComponent([ab.mp, ab.ci, 'RS, Brasil'].join(', ')))}" target="_blank" rel="noopener">${ic('map', 16)} Ver no mapa</a></div></div>` : ''}</div>`;
 }
+// passa as fotos dos cartões do Verão na Serra
+setInterval(() => document.querySelectorAll('.fts').forEach(f => { const v = f.children; if (v.length < 2) return; const k = [...v].findIndex(x => x.classList.contains('on')); v[k].classList.remove('on'); v[(k + 1) % v.length].classList.add('on'); }), 3500);
 function abreVerao(i) { S.verao = S.verao === i ? null : i; $('veraow').outerHTML = veraoHtml(); }
 function criarNoLugar(i) { go('criar'); usaLugar(i); $('sg' + i)?.scrollIntoView({inline: 'center', block: 'nearest'}); window.scrollTo(0, 0); }
 function sugHtml() {
