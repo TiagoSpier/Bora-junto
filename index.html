@@ -227,6 +227,7 @@ nav button{position:relative}nav .nb{position:absolute;top:5px;left:calc(50% + 6
 .fim{position:absolute;right:56px;top:12px;background:rgba(11,15,12,.78);border-radius:99px;padding:3px 12px;font-size:.78rem;font-weight:600;color:#ffd0c9}
 .grp.velha .topo{filter:saturate(.45) brightness(.85)}
 .fim.adi{color:#ffe3a3}
+.pub{display:inline-flex;align-items:center;gap:4px;background:rgba(201,120,255,.16);color:#e7c6ff;border-radius:99px;padding:2px 10px;font-size:.78rem;font-weight:600}
 .stb{border-radius:14px;padding:12px 14px;margin-top:12px;background:#3a1d19;color:#ffd0c9}
 .stb.adi{background:#3a311a;color:#ffe3a3}
 .stb b{display:block;margin-bottom:2px}
@@ -289,6 +290,12 @@ const SUPABASE_KEY = 'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZ
 const sb = supabase.createClient(SUPABASE_URL, SUPABASE_KEY);
 const CATS = {trilha:'Trilha',cachoeira:'Cachoeira',camping:'Camping',passeio:'Passeio',viagem:'Viagem'};
 const DIFS = {facil:'Fácil',moderada:'Moderada',dificil:'Difícil'};
+// Quem pode participar do grupo (a regra vale no banco: grupo-por-genero.sql)
+const PUBS = {todos:'Todos', mulheres:'Só mulheres', homens:'Só homens'};
+const GENEROS = {mulher:'Mulher', homem:'Homem'};
+const PUB_DE = {mulher:'mulheres', homem:'homens'};
+const podeEntrar = a => !a.publico || a.publico === 'todos' || PUB_DE[S.profile?.genero] === a.publico;
+const pubTag = a => a.publico && a.publico !== 'todos' ? `<span class="pub">${ic('users', 14)}${PUBS[a.publico]}</span>` : '';
 // ====== O QUE LEVAR: COLE AQUI SEUS LINKS DE AFILIADO DO MERCADO LIVRE ======
 // Cada item tem: n = nome que aparece, b = o que buscar no Mercado Livre, l = seu link de afiliado.
 // Enquanto "l" estiver vazio (''), o botão abre uma busca normal no Mercado Livre (sem comissão).
@@ -353,7 +360,7 @@ const LISTAS_ML = {
 // ============================================================================
 
 const CIDADES = ['Gramado','Canela','São Francisco de Paula','Cambará do Sul','Nova Petrópolis','Igrejinha','Três Coroas','Picada Café'];
-const S = {seg:[],user:undefined,profile:null,tab:'inicio',acts:[],f:{city:'',cat:'',dif:''},msg:null,authMode:'login',edit:null,group:null,msgs:[],opts:[],canal:null,rep:null,blocks:[],notifs:[],notifCanal:null,fotos:[],urls:{},urlsAt:0,destaques:[]};
+const S = {seg:[],user:undefined,profile:null,tab:'inicio',acts:[],f:{city:'',cat:'',dif:'',pub:''},msg:null,authMode:'login',edit:null,group:null,msgs:[],opts:[],canal:null,rep:null,blocks:[],notifs:[],notifCanal:null,fotos:[],urls:{},urlsAt:0,destaques:[]};
 const $ = id => document.getElementById(id);
 const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const opts = (o, sel) => Object.entries(o).map(([k,v]) => `<option value="${k}" ${k===sel?'selected':''}>${v}</option>`).join('');
@@ -406,6 +413,28 @@ function confirma(txt, ok = 'Confirmar', perigo = false) {
     document.body.append(d); d.querySelector('[data-r="0"]').focus();
   });
 }
+// Pergunta o gênero (uma vez só) e salva no perfil. Devolve true se salvou.
+function escolheGenero(txt) {
+  return new Promise(res => {
+    const d = document.createElement('div');
+    d.className = 'modal'; d.setAttribute('role', 'dialog'); d.setAttribute('aria-modal', 'true');
+    d.innerHTML = `<div class="card"><p style="margin-top:0">${esc(txt)}</p><p class="meta">Depois de salvo, só o suporte consegue alterar.</p>
+      <div class="row" style="margin-top:14px">${Object.entries(GENEROS).map(([k, n]) => `<button data-g="${k}">${n}</button>`).join('')}</div>
+      <button class="sec full" style="margin-top:10px" data-g="">Cancelar</button></div>`;
+    const fim = v => { document.removeEventListener('keydown', tecla); d.remove(); res(v); };
+    const tecla = e => { if (e.key === 'Escape') fim(false); };
+    d.onclick = async e => {
+      const g = e.target.dataset.g;
+      if (g === undefined) { if (e.target === d) fim(false); return; }
+      if (!g) return fim(false);
+      const {error} = await sb.from('profiles').update({genero: g}).eq('id', S.user.id);
+      if (error) { fim(false); return toast(pt(error.message), true); }
+      await loadProfile(); fim(true);
+    };
+    document.addEventListener('keydown', tecla);
+    document.body.append(d); d.querySelector('[data-g=""]').focus();
+  });
+}
 // Deixa o botão "ocupado" (evita toque duplo); devolve a função que libera o botão.
 const trava = b => { if (!b) return () => {}; b.disabled = true; b.classList.add('load'); return () => { b.disabled = false; b.classList.remove('load'); }; };
 const semNada = (icone, titulo, txt, botao = '') => `<div class="vazio"><span class="vz">${ic(icone, 26)}</span><b>${titulo}</b><p>${txt}</p>${botao}</div>`;
@@ -417,7 +446,7 @@ function pt(m) {
     ['same as the old','A nova senha precisa ser diferente da antiga.'],['rate limit','Muitas tentativas. Aguarde alguns minutos e tente de novo.'],
     ['For security purposes','Muitas tentativas. Aguarde um minuto e tente de novo.'],['Failed to fetch','Sem conexão com a internet. Tente de novo.'],
     ['NetworkError','Sem conexão com a internet. Tente de novo.'],['row-level security','Você não tem permissão para fazer isso.'],
-    ['duplicate key','Isso já existe.'],['LOTADO','Esta atividade está lotada.'],['EVENTO_CANCELADO','Esta atividade foi cancelada pelo organizador.'],['JWT expired','Sua sessão expirou. Entre de novo.'],['VOLTA_PASSADA','O horário de volta precisa ser no futuro.'],['VOLTA_LONGE','O horário de volta pode ser no máximo 7 dias à frente.'],['seg_','O alerta de segurança ainda não foi ativado no banco de dados.'],['ALBUM_LIMITE','Você já enviou 10 fotos nesta atividade.'],['ALBUM_FECHADO','O envio de fotos deste álbum está fechado.'],['ALBUM_SEM_DATA','O álbum abre quando a data da atividade for definida.'],['Bucket not found','O álbum de fotos ainda não foi ativado no banco de dados.'],['album_','O álbum de fotos ainda não foi ativado no banco de dados.']];
+    ['duplicate key','Isso já existe.'],['LOTADO','Esta atividade está lotada.'],['EVENTO_CANCELADO','Esta atividade foi cancelada pelo organizador.'],['JWT expired','Sua sessão expirou. Entre de novo.'],['VOLTA_PASSADA','O horário de volta precisa ser no futuro.'],['VOLTA_LONGE','O horário de volta pode ser no máximo 7 dias à frente.'],['seg_','O alerta de segurança ainda não foi ativado no banco de dados.'],['GENERO_TRAVADO','Seu gênero já foi salvo. Para alterar, fale com o suporte.'],['GENERO_FALTA','Informe seu gênero no perfil para isso.'],['SO_MULHERES','Este grupo é só para mulheres.'],['SO_HOMENS','Este grupo é só para homens.'],['PUBLICO_CRIADOR','Você só pode restringir o grupo para o seu próprio gênero.'],['PUBLICO_MEMBROS','Já tem gente no grupo que não se encaixa nessa restrição.'],['genero','O filtro de gênero ainda não foi ativado no banco de dados.'],['publico','O filtro de gênero ainda não foi ativado no banco de dados.'],['ALBUM_LIMITE','Você já enviou 10 fotos nesta atividade.'],['ALBUM_FECHADO','O envio de fotos deste álbum está fechado.'],['ALBUM_SEM_DATA','O álbum abre quando a data da atividade for definida.'],['Bucket not found','O álbum de fotos ainda não foi ativado no banco de dados.'],['album_','O álbum de fotos ainda não foi ativado no banco de dados.']];
   for (const [k, v] of t) if (m.includes(k)) return v;
   return 'Algo deu errado. Tente de novo. (' + m + ')';
 }
@@ -585,6 +614,7 @@ function cardAtividade(a) {
   const eu = a.interests.some(i => i.user_id === S.user.id);
   const dono = a.creator_id === S.user.id;
   const lotado = !eu && a.max_people && a.interests.length >= a.max_people;
+  const fora = !eu && S.profile?.genero && !podeEntrar(a);
   const menu = dono
     ? `<button onclick="editar('${a.id}')">Editar atividade</button><button class="per" onclick="excluir('${a.id}')">Excluir atividade</button>`
     : `<button onclick="abreDenuncia('atividade','${a.id}','${a.creator_id}')">Denunciar atividade</button><button class="per" onclick="bloquear('${a.creator_id}')">Bloquear criador</button>`;
@@ -592,13 +622,13 @@ function cardAtividade(a) {
     <span class="tag">${CATS[a.category] || 'Atividade'}</span>${badge(a)}${a.status === 'adiado' ? '<span class="fim adi">Adiada</span>' : ''}
     <details class="menu"><summary aria-label="Mais opções">${ic('more')}</summary><div class="menu-l">${menu}</div></details></div>
   <div class="corpo"><h3>${esc(a.title)}</h3>
-  <div class="info"><span>${ic('pin', 16)}${esc(a.city)}</span><span>${ic('cal', 16)}${dataCurta(a)}</span><span class="dif d-${a.difficulty}">${DIFS[a.difficulty] || ''}</span></div>
+  <div class="info"><span>${ic('pin', 16)}${esc(a.city)}</span><span>${ic('cal', 16)}${dataCurta(a)}</span><span class="dif d-${a.difficulty}">${DIFS[a.difficulty] || ''}</span>${pubTag(a)}</div>
   ${a.meeting_point ? `<div class="meta" style="margin-top:6px">Encontro: ${esc(a.meeting_point)}</div>` : ''}
   ${a.description ? `<p class="desc">${esc(a.description)}</p>` : ''}
   <div class="extra meta">${climaElegivel(a) === 'ok' ? `<span>${climaBox(a, true)}</span>` : ''}<span>${mapaLink(a)}</span>${mediaTxt(a) ? `<span>${mediaTxt(a)}</span>` : ''}</div>
   <div class="rodape"><span class="meta">${avatarMini(a.creator)}${esc(a.creator?.name || 'Alguém')}${notaCriador(a.creator_id)}</span>
   <span class="meta">${ic('users', 16)}${a.interests.length}${a.max_people ? '/' + a.max_people : ''}${vagasTxt(a) ? ' · ' + vagasTxt(a) : ''}</span></div>
-  ${lotado ? '<button class="full sec" disabled>Lotado</button>' : `<button class="full ${eu ? 'sec' : ''}" onclick="toggleInteresse('${a.id}',${eu},this)">${eu ? 'Sair do grupo' : 'Bora junto'}</button>`}
+  ${fora ? `<button class="full sec" disabled>${a.publico === 'mulheres' ? 'Grupo só para mulheres' : 'Grupo só para homens'}</button>` : lotado ? '<button class="full sec" disabled>Lotado</button>' : `<button class="full ${eu ? 'sec' : ''}" onclick="toggleInteresse('${a.id}',${eu},this)">${eu ? 'Sair do grupo' : 'Bora junto'}</button>`}
   </div></article>`;
 }
 const lista = (arr, vazio) => arr.length ? arr.map(cardAtividade).join('') : vazio;
@@ -615,11 +645,11 @@ function telaInicio() {
 }
 function filtrar() {
   const f = S.f;
-  return S.acts.filter(a => ativa(a) && (!f.city || a.city.toLowerCase().includes(f.city.trim().toLowerCase())) && (!f.cat || a.category === f.cat) && (!f.dif || a.difficulty === f.dif));
+  return S.acts.filter(a => ativa(a) && (!f.city || a.city.toLowerCase().includes(f.city.trim().toLowerCase())) && (!f.cat || a.category === f.cat) && (!f.dif || a.difficulty === f.dif) && (!f.pub || (a.publico || 'todos') === f.pub));
 }
 const contTxt = n => !n ? 'Nenhuma atividade encontrada' : n === 1 ? '1 atividade encontrada' : n + ' atividades encontradas';
-const semResultado = () => (S.f.city || S.f.cat || S.f.dif)
-  ? semNada('search', 'Nada encontrado com esses filtros', 'Tente outra cidade, categoria ou nível.', `<button class="sec" onclick="S.f={city:'',cat:'',dif:''};render()">Limpar filtros</button>`)
+const semResultado = () => (S.f.city || S.f.cat || S.f.dif || S.f.pub)
+  ? semNada('search', 'Nada encontrado com esses filtros', 'Tente outra cidade, categoria ou nível.', `<button class="sec" onclick="S.f={city:'',cat:'',dif:'',pub:''};render()">Limpar filtros</button>`)
   : semNada('tree', 'Nenhuma atividade por enquanto', 'Que tal criar a primeira?', `<button onclick="go('criar')">Criar atividade</button>`);
 function telaExplorar() {
   const f = S.f, r = filtrar();
@@ -628,6 +658,7 @@ function telaExplorar() {
   <div class="busca">${ic('search', 18)}<input id="fc" type="search" list="cidades" value="${esc(f.city)}" placeholder="Buscar por cidade" aria-label="Buscar por cidade" oninput="S.f.city=this.value;filtra()"></div>
   <div class="pills" role="group" aria-label="Categoria">${chip('cat', '', 'Todas')}${Object.entries(CATS).map(([k, n]) => chip('cat', k, n)).join('')}</div>
   <div class="pills" role="group" aria-label="Dificuldade">${chip('dif', '', 'Qualquer nível')}${Object.entries(DIFS).map(([k, n]) => chip('dif', k, n)).join('')}</div>
+  <div class="pills" role="group" aria-label="Quem pode participar">${chip('pub', '', 'Qualquer grupo')}${Object.entries(PUBS).filter(([k]) => k !== 'todos').map(([k, n]) => chip('pub', k, n)).join('')}</div>
   <p id="cont" class="meta cont">${contTxt(r.length)}</p>
   <div id="res">${lista(r, semResultado())}</div></div>`;
 }
@@ -643,6 +674,8 @@ function telaCriar() {
   <label for="ci">Cidade</label><input id="ci" list="cidades" required value="${esc(a.city)}" placeholder="Ex.: Canela">
   <label for="mp">Ponto de encontro (opcional)</label><input id="mp" maxlength="120" value="${esc(a.meeting_point)}" placeholder="Ex.: Estacionamento do Parque do Caracol">
   <label for="mx">Máximo de participantes (opcional)</label><input id="mx" type="number" min="2" max="200" inputmode="numeric" value="${a.max_people || ''}" placeholder="Deixe vazio para sem limite">
+  <label for="pu">Quem pode participar</label><select id="pu">${opts(PUBS, a.publico || 'todos')}</select>
+  <p class="meta" style="margin:4px 0 0">Em "Só mulheres" ou "Só homens", só entra quem informou esse gênero no perfil.</p>
   <label for="dm">Data</label><select id="dm" onchange="$('dw').style.display=this.value==='definida'?'block':'none'">
     <option value="a_combinar" ${a.date_mode !== 'definida' ? 'selected' : ''}>A combinar com o grupo</option>
     <option value="definida" ${a.date_mode === 'definida' ? 'selected' : ''}>Data definida</option></select>
@@ -728,7 +761,7 @@ function telaGrupo() {
   return `<div class="wrap"><button class="voltar" onclick="go('comunidade')">${ic('back', 18)} Grupos</button>
   <div class="gcapa c-${a.category}" ${capaAttr(a)}><span class="tag">${CATS[a.category] || 'Atividade'}</span>${badge(a)}</div>
   <h2>${esc(a.title)}</h2>
-  <div class="info"><span>${ic('pin', 16)}${esc(a.city)}</span><span>${ic('cal', 16)}${dataTxt(a)}</span><span>${ic('users', 16)}${a.interests.length}${a.max_people ? '/' + a.max_people : ''} participante(s)</span></div>
+  <div class="info"><span>${ic('pin', 16)}${esc(a.city)}</span><span>${ic('cal', 16)}${dataTxt(a)}</span><span>${ic('users', 16)}${a.interests.length}${a.max_people ? '/' + a.max_people : ''} participante(s)</span>${pubTag(a)}</div>
   ${a.meeting_point ? `<div class="meta" style="margin-top:6px">Encontro: ${esc(a.meeting_point)}</div>` : ''}
   ${statusFaixa(a)}
   <div class="meta" style="margin-top:6px">${mapaLink(a)}</div>
@@ -774,6 +807,9 @@ function telaPerfil() {
   return `<div class="wrap">${perfilTopo(p)}<form onsubmit="salvaPerfil(event)">
   <label for="pn">Nome</label><input id="pn" required maxlength="60" value="${esc(p.name)}">
   <label for="pc">Cidade</label><input id="pc" list="cidades" value="${esc(p.city)}">
+  ${p.genero ? `<label>Gênero</label><p class="meta" style="margin:4px 0 0">${GENEROS[p.genero]} · para alterar, fale com o suporte.</p>`
+    : `<label for="pg">Gênero</label><select id="pg"><option value="">Prefiro não informar</option>${Object.entries(GENEROS).map(([k, n]) => `<option value="${k}">${n}</option>`).join('')}</select>
+  <p class="meta" style="margin:4px 0 0">Usado só para grupos "Só mulheres" ou "Só homens". Depois de salvo, não pode ser alterado por você.</p>`}
   <label for="pi">Interesses (separados por vírgula)</label><input id="pi" value="${esc((p.interests||[]).join(', '))}" placeholder="trilha, camping, cachoeira">
   <label for="pb">Sobre mim</label><textarea id="pb" rows="3" maxlength="300">${esc(p.bio)}</textarea>
   <button class="full">Salvar perfil</button></form>${msgHtml()}
@@ -871,6 +907,12 @@ async function criar(e) {
   const campos = {title: $('t').value.trim(), description: $('d').value.trim(), category: $('c').value, difficulty: $('df').value,
     city: $('ci').value.trim(), meeting_point: $('mp').value.trim() || null, max_people: parseInt($('mx').value) || null, date_mode: modo, event_date: modo === 'definida' ? $('ed').value : null};
   if (!campos.title || !campos.city) return falha('Preencha o título e a cidade.');
+  campos.publico = $('pu').value;
+  if (campos.publico === 'todos' && !S.acts.some(x => 'publico' in x)) delete campos.publico; // banco ainda sem o filtro: não quebra a criação
+  if (campos.publico !== 'todos') {
+    if (!S.profile?.genero && !await escolheGenero('Para criar um grupo só para mulheres ou só para homens, informe seu gênero.')) return falha('Informe seu gênero para restringir o grupo.');
+    if (PUB_DE[S.profile.genero] !== campos.publico) return falha(`Você só pode criar grupo "${PUBS[PUB_DE[S.profile.genero]]}" ou para todos.`);
+  }
   try {
     const arq = $('cv').files[0];
     if (arq) {
@@ -900,6 +942,11 @@ async function excluir(id) {
   await loadActs(); render();
 }
 async function toggleInteresse(id, jaTem, btn) {
+  const at = S.acts.find(x => x.id === id);
+  if (!jaTem && at && at.publico && at.publico !== 'todos') {
+    if (!S.profile?.genero && !await escolheGenero(`Este grupo é só para ${at.publico}. Para entrar, informe seu gênero.`)) return;
+    if (!podeEntrar(at)) { render(); return toast(at.publico === 'mulheres' ? 'Este grupo é só para mulheres.' : 'Este grupo é só para homens.', true); }
+  }
   if (jaTem && !await confirma('Sair deste grupo? Você deixa de participar do chat e da votação de datas.', 'Sair do grupo')) return;
   const solta = trava(btn);
   const q = sb.from('interests');
@@ -909,10 +956,14 @@ async function toggleInteresse(id, jaTem, btn) {
 }
 async function salvaPerfil(e) {
   e.preventDefault();
-  const {error} = await sb.from('profiles').update({
-    name: $('pn').value.trim(), city: $('pc').value.trim(), bio: $('pb').value.trim(),
-    interests: $('pi').value.split(',').map(s => s.trim()).filter(Boolean)
-  }).eq('id', S.user.id);
+  const campos = {name: $('pn').value.trim(), city: $('pc').value.trim(), bio: $('pb').value.trim(),
+    interests: $('pi').value.split(',').map(s => s.trim()).filter(Boolean)};
+  const g = $('pg')?.value;
+  if (g) {
+    if (!await confirma(`Salvar seu gênero como "${GENEROS[g]}"? Depois disso, só o suporte consegue alterar.`, 'Salvar')) return;
+    campos.genero = g;
+  }
+  const {error} = await sb.from('profiles').update(campos).eq('id', S.user.id);
   if (error) return say('Erro ao salvar: ' + pt(error.message), true);
   await loadProfile(); say('Perfil salvo.');
 }

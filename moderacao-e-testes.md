@@ -95,3 +95,16 @@ from album_fotos f left join profiles p on p.id = f.user_id left join activities
 where f.id = 'COLE_AQUI_O_TARGET_ID';
 ```
 Para ver a foto: Storage > album > abra a pasta pelo `path`. Se precisar remover: apague o arquivo no Storage e a linha em Table Editor > album_fotos.
+
+## 6. Grupos só para mulheres / só para homens
+Instalação: rode UMA vez o arquivo `grupo-por-genero.sql` no Supabase (SQL Editor > colar tudo > Run). Antes disso o app continua funcionando, só sem a opção valer.
+Como funciona: ao criar a atividade, "Quem pode participar" = Todos, Só mulheres ou Só homens. O banco impede a entrada de quem não se encaixa (não dá para burlar pelo app). O gênero é informado pela própria pessoa no perfil (ou na hora de entrar num grupo restrito) e depois só você altera.
+Corrigir o gênero de alguém (só com pedido da pessoa):
+```sql
+update profiles set genero = 'mulher' where id = 'COLE_AQUI_O_ID';   -- ou 'homem', ou null
+```
+Teste com pessoas reais (acrescente ao plano da seção 3):
+20. Uma mulher cria uma atividade "Só mulheres".
+21. Um homem vê a atividade com o botão "Grupo só para mulheres" travado.
+22. Uma pessoa sem gênero no perfil toca em "Bora junto": o app pergunta o gênero; se for mulher, entra.
+23. Tentar mudar o gênero no perfil: não deve deixar.
