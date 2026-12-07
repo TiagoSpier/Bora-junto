@@ -415,9 +415,10 @@ const LISTAS_ML = {
 // ============================================================================
 
 // ====== LUGARES SUGERIDOS (aparecem em "Criar atividade") ======
-// fotos: ['lugares/nome-1.jpg', ...] (opcional, passam sozinhas no cartão) · mapa: link do Google Maps (opcional)
+// topo: true = aparece primeiro no Verão na Serra · fotos: ['lugares/nome-1.jpg', ...] (opcional, passam sozinhas no cartão) · mapa: link do Google Maps (opcional)
 // t: título sugerido · v: dica de verão (tela Início) · c: categoria · d: dificuldade · ci: cidade · mp: ponto de encontro · x: dica curta
 const LUGARES = [
+  {topo:true, fotos:['lugares/cascata-moreira-1.jpg','lugares/cascata-moreira-2.jpg','lugares/cascata-moreira-3.jpg'], mapa:'https://www.google.com/maps/place/Cascata+Estrada+do+Moreira/@-29.4299231,-50.8729403,562m/data=!3m1!1e3!4m6!3m5!1s0x9519317d36424795:0x583e4bf3d060430f!8m2!3d-29.432759!4d-50.870175!16s%2Fg%2F11p448fmfm', t:'Cascata Estrada do Moreira', v:'Cascata escondida na mata, pertinho do centro de Gramado', c:'cachoeira', d:'facil', ci:'Gramado', mp:'Cascata Estrada do Moreira', x:'Quedas sobre a rocha e riacho com lajes de pedra'},
   {t:'Trilha do Vértice no Cânion Itaimbezinho', v:'Vá cedo: no verão a neblina costuma subir à tarde', c:'trilha', d:'facil', ci:'Cambará do Sul', mp:'Portaria do Parque Nacional de Aparados da Serra', x:'Bordas do cânion, Cachoeira das Andorinhas'},
   {t:'Trilha do Cotovelo no Itaimbezinho', v:'Leve água e boné, boa parte é em campo aberto', c:'trilha', d:'moderada', ci:'Cambará do Sul', mp:'Portaria do Parque Nacional de Aparados da Serra', x:'Mirante do Cotovelo, vista do fundo do cânion'},
   {t:'Cânion Fortaleza e Pedra do Segredo', v:'Dias limpos de verão rendem a vista até o mar', c:'trilha', d:'moderada', ci:'Cambará do Sul', mp:'Estacionamento do Cânion Fortaleza (Parque Nacional da Serra Geral)', x:'Mirantes no alto do cânion, 8 km de estrada de chão'},
@@ -777,7 +778,7 @@ const VERAO_CATS = ['trilha','cachoeira','camping','passeio'];
 function veraoHtml() {
   const lugares = LUGARES.map((l, i) => [l, i]).filter(([l]) => l.v);
   const pos = {}; lugares.forEach(x => x.push(pos[x[0].c] = (pos[x[0].c] ?? -1) + 1)); // intercala trilha, cachoeira, camping...
-  lugares.sort((a, b) => a[2] - b[2] || VERAO_CATS.indexOf(a[0].c) - VERAO_CATS.indexOf(b[0].c));
+  lugares.sort((a, b) => !!b[0].topo - !!a[0].topo || a[2] - b[2] || VERAO_CATS.indexOf(a[0].c) - VERAO_CATS.indexOf(b[0].c));
   const ab = S.verao != null ? LUGARES[S.verao] : null;
   const qtd = ab ? S.acts.filter(a => ativa(a) && a.city === ab.ci && a.category === ab.c).length : 0;
   return `<div id="veraow"><div class="cab"><h2>☀️ Verão na Serra</h2></div>
