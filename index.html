@@ -690,7 +690,7 @@ function telaTour() {
     <div class="ttxt"><div class="passo">${s.passo}</div><h1>${s.t(nome)}</h1><p>${s.p}</p>${s.li ? `<ul>${s.li.map(([i, x]) => `<li>${ic(i, 20)}${x}</li>`).join('')}</ul>` : ''}</div></section>`).join('')}</div>
   <div class="tbase"><div class="tdots" aria-hidden="true">${TOUR.map((_, k) => `<i class="${k === S.tour ? 'on' : ''}"></i>`).join('')}</div><div id="tourB">${tourBotoes()}</div></div></div>`;
 }
-const comoFuncionaHtml = () => `<button class="comofunc" onclick="abreTour()"><span>${ic('compass', 22)}</span><span><b>Como o Bora Junto funciona</b><small>Veja em 30 segundos</small></span>${ic('fwd', 18)}</button>`;
+const comoFuncionaHtml = () => `<button class="comofunc" onclick="abreTour()"><span>${ic('compass', 22)}</span><span><b>Como o Bora Junto funciona</b><small>Guia rápido em 4 telas</small></span>${ic('fwd', 18)}</button>`;
 function telaInicio() {
   const nome = (S.profile?.name || '').split(' ')[0];
   const novas = S.acts.filter(ativa).slice(0, 6);
