@@ -181,6 +181,16 @@ body.off #offbar{display:block}
 .mm summary::-webkit-details-marker{display:none}
 .envia{display:flex;gap:8px}.envia input{flex:1}.envia button{flex:0 0 48px;padding:0;display:grid;place-items:center}
 .opc{display:flex;align-items:center;gap:8px;margin-bottom:10px}.opc>span{flex:1}.opc button{min-height:40px;padding:8px 14px}
+.verao{display:flex;gap:10px;overflow-x:auto;margin:8px -16px 4px;padding:2px 16px 6px;scrollbar-width:none}
+.verao::-webkit-scrollbar{display:none}
+.verao .cat{flex:0 0 156px;height:128px;flex-direction:column;align-items:flex-start;justify-content:flex-end;gap:3px;padding:0 10px 10px;line-height:1.2}
+.verao .cat small{font-weight:500;font-size:.78rem;opacity:.9}
+.verao .cat.on{border-color:var(--lima);box-shadow:0 0 0 2px var(--lima) inset}
+.verao-sub{margin:2px 0 0}
+.lugar{background:var(--card);border:1px solid var(--linha);border-radius:var(--r);padding:14px;margin:6px 0 4px}
+.lugar h3{margin:0 0 4px;font-size:1.05rem}
+.lugar .acoes{display:flex;gap:8px;margin-top:12px;flex-wrap:wrap}
+.lugar .acoes button{flex:1 1 140px}
 .sug{display:flex;gap:10px;overflow-x:auto;margin:8px -16px 4px;padding:0 16px 6px;scrollbar-width:none}
 .sug::-webkit-scrollbar{display:none}
 .sug button{flex:0 0 172px;text-align:left;background:var(--card2);color:var(--texto);border:1px solid var(--linha);border-radius:14px;padding:12px;min-height:96px;display:flex;flex-direction:column;gap:4px;font-weight:400}
@@ -397,26 +407,26 @@ const LISTAS_ML = {
 // ============================================================================
 
 // ====== LUGARES SUGERIDOS (aparecem em "Criar atividade") ======
-// t: título sugerido · c: categoria · d: dificuldade · ci: cidade · mp: ponto de encontro · x: dica curta
+// t: título sugerido · v: dica de verão (tela Início) · c: categoria · d: dificuldade · ci: cidade · mp: ponto de encontro · x: dica curta
 const LUGARES = [
-  {t:'Trilha do Vértice no Cânion Itaimbezinho', c:'trilha', d:'facil', ci:'Cambará do Sul', mp:'Portaria do Parque Nacional de Aparados da Serra', x:'Bordas do cânion, Cachoeira das Andorinhas'},
-  {t:'Trilha do Cotovelo no Itaimbezinho', c:'trilha', d:'moderada', ci:'Cambará do Sul', mp:'Portaria do Parque Nacional de Aparados da Serra', x:'Mirante do Cotovelo, vista do fundo do cânion'},
-  {t:'Cânion Fortaleza e Pedra do Segredo', c:'trilha', d:'moderada', ci:'Cambará do Sul', mp:'Estacionamento do Cânion Fortaleza (Parque Nacional da Serra Geral)', x:'Mirantes no alto do cânion, 8 km de estrada de chão'},
-  {t:'Cânion Índios Coroados', c:'trilha', d:'facil', ci:'Cambará do Sul', mp:'Início da trilha na Serra do Faxinal', x:'600 m de caminhada até o mirante'},
-  {t:'Escadaria da Cascata do Caracol', c:'trilha', d:'moderada', ci:'Canela', mp:'Parque Estadual do Caracol', x:'Mais de 900 degraus até a base da cascata'},
-  {t:'Parque da Ferradura', c:'trilha', d:'facil', ci:'Canela', mp:'Entrada do Parque da Ferradura', x:'Mirantes do Vale da Ferradura'},
-  {t:'Trilhas da Floresta Nacional (FLONA)', c:'trilha', d:'facil', ci:'São Francisco de Paula', mp:'Sede da Floresta Nacional de São Francisco de Paula', x:'Mata de araucárias, trilhas curtas'},
-  {t:'Cachoeira dos Venâncios', c:'cachoeira', d:'facil', ci:'Cambará do Sul', mp:'Fazenda Cascatas dos Venâncios', x:'Quatro quedas, trilhas fáceis, entrada paga'},
-  {t:'Cachoeira do Tio França', c:'cachoeira', d:'facil', ci:'Cambará do Sul', mp:'Estância Felicidade', x:'Pertinho do centro, trilha curta'},
-  {t:'Cachoeira Ouro Verde', c:'cachoeira', d:'facil', ci:'Cambará do Sul', mp:'Guarita da Cachoeira Ouro Verde, RS-020', x:'200 m de trilha e piscina natural'},
-  {t:'Lajeado da Margarida', c:'cachoeira', d:'facil', ci:'Cambará do Sul', mp:'Lajeado da Margarida', x:'Lajes de pedra e piscinas no Rio Camisas'},
-  {t:'Parque das 8 Cachoeiras', c:'cachoeira', d:'moderada', ci:'São Francisco de Paula', mp:'Entrada do Parque das 8 Cachoeiras', x:'Roteiros de 15 min a 5 h, alguns com água no joelho'},
-  {t:'Cascata do Salto Ventoso', c:'cachoeira', d:'facil', ci:'Farroupilha', mp:'Parque Salto Ventoso', x:'Dá para passar por trás da queda'},
-  {t:'Cachoeira da Mulada', c:'cachoeira', d:'facil', ci:'Caxias do Sul', mp:'São Jorge da Mulada, distrito de Criúva', x:'Várias quedas, carro estaciona perto'},
-  {t:'Camping na Cachoeira dos Venâncios', c:'camping', d:'facil', ci:'Cambará do Sul', mp:'Fazenda Cascatas dos Venâncios', x:'Área de camping com banheiros'},
-  {t:'Camping no Parque da Cachoeira', c:'camping', d:'facil', ci:'Canela', mp:'Parque da Cachoeira, RS-476 km 10', x:'Perto do Passo do Inferno, churrasqueiras e chuveiro quente'},
-  {t:'Rafting no Rio Paranhana', c:'passeio', d:'moderada', ci:'Três Coroas', mp:'Base de rafting em Três Coroas', x:'Descida de bote com operadora'},
-  {t:'Ninho das Águias', c:'passeio', d:'facil', ci:'Nova Petrópolis', mp:'Mirante Ninho das Águias', x:'Mirante e rampa de voo livre'}
+  {t:'Trilha do Vértice no Cânion Itaimbezinho', v:'Vá cedo: no verão a neblina costuma subir à tarde', c:'trilha', d:'facil', ci:'Cambará do Sul', mp:'Portaria do Parque Nacional de Aparados da Serra', x:'Bordas do cânion, Cachoeira das Andorinhas'},
+  {t:'Trilha do Cotovelo no Itaimbezinho', v:'Leve água e boné, boa parte é em campo aberto', c:'trilha', d:'moderada', ci:'Cambará do Sul', mp:'Portaria do Parque Nacional de Aparados da Serra', x:'Mirante do Cotovelo, vista do fundo do cânion'},
+  {t:'Cânion Fortaleza e Pedra do Segredo', v:'Dias limpos de verão rendem a vista até o mar', c:'trilha', d:'moderada', ci:'Cambará do Sul', mp:'Estacionamento do Cânion Fortaleza (Parque Nacional da Serra Geral)', x:'Mirantes no alto do cânion, 8 km de estrada de chão'},
+  {t:'Cânion Índios Coroados', v:'Curtinha, boa para encaixar no mesmo dia do Itaimbezinho', c:'trilha', d:'facil', ci:'Cambará do Sul', mp:'Início da trilha na Serra do Faxinal', x:'600 m de caminhada até o mirante'},
+  {t:'Escadaria da Cascata do Caracol', v:'Desça cedo, antes do calor, e guarde fôlego para subir', c:'trilha', d:'moderada', ci:'Canela', mp:'Parque Estadual do Caracol', x:'Mais de 900 degraus até a base da cascata'},
+  {t:'Parque da Ferradura', v:'Mirantes à sombra, bom para uma tarde quente', c:'trilha', d:'facil', ci:'Canela', mp:'Entrada do Parque da Ferradura', x:'Mirantes do Vale da Ferradura'},
+  {t:'Trilhas da Floresta Nacional (FLONA)', v:'Mata fechada e fresquinha mesmo nos dias quentes', c:'trilha', d:'facil', ci:'São Francisco de Paula', mp:'Sede da Floresta Nacional de São Francisco de Paula', x:'Mata de araucárias, trilhas curtas'},
+  {t:'Cachoeira dos Venâncios', v:'Água gelada e piscinas naturais para se refrescar', c:'cachoeira', d:'facil', ci:'Cambará do Sul', mp:'Fazenda Cascatas dos Venâncios', x:'Quatro quedas, trilhas fáceis, entrada paga'},
+  {t:'Cachoeira do Tio França', v:'Pertinho da cidade, dá para ir no fim da tarde', c:'cachoeira', d:'facil', ci:'Cambará do Sul', mp:'Estância Felicidade', x:'Pertinho do centro, trilha curta'},
+  {t:'Cachoeira Ouro Verde', v:'Piscina natural a 200 m do carro', c:'cachoeira', d:'facil', ci:'Cambará do Sul', mp:'Guarita da Cachoeira Ouro Verde, RS-020', x:'200 m de trilha e piscina natural'},
+  {t:'Lajeado da Margarida', v:'Lajes de pedra para tomar sol e banho de rio', c:'cachoeira', d:'facil', ci:'Cambará do Sul', mp:'Lajeado da Margarida', x:'Lajes de pedra e piscinas no Rio Camisas'},
+  {t:'Parque das 8 Cachoeiras', v:'Escolha o roteiro pelo preparo do grupo', c:'cachoeira', d:'moderada', ci:'São Francisco de Paula', mp:'Entrada do Parque das 8 Cachoeiras', x:'Roteiros de 15 min a 5 h, alguns com água no joelho'},
+  {t:'Cascata do Salto Ventoso', v:'Passe por trás da queda e se molhe no caminho', c:'cachoeira', d:'facil', ci:'Farroupilha', mp:'Parque Salto Ventoso', x:'Dá para passar por trás da queda'},
+  {t:'Cachoeira da Mulada', v:'Várias quedas para banho, carro fica perto', c:'cachoeira', d:'facil', ci:'Caxias do Sul', mp:'São Jorge da Mulada, distrito de Criúva', x:'Várias quedas, carro estaciona perto'},
+  {t:'Camping na Cachoeira dos Venâncios', v:'Noite fresca e banho de cachoeira de manhã', c:'camping', d:'facil', ci:'Cambará do Sul', mp:'Fazenda Cascatas dos Venâncios', x:'Área de camping com banheiros'},
+  {t:'Camping no Parque da Cachoeira', v:'Piscinas naturais e trilhas dentro do parque', c:'camping', d:'facil', ci:'Canela', mp:'Parque da Cachoeira, RS-476 km 10', x:'Perto do Passo do Inferno, churrasqueiras e chuveiro quente'},
+  {t:'Rafting no Rio Paranhana', v:'Programa clássico para dias quentes', c:'passeio', d:'moderada', ci:'Três Coroas', mp:'Base de rafting em Três Coroas', x:'Descida de bote com operadora'},
+  {t:'Ninho das Águias', v:'Pôr do sol com vista para o Vale do Caí', c:'passeio', d:'facil', ci:'Nova Petrópolis', mp:'Mirante Ninho das Águias', x:'Mirante e rampa de voo livre'}
 ];
 const CIDADES = ['Gramado','Canela','São Francisco de Paula','Cambará do Sul','Nova Petrópolis','Igrejinha','Três Coroas','Picada Café','Farroupilha','Caxias do Sul'];
 const S = {seg:[],user:undefined,profile:null,tab:'inicio',acts:[],f:{city:'',cat:'',dif:'',pub:''},msg:null,authMode:'login',edit:null,group:null,msgs:[],opts:[],canal:null,rep:null,blocks:[],notifs:[],notifCanal:null,fotos:[],urls:{},urlsAt:0,destaques:[]};
@@ -728,6 +738,7 @@ function telaInicio() {
   return `<div class="hero"><div class="marca">Bora Junto</div><h1>${nome ? 'Olá, ' + esc(nome) + '.' : 'Bora pra natureza?'}</h1><p>Atividades ao ar livre na Serra Gaúcha, com data marcada ou a combinar com o grupo.</p></div>
   <div class="wrap" style="padding-top:8px">
   <div class="cats">${Object.entries(CATS).map(([k, n]) => `<button class="cat c-${k}" onclick="S.f.cat='${k}';go('explorar')">${n}</button>`).join('')}</div>
+  ${veraoHtml()}
   ${galeraHtml()}
   ${comoFuncionaHtml()}
   <div class="cab"><h2>Novidades</h2>${novas.length ? `<button class="link" onclick="go('explorar')">Ver todas</button>` : ''}</div>
@@ -753,6 +764,24 @@ function telaExplorar() {
   <div id="res">${lista(r, semResultado())}</div></div>`;
 }
 function filtra() { const r = filtrar(); $('res').innerHTML = lista(r, semResultado()); $('cont').textContent = contTxt(r.length); }
+const VERAO_CATS = ['trilha','cachoeira','camping','passeio'];
+function veraoHtml() {
+  const lugares = LUGARES.map((l, i) => [l, i]).filter(([l]) => l.v);
+  const pos = {}; lugares.forEach(x => x.push(pos[x[0].c] = (pos[x[0].c] ?? -1) + 1)); // intercala trilha, cachoeira, camping...
+  lugares.sort((a, b) => a[2] - b[2] || VERAO_CATS.indexOf(a[0].c) - VERAO_CATS.indexOf(b[0].c));
+  const ab = S.verao != null ? LUGARES[S.verao] : null;
+  const qtd = ab ? S.acts.filter(a => ativa(a) && a.city === ab.ci && a.category === ab.c).length : 0;
+  return `<div id="veraow"><div class="cab"><h2>☀️ Verão na Serra</h2></div>
+  <p class="meta verao-sub">Não sabe aonde ir? Escolha um lugar e chame a galera.</p>
+  <div class="verao">${lugares.map(([l, i]) => `<button class="cat c-${l.c} ${S.verao === i ? 'on' : ''}" aria-pressed="${S.verao === i}" onclick="abreVerao(${i})">${esc(l.t)}<small>${esc(l.ci)} · ${DIFS[l.d]}</small></button>`).join('')}</div>
+  ${ab ? `<div class="lugar"><h3>${esc(ab.t)}</h3><div class="meta">${CATS[ab.c]} · ${esc(ab.ci)} · ${DIFS[ab.d]}</div>
+    <p style="margin:8px 0 0">☀️ ${esc(ab.v)}</p><p class="meta" style="margin:4px 0 0">${esc(ab.x)}</p>
+    <div class="acoes"><button onclick="criarNoLugar(${S.verao})">Chamar a galera</button>
+    ${qtd ? `<button class="sec" onclick="S.f={city:'${esc(ab.ci)}',cat:'${ab.c}',dif:'',pub:''};go('explorar')">Ver ${qtd} ${qtd === 1 ? 'grupo' : 'grupos'} lá</button>` : ''}
+    <a class="link" style="align-self:center" href="https://www.google.com/maps/search/?api=1&query=${encodeURIComponent([ab.mp, ab.ci, 'RS, Brasil'].join(', '))}" target="_blank" rel="noopener">${ic('map', 16)} Ver no mapa</a></div></div>` : ''}</div>`;
+}
+function abreVerao(i) { S.verao = S.verao === i ? null : i; $('veraow').outerHTML = veraoHtml(); }
+function criarNoLugar(i) { go('criar'); usaLugar(i); $('sg' + i)?.scrollIntoView({inline: 'center', block: 'nearest'}); window.scrollTo(0, 0); }
 function sugHtml() {
   const f = S.sugCat || '';
   const chip = (k, n) => `<button type="button" class="pill ${f === k ? 'on' : ''}" aria-pressed="${f === k}" onclick="S.sugCat='${k}';$('sugw').outerHTML=sugHtml()">${n}</button>`;
