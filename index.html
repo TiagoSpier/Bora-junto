@@ -181,6 +181,12 @@ body.off #offbar{display:block}
 .mm summary::-webkit-details-marker{display:none}
 .envia{display:flex;gap:8px}.envia input{flex:1}.envia button{flex:0 0 48px;padding:0;display:grid;place-items:center}
 .opc{display:flex;align-items:center;gap:8px;margin-bottom:10px}.opc>span{flex:1}.opc button{min-height:40px;padding:8px 14px}
+.sug{display:flex;gap:10px;overflow-x:auto;margin:8px -16px 4px;padding:0 16px 6px;scrollbar-width:none}
+.sug::-webkit-scrollbar{display:none}
+.sug button{flex:0 0 172px;text-align:left;background:var(--card2);color:var(--texto);border:1px solid var(--linha);border-radius:14px;padding:12px;min-height:96px;display:flex;flex-direction:column;gap:4px;font-weight:400}
+.sug button b{font-size:.95rem;line-height:1.2}
+.sug button small{color:var(--mudo);font-size:.8rem}
+.sug button.on{border-color:var(--lima);box-shadow:0 0 0 2px var(--lima) inset}
 .prev{height:160px;border-radius:14px;margin-top:8px;background:var(--card2) center/cover;display:none}
 .mapa{width:100%;height:220px;border:0;border-radius:16px;margin-top:10px;background:var(--card)}
 .clima{display:flex;gap:12px;align-items:center}.clima .ic{font-size:2rem}
@@ -390,7 +396,29 @@ const LISTAS_ML = {
 };
 // ============================================================================
 
-const CIDADES = ['Gramado','Canela','São Francisco de Paula','Cambará do Sul','Nova Petrópolis','Igrejinha','Três Coroas','Picada Café'];
+// ====== LUGARES SUGERIDOS (aparecem em "Criar atividade") ======
+// t: título sugerido · c: categoria · d: dificuldade · ci: cidade · mp: ponto de encontro · x: dica curta
+const LUGARES = [
+  {t:'Trilha do Vértice no Cânion Itaimbezinho', c:'trilha', d:'facil', ci:'Cambará do Sul', mp:'Portaria do Parque Nacional de Aparados da Serra', x:'Bordas do cânion, Cachoeira das Andorinhas'},
+  {t:'Trilha do Cotovelo no Itaimbezinho', c:'trilha', d:'moderada', ci:'Cambará do Sul', mp:'Portaria do Parque Nacional de Aparados da Serra', x:'Mirante do Cotovelo, vista do fundo do cânion'},
+  {t:'Cânion Fortaleza e Pedra do Segredo', c:'trilha', d:'moderada', ci:'Cambará do Sul', mp:'Estacionamento do Cânion Fortaleza (Parque Nacional da Serra Geral)', x:'Mirantes no alto do cânion, 8 km de estrada de chão'},
+  {t:'Cânion Índios Coroados', c:'trilha', d:'facil', ci:'Cambará do Sul', mp:'Início da trilha na Serra do Faxinal', x:'600 m de caminhada até o mirante'},
+  {t:'Escadaria da Cascata do Caracol', c:'trilha', d:'moderada', ci:'Canela', mp:'Parque Estadual do Caracol', x:'Mais de 900 degraus até a base da cascata'},
+  {t:'Parque da Ferradura', c:'trilha', d:'facil', ci:'Canela', mp:'Entrada do Parque da Ferradura', x:'Mirantes do Vale da Ferradura'},
+  {t:'Trilhas da Floresta Nacional (FLONA)', c:'trilha', d:'facil', ci:'São Francisco de Paula', mp:'Sede da Floresta Nacional de São Francisco de Paula', x:'Mata de araucárias, trilhas curtas'},
+  {t:'Cachoeira dos Venâncios', c:'cachoeira', d:'facil', ci:'Cambará do Sul', mp:'Fazenda Cascatas dos Venâncios', x:'Quatro quedas, trilhas fáceis, entrada paga'},
+  {t:'Cachoeira do Tio França', c:'cachoeira', d:'facil', ci:'Cambará do Sul', mp:'Estância Felicidade', x:'Pertinho do centro, trilha curta'},
+  {t:'Cachoeira Ouro Verde', c:'cachoeira', d:'facil', ci:'Cambará do Sul', mp:'Guarita da Cachoeira Ouro Verde, RS-020', x:'200 m de trilha e piscina natural'},
+  {t:'Lajeado da Margarida', c:'cachoeira', d:'facil', ci:'Cambará do Sul', mp:'Lajeado da Margarida', x:'Lajes de pedra e piscinas no Rio Camisas'},
+  {t:'Parque das 8 Cachoeiras', c:'cachoeira', d:'moderada', ci:'São Francisco de Paula', mp:'Entrada do Parque das 8 Cachoeiras', x:'Roteiros de 15 min a 5 h, alguns com água no joelho'},
+  {t:'Cascata do Salto Ventoso', c:'cachoeira', d:'facil', ci:'Farroupilha', mp:'Parque Salto Ventoso', x:'Dá para passar por trás da queda'},
+  {t:'Cachoeira da Mulada', c:'cachoeira', d:'facil', ci:'Caxias do Sul', mp:'São Jorge da Mulada, distrito de Criúva', x:'Várias quedas, carro estaciona perto'},
+  {t:'Camping na Cachoeira dos Venâncios', c:'camping', d:'facil', ci:'Cambará do Sul', mp:'Fazenda Cascatas dos Venâncios', x:'Área de camping com banheiros'},
+  {t:'Camping no Parque da Cachoeira', c:'camping', d:'facil', ci:'Canela', mp:'Parque da Cachoeira, RS-476 km 10', x:'Perto do Passo do Inferno, churrasqueiras e chuveiro quente'},
+  {t:'Rafting no Rio Paranhana', c:'passeio', d:'moderada', ci:'Três Coroas', mp:'Base de rafting em Três Coroas', x:'Descida de bote com operadora'},
+  {t:'Ninho das Águias', c:'passeio', d:'facil', ci:'Nova Petrópolis', mp:'Mirante Ninho das Águias', x:'Mirante e rampa de voo livre'}
+];
+const CIDADES = ['Gramado','Canela','São Francisco de Paula','Cambará do Sul','Nova Petrópolis','Igrejinha','Três Coroas','Picada Café','Farroupilha','Caxias do Sul'];
 const S = {seg:[],user:undefined,profile:null,tab:'inicio',acts:[],f:{city:'',cat:'',dif:'',pub:''},msg:null,authMode:'login',edit:null,group:null,msgs:[],opts:[],canal:null,rep:null,blocks:[],notifs:[],notifCanal:null,fotos:[],urls:{},urlsAt:0,destaques:[]};
 const $ = id => document.getElementById(id);
 const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
@@ -725,10 +753,26 @@ function telaExplorar() {
   <div id="res">${lista(r, semResultado())}</div></div>`;
 }
 function filtra() { const r = filtrar(); $('res').innerHTML = lista(r, semResultado()); $('cont').textContent = contTxt(r.length); }
+function sugHtml() {
+  const f = S.sugCat || '';
+  const chip = (k, n) => `<button type="button" class="pill ${f === k ? 'on' : ''}" aria-pressed="${f === k}" onclick="S.sugCat='${k}';$('sugw').outerHTML=sugHtml()">${n}</button>`;
+  const lista = LUGARES.map((l, i) => [l, i]).filter(([l]) => !f || l.c === f);
+  return `<div id="sugw"><label>Escolha um lugar sugerido (opcional)</label>
+  <div class="pills" role="group" aria-label="Tipo de lugar">${chip('', 'Todos')}${['trilha','cachoeira','camping','passeio'].map(k => chip(k, CATS[k])).join('')}</div>
+  <div class="sug">${lista.map(([l, i]) => `<button type="button" id="sg${i}" class="${S.sugSel === i ? 'on' : ''}" onclick="usaLugar(${i})"><b>${esc(l.t)}</b><small>${esc(l.ci)} · ${DIFS[l.d]}</small><small>${esc(l.x)}</small></button>`).join('')}</div>
+  <p class="meta" style="margin:2px 0 0">Ao tocar, preenchemos título, categoria, cidade e ponto de encontro. Dá para mudar tudo depois.</p></div>`;
+}
+function usaLugar(i) {
+  const l = LUGARES[i]; S.sugSel = i;
+  $('t').value = l.t; $('c').value = l.c; $('df').value = l.d; $('ci').value = l.ci; $('mp').value = l.mp;
+  document.querySelectorAll('.sug button').forEach(b => b.classList.toggle('on', b.id === 'sg' + i));
+  $('t').focus({preventScroll: true});
+}
 function telaCriar() {
   const a = S.acts.find(x => x.id === S.edit) || {};
   const ed = !!a.id;
   return `<div class="wrap"><h2>${ed ? 'Editar atividade' : 'Criar atividade'}</h2><form onsubmit="criar(event)">
+  ${ed ? '' : sugHtml()}
   <label for="t">Título</label><input id="t" required maxlength="80" value="${esc(a.title)}" placeholder="Ex.: Trilha até a Cascata do Caracol">
   <label for="d">Descrição</label><textarea id="d" rows="3" maxlength="500" placeholder="Ponto de encontro, o que levar, ritmo...">${esc(a.description)}</textarea>
   <div class="row"><div><label for="c">Categoria</label><select id="c">${opts(CATS, a.category)}</select></div>
@@ -1029,7 +1073,7 @@ async function salvaPerfil(e) {
   if (error) return say('Erro ao salvar: ' + pt(error.message), true);
   await loadProfile(); say('Perfil salvo.');
 }
-function go(t) { fechaFoto(); fechaCanal(); fechaDm(); S.tab = t; S.edit = null; S.group = null; S.dm = null; S.verP = null; S.msg = null; render(); window.scrollTo(0,0); }
+function go(t) { S.sugSel = null; S.sugCat = ''; fechaFoto(); fechaCanal(); fechaDm(); S.tab = t; S.edit = null; S.group = null; S.dm = null; S.verP = null; S.msg = null; render(); window.scrollTo(0,0); }
 
 // ---------- Grupo: chat e votação ----------
 function fechaCanal() { if (S.canal) { sb.removeChannel(S.canal); S.canal = null; } }
