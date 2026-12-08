@@ -172,14 +172,34 @@ body.off #offbar{display:block}
 .aceite input{width:20px;height:20px;min-height:0;margin-top:2px;flex:0 0 auto;accent-color:var(--lima)}
 
 /* Grupo e chat */
-.chat{background:var(--card);border:1px solid var(--linha);border-radius:16px;padding:10px 12px;height:340px;overflow-y:auto;margin-bottom:10px;overscroll-behavior:contain}
-.bolha{background:var(--card2);border-radius:16px 16px 16px 5px;padding:7px 12px;margin:7px 0;max-width:85%;width:fit-content;overflow-wrap:anywhere}
-.bolha.eu{background:var(--lima);color:var(--on-lima);margin-left:auto;border-radius:16px 16px 5px 16px}
-.bolha small{display:block;opacity:.75;font-size:.74rem;font-weight:600}
-.bolha time{display:block;opacity:.65;font-size:.7rem;text-align:right;margin-top:2px}
-.mm summary{list-style:none;cursor:pointer;color:var(--mudo);font-size:.75rem;text-decoration:underline;width:fit-content}
-.mm summary::-webkit-details-marker{display:none}
-.envia{display:flex;gap:8px}.envia input{flex:1}.envia button{flex:0 0 48px;padding:0;display:grid;place-items:center}
+.chatbox{background:var(--card);border:1px solid var(--linha);border-radius:var(--r);overflow:hidden;position:relative;margin-bottom:14px}
+.chat-h{display:flex;align-items:center;gap:11px;padding:12px 14px;border-bottom:1px solid var(--linha)}
+.chat-h .ci{width:38px;height:38px;border-radius:50%;background:var(--card2);color:var(--lima);display:grid;place-items:center;flex:0 0 38px}
+.chat-h b{display:block;line-height:1.2}.chat-h .meta{font-size:.78rem}
+.chat{background:var(--bg);padding:6px 12px 14px;height:440px;overflow-y:auto;overscroll-behavior:contain;scroll-behavior:auto}
+.lin{display:flex;align-items:flex-end;gap:7px;margin-top:10px}
+.lin.junta{margin-top:3px}
+.lin.eu{justify-content:flex-end}
+.pav.bav{width:30px;height:30px;font-size:.78rem;align-self:flex-start;flex:0 0 30px}
+.bav-esp{flex:0 0 30px}
+.bolha{background:var(--card2);border-radius:6px 18px 18px 18px;padding:7px 11px 6px;max-width:78%;width:fit-content;overflow-wrap:anywhere;line-height:1.38;box-shadow:0 1px 1px rgba(0,0,0,.25)}
+.lin.junta .bolha{border-radius:18px}
+.bolha.eu{background:var(--lima);color:var(--on-lima);border-radius:18px 6px 18px 18px}
+.lin.junta .bolha.eu{border-radius:18px}
+.bolha.pend{opacity:.6}
+.bn{display:block;font-size:.78rem;font-weight:700;margin-bottom:2px}
+.bolha .txt{white-space:pre-wrap}
+.bolha time{float:right;font-size:.68rem;opacity:.62;margin:7px 0 -3px 12px;white-space:nowrap}
+.mo{background:none;color:var(--mudo);width:30px;height:30px;min-height:0;padding:0;border-radius:50%;display:grid;place-items:center;align-self:center;opacity:.55;flex:0 0 30px}
+.mo:hover,.mo:focus-visible{opacity:1;background:var(--card2)}
+.cdia{text-align:center;margin:16px 0 6px;position:sticky;top:0;z-index:1}
+.cdia span{display:inline-block;background:var(--card2);border:1px solid var(--linha);color:var(--mudo);font-size:.72rem;font-weight:600;padding:3px 11px;border-radius:99px}
+.chat .vazio{height:100%;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:8px}
+.envia{display:flex;gap:8px;align-items:center;padding:10px;border-top:1px solid var(--linha);background:var(--card)}
+.envia input{flex:1;border-radius:99px;min-height:46px;padding:10px 18px}
+.envia button{flex:0 0 46px;width:46px;height:46px;min-height:0;padding:0;border-radius:50%;display:grid;place-items:center}
+.novas{position:absolute;left:50%;transform:translateX(-50%);bottom:78px;z-index:2;min-height:0;padding:7px 14px;border-radius:99px;font-size:.8rem;box-shadow:0 6px 18px rgba(0,0,0,.45)}
+.folha{width:100%;max-width:420px}.folha b{display:block;margin-bottom:4px}
 .opc{display:flex;align-items:center;gap:8px;margin-bottom:10px}.opc>span{flex:1}.opc button{min-height:40px;padding:8px 14px}
 .verao{display:flex;gap:10px;overflow-x:auto;margin:8px -16px 4px;padding:2px 16px 6px;scrollbar-width:none}
 .verao::-webkit-scrollbar{display:none}
@@ -240,7 +260,7 @@ nav button{position:relative}nav .nb{position:absolute;top:5px;left:calc(50% + 6
 .dmhead{display:flex;align-items:center;gap:12px;margin-bottom:10px}
 .dmhead h2{margin:0;font-size:1.2rem;min-width:0;overflow-wrap:anywhere}
 .menu.inl{position:relative;top:0;right:0;margin-left:auto}.menu.inl summary{background:var(--card2)}
-.chat.dm{height:calc(100dvh - 370px);min-height:240px}
+.chat.dm{height:calc(100dvh - 360px);min-height:280px}
 .grp .topo{height:132px}
 .grp .corpo h3{margin-bottom:6px}
 .pilha{display:flex;align-items:center;margin-top:12px;color:var(--mudo);font-size:.88rem}
@@ -279,8 +299,25 @@ nav button{position:relative}nav .nb{position:absolute;top:5px;left:calc(50% + 6
 .modal{position:fixed;inset:0;background:rgba(0,0,0,.72);display:grid;place-items:center;padding:16px;z-index:20;animation:some .15s ease-out}
 .modal .card{max-width:420px;width:100%;margin:0;box-shadow:0 20px 50px rgba(0,0,0,.55)}
 @keyframes some{from{opacity:0}}
-.notif{padding:11px 13px;border-radius:12px;margin-top:8px;background:var(--card2);cursor:pointer}
-.notif.nova{border-left:3px solid var(--lima)}
+.npanel{width:100%;max-width:460px;max-height:82vh;display:flex;flex-direction:column;padding:0;overflow:hidden}
+.nhead{display:flex;align-items:center;gap:10px;padding:14px 12px 10px 16px;border-bottom:1px solid var(--linha)}
+.nhead h3{margin:0;flex:1;display:flex;align-items:center;gap:8px}
+.ico-b{background:var(--card2);color:var(--texto);width:38px;height:38px;min-height:0;padding:0;border-radius:50%;display:grid;place-items:center}
+.nacoes{display:flex;justify-content:space-between;gap:10px;padding:8px 16px;border-bottom:1px solid var(--linha)}
+.nacoes .link{text-decoration:none;font-weight:600;font-size:.84rem;color:var(--lima)}
+.nacoes .link.per{color:var(--erro)}
+.nlista{overflow-y:auto;padding:6px 8px 10px;overscroll-behavior:contain}
+.notif{display:flex;align-items:flex-start;gap:4px;border-radius:12px;margin-top:4px;background:transparent}
+.notif:hover{background:var(--card2)}
+.notif .ntxt{flex:1;display:flex;gap:10px;text-align:left;background:none;color:var(--texto);font-weight:400;padding:10px 6px 10px 8px;min-height:0;border-radius:12px;line-height:1.35}
+.notif .ntxt .meta{display:block;font-size:.76rem;margin-top:3px}
+.ndot{flex:0 0 8px;width:8px;height:8px;border-radius:50%;margin-top:7px;background:transparent}
+.notif.nova .ndot{background:var(--lima)}
+.notif.nova .ntxt{font-weight:600}
+.nx{background:none;color:var(--mudo);width:36px;height:36px;min-height:0;padding:0;border-radius:50%;display:grid;place-items:center;flex:0 0 36px;margin-top:4px}
+.nx:hover{background:var(--card2);color:var(--texto)}
+.nvazio{text-align:center;color:var(--mudo);padding:34px 16px}
+.nvazio .vz{margin-bottom:10px}
 
 /* Perfil e avatar */
 .phead{display:flex;gap:14px;align-items:center;margin-bottom:14px}
@@ -452,6 +489,8 @@ const IC = {
   plus: '<path d="M12 5v14M5 12h14"/>',
   users: '<circle cx="9" cy="8" r="3.5"/><path d="M2.5 20c0-3.6 2.9-6 6.5-6s6.5 2.4 6.5 6M16 4.6a3.5 3.5 0 0 1 0 6.8M18 14.3c2.1.8 3.5 2.8 3.5 5.7"/>',
   user: '<circle cx="12" cy="8" r="4"/><path d="M4 21c0-4.2 3.6-7 8-7s8 2.8 8 7"/>',
+  x: '<path d="M6 6l12 12M18 6 6 18"/>',
+  down: '<path d="m6 9 6 6 6-6"/>',
   bell: '<path d="M6 16v-5a6 6 0 1 1 12 0v5l1.5 2.5h-15z"/><path d="M10 21.5h4"/>',
   pin: '<path d="M12 21s-7-6.2-7-11.5a7 7 0 0 1 14 0C19 14.8 12 21 12 21z"/><circle cx="12" cy="9.5" r="2.5"/>',
   cal: '<rect x="3.5" y="5" width="17" height="15.5" rx="2.5"/><path d="M3.5 10h17M8 3v4M16 3v4"/>',
@@ -867,10 +906,53 @@ function cardGrupo(a) {
 }
 const fd = d => new Date(d + 'T12:00').toLocaleDateString('pt-BR');
 const horaMsg = d => d ? new Date(d).toLocaleString('pt-BR', {day:'2-digit', month:'2-digit', hour:'2-digit', minute:'2-digit'}) : '';
-function chatHtml() {
-  return S.msgs.length ? S.msgs.map(m => { const eu = m.user_id === S.user.id;
-    return `<div class="bolha ${eu ? 'eu' : ''}">${eu ? '' : `<small>${esc(m.profiles?.name || 'Alguém')}</small>`}${esc(m.content)}<time>${horaMsg(m.created_at)}</time>${eu ? '' : `<details class="mm"><summary>Opções</summary><button class="link" onclick="abreDenuncia('mensagem','${m.id}','${m.user_id}')">Denunciar</button> · <button class="link" onclick="bloquear('${m.user_id}')">Bloquear</button></details>`}</div>`; }).join('')
-    : '<div class="vazio">Nenhuma mensagem ainda. Diga um oi!</div>';
+// ---------- Chat (visual de app de mensagens: dias separados, mensagens agrupadas, avatar e nome colorido) ----------
+const horaCurta = d => new Date(d).toLocaleTimeString('pt-BR', {hour: '2-digit', minute: '2-digit'});
+function diaMsg(d) {
+  const x = new Date(d), h = new Date(), o = new Date(); o.setDate(h.getDate() - 1);
+  if (x.toDateString() === h.toDateString()) return 'Hoje';
+  if (x.toDateString() === o.toDateString()) return 'Ontem';
+  return x.toLocaleDateString('pt-BR', {day: 'numeric', month: 'long', ...(x.getFullYear() !== h.getFullYear() ? {year: 'numeric'} : {})});
+}
+const CORES_NOME = ['#8fe05a', '#6cc4ff', '#ffb35c', '#f28bd2', '#b59cff', '#5fd6c0', '#ffd45c', '#ff9b8a'];
+const corNome = id => CORES_NOME[[...String(id)].reduce((t, c) => (t * 31 + c.charCodeAt(0)) >>> 0, 7) % CORES_NOME.length];
+function msgsHtml(list, grupo) {
+  if (!list.length) return `<div class="vazio"><span class="vz">${ic('chat', 26)}</span><b>Nenhuma mensagem ainda</b><p>${grupo ? 'Combine os detalhes com o grupo por aqui.' : 'Diga um oi!'}</p></div>`;
+  let dia = '', ant = null;
+  return list.map(m => {
+    const eu = m.user_id === S.user.id, d = diaMsg(m.created_at), novoDia = d !== dia;
+    const junta = !novoDia && ant && ant.user_id === m.user_id && new Date(m.created_at) - new Date(ant.created_at) < 5 * 60e3;
+    dia = d; ant = m;
+    const p = S.parts[m.user_id] || m.profiles || {};
+    const av = grupo && !eu ? (junta ? '<span class="bav-esp"></span>' : avatarEl(p, 'pav bav')) : '';
+    const nome = grupo && !eu && !junta ? `<b class="bn" style="color:${corNome(m.user_id)}">${esc(p.name || 'Alguém')}</b>` : '';
+    const op = grupo && !eu ? `<button class="mo" onclick="opcoesMsg('${m.id}','${m.user_id}')" aria-label="Opções da mensagem">${ic('more', 16)}</button>` : '';
+    return `${novoDia ? `<div class="cdia"><span>${d}</span></div>` : ''}<div class="lin ${eu ? 'eu' : ''} ${junta ? 'junta' : ''}">${av}<div class="bolha ${eu ? 'eu' : ''} ${m.pend ? 'pend' : ''}">${nome}<span class="txt">${esc(m.content)}</span><time>${m.pend ? 'enviando…' : horaCurta(m.created_at)}</time></div>${op}</div>`;
+  }).join('');
+}
+const chatHtml = () => msgsHtml(S.msgs, true);
+// Rolagem: fica no fim da conversa, a não ser que a pessoa tenha subido para ler mensagens antigas.
+Object.assign(S, {chatLonge: false, chatTop: 0});
+function chatRolou(c) {
+  S.chatLonge = c.scrollHeight - c.scrollTop - c.clientHeight > 120; S.chatTop = c.scrollTop;
+  if (!S.chatLonge) { const b = c.parentElement.querySelector('.novas'); if (b) b.hidden = true; }
+}
+function pintaChat(id, html, nova) {
+  const c = $(id); if (!c) return;
+  c.innerHTML = html;
+  if (!S.chatLonge) c.scrollTop = c.scrollHeight;
+  else { c.scrollTop = S.chatTop; if (nova) { const b = c.parentElement.querySelector('.novas'); if (b) b.hidden = false; } }
+}
+function desceChat(id) { const c = $(id); if (!c) return; S.chatLonge = false; c.scrollTo({top: c.scrollHeight, behavior: 'smooth'}); const b = c.parentElement.querySelector('.novas'); if (b) b.hidden = true; }
+const btnNovas = id => `<button class="novas" hidden onclick="desceChat('${id}')">Novas mensagens ${ic('down', 14)}</button>`;
+const compositor = (id, fn, rotulo) => `<div class="envia"><input id="${id}" maxlength="1000" placeholder="Escreva uma mensagem…" aria-label="${rotulo}" autocomplete="off" enterkeyhint="send" oninput="this.nextElementSibling.disabled=!this.value.trim()" onkeydown="if(event.key==='Enter'){event.preventDefault();${fn}()}"><button onclick="${fn}()" aria-label="Enviar mensagem" disabled>${ic('send')}</button></div>`;
+function opcoesMsg(id, uid) {
+  const d = document.createElement('div');
+  d.className = 'modal'; d.setAttribute('role', 'dialog'); d.setAttribute('aria-modal', 'true');
+  d.innerHTML = `<div class="card folha"><b>Opções da mensagem</b><button class="sec full" data-a="den">Denunciar mensagem</button><button class="sec full" style="color:var(--erro);border-color:var(--erro)" data-a="blo">Bloquear esta pessoa</button><button class="link" style="display:block;margin:12px auto 0" data-a="x">Cancelar</button></div>`;
+  d.onclick = e => { const a = e.target.closest('[data-a]')?.dataset.a; if (!a && e.target !== d) return; d.remove();
+    if (a === 'den') abreDenuncia('mensagem', id, uid); else if (a === 'blo') bloquear(uid); };
+  document.body.append(d);
 }
 // ---------- O que levar ----------
 function itensLevar(a) {
@@ -924,8 +1006,10 @@ function telaGrupo() {
   <p class="meta" style="margin:4px 0 8px">Não precisa esperar os votos. ${a.date_mode === 'definida' && a.event_date ? 'Data atual: ' + fd(a.event_date) + '.' : 'Hoje a data está “a combinar”.'}</p>
   <div class="row"><input id="ddono" type="date" min="${hoje()}" value="${a.date_mode === 'definida' && a.event_date ? a.event_date : ''}" aria-label="Data da atividade"><button onclick="definirDireto()">Definir data</button></div>
   <p class="meta" style="margin-bottom:0">Ou toque em “Definir” numa das datas sugeridas acima.</p></div>` : ''}</div>
-  ${avaliacaoHtml(a)}${albumHtml(a)}<h3 class="sec-t">Chat do grupo</h3><div id="chat" class="chat" aria-live="polite">${chatHtml()}</div>
-  <div class="envia"><input id="cm" maxlength="1000" placeholder="Escreva uma mensagem" aria-label="Mensagem" autocomplete="off" enterkeyhint="send" onkeydown="if(event.key==='Enter')enviar()"><button onclick="enviar()" aria-label="Enviar mensagem">${ic('send')}</button></div></div>`;
+  ${avaliacaoHtml(a)}${albumHtml(a)}<h3 class="sec-t">Chat do grupo</h3>
+  <div class="chatbox"><div class="chat-h"><span class="ci">${ic('chat', 20)}</span><div><b>${esc(a.title)}</b><span class="meta">${a.interests.length === 1 ? '1 participante' : a.interests.length + ' participantes'} · só quem está no grupo vê</span></div></div>
+  <div id="chat" class="chat" aria-live="polite" onscroll="chatRolou(this)">${chatHtml()}</div>${btnNovas('chat')}
+  ${compositor('cm', 'enviar', 'Mensagem para o grupo')}</div></div>`;
 }
 function perfilTopo(p) {
   const minhas = S.acts.filter(a => a.creator_id === S.user.id);
@@ -1119,26 +1203,29 @@ function go(t) { S.sugSel = null; S.sugCat = ''; fechaFoto(); fechaCanal(); fech
 // ---------- Grupo: chat e votação ----------
 function fechaCanal() { if (S.canal) { sb.removeChannel(S.canal); S.canal = null; } }
 async function loadMsgs() {
-  const {data} = await sb.from('messages').select('*, profiles(name)').eq('activity_id', S.group).order('created_at');
+  const {data} = await sb.from('messages').select('*, profiles(name, avatar_url, avatar, avatar_pref)').eq('activity_id', S.group).order('created_at');
   S.msgs = data || [];
 }
 async function loadOpts() {
   const {data} = await sb.from('date_options').select('*, date_votes(user_id)').eq('activity_id', S.group).order('option_date');
   S.opts = data || [];
 }
-function renderChat() { const c = $('chat'); if (c) { c.innerHTML = chatHtml(); c.scrollTop = c.scrollHeight; } renderDm(); }
+function renderChat(nova) { pintaChat('chat', chatHtml(), nova); renderDm(nova); }
 async function abrirGrupo(id) {
-  fechaCanal(); fechaDm(); S.dm = null; S.verP = null; S.nota = null; S.group = id; S.msgs = []; S.opts = [];
+  fechaCanal(); fechaDm(); S.dm = null; S.verP = null; S.nota = null; S.group = id; S.msgs = []; S.opts = []; S.chatLonge = false;
   S.seg = []; S.fotos = []; await Promise.all([loadMsgs(), loadOpts(), loadParts(S.acts.find(a => a.id === id)), loadSeg(id), loadFotos(id)]);
   segEnviaFila();
   render(); renderChat();
   S.canal = sb.channel('chat-' + id).on('postgres_changes', {event:'INSERT', schema:'public', table:'messages', filter:'activity_id=eq.' + id},
-    async () => { await loadMsgs(); renderChat(); }).subscribe();
+    async () => { await loadMsgs(); renderChat(true); }).subscribe();
 }
 async function enviar() {
-  const v = $('cm').value.trim(); if (!v) return; $('cm').value = '';
+  const el = $('cm'), v = el.value.trim(); if (!v) return;
+  el.value = ''; el.nextElementSibling.disabled = true; el.focus();
+  S.msgs.push({id: 'tmp', user_id: S.user.id, content: v, created_at: new Date().toISOString(), pend: true}); // aparece na hora, como "enviando…"
+  S.chatLonge = false; renderChat();
   const {error} = await sb.from('messages').insert({activity_id: S.group, user_id: S.user.id, content: v});
-  if (error) return toast('Não foi possível enviar: ' + pt(error.message), true);
+  if (error) { S.msgs = S.msgs.filter(m => !m.pend); renderChat(); el.value = v; el.nextElementSibling.disabled = false; return toast('Não foi possível enviar: ' + pt(error.message), true); }
   await loadMsgs(); renderChat();
 }
 async function propor() {
@@ -1263,16 +1350,13 @@ async function loadDmMsgs() {
 }
 const dmVisto = id => sb.rpc('dm_visto', {conversa: id}).then(() => loadDms()).then(refreshDmBadge);
 async function abrirConversa(id) {
-  fechaCanal(); fechaDm(); S.verP = null; S.group = null; S.edit = null; S.tab = 'comunidade'; S.comTab = 'conversas'; S.dm = id; S.dmMsgs = [];
+  fechaCanal(); fechaDm(); S.verP = null; S.group = null; S.edit = null; S.tab = 'comunidade'; S.comTab = 'conversas'; S.dm = id; S.dmMsgs = []; S.chatLonge = false;
   await loadDmMsgs(); render(); renderDm(); window.scrollTo(0, 0); dmVisto(id);
   S.dmCanal = sb.channel('dm-' + id).on('postgres_changes', {event: 'INSERT', schema: 'public', table: 'dm_messages', filter: 'thread_id=eq.' + id},
-    async () => { await loadDmMsgs(); renderDm(); dmVisto(id); }).subscribe();
+    async () => { await loadDmMsgs(); renderDm(true); dmVisto(id); }).subscribe();
 }
-function dmChatHtml() {
-  return S.dmMsgs.length ? S.dmMsgs.map(m => `<div class="bolha ${m.user_id === S.user.id ? 'eu' : ''}">${esc(m.content)}<time>${horaMsg(m.created_at)}</time></div>`).join('')
-    : '<div class="vazio">Nenhuma mensagem ainda. Diga um oi!</div>';
-}
-function renderDm() { const c = $('dmchat'); if (c) { c.innerHTML = dmChatHtml(); c.scrollTop = c.scrollHeight; } }
+const dmChatHtml = () => msgsHtml(S.dmMsgs, false);
+function renderDm(nova) { pintaChat('dmchat', dmChatHtml(), nova); }
 function telaConversa() {
   const t = S.dms.find(x => x.id === S.dm);
   if (!t || t.status !== 'aceita') return `<div class="wrap">${semNada('chat', 'Conversa indisponível', 'Esta conversa não existe mais ou ainda não foi aceita.', `<button onclick="go('comunidade')">Voltar para Conversas</button>`)}</div>`;
@@ -1281,13 +1365,16 @@ function telaConversa() {
   <div class="dmhead">${avatarEl(p, 'pav')}<h2>${esc(p.name || 'Usuário')}</h2>
     <details class="menu inl"><summary aria-label="Mais opções">${ic('more')}</summary><div class="menu-l"><button onclick="verPessoa('${uid}')">Ver perfil</button><button onclick="denunciaDm('${t.id}','${uid}')">Denunciar conversa</button><button class="per" onclick="bloquear('${uid}')">Bloquear</button></div></details></div>
   <p class="meta" style="margin-top:0">Conversa privada entre vocês dois. Nunca envie senhas, códigos ou dados bancários. Se algo incomodar, denuncie ou bloqueie no menu.</p>
-  <div id="dmchat" class="chat dm" aria-live="polite">${dmChatHtml()}</div>
-  <div class="envia"><input id="dmm" maxlength="1000" placeholder="Escreva uma mensagem" aria-label="Mensagem privada" autocomplete="off" enterkeyhint="send" onkeydown="if(event.key==='Enter')enviarDm()"><button onclick="enviarDm()" aria-label="Enviar mensagem">${ic('send')}</button></div></div>`;
+  <div class="chatbox"><div id="dmchat" class="chat dm" aria-live="polite" onscroll="chatRolou(this)">${dmChatHtml()}</div>${btnNovas('dmchat')}
+  ${compositor('dmm', 'enviarDm', 'Mensagem privada')}</div></div>`;
 }
 async function enviarDm() {
-  const el = $('dmm'), v = el.value.trim(); if (!v) return; el.value = '';
+  const el = $('dmm'), v = el.value.trim(); if (!v) return;
+  el.value = ''; el.nextElementSibling.disabled = true; el.focus();
+  S.dmMsgs.push({id: 'tmp', user_id: S.user.id, content: v, created_at: new Date().toISOString(), pend: true});
+  S.chatLonge = false; renderDm();
   const {error} = await sb.from('dm_messages').insert({thread_id: S.dm, user_id: S.user.id, content: v});
-  if (error) { el.value = v; return toast('Não foi possível enviar: ' + pt(error.message), true); }
+  if (error) { S.dmMsgs = S.dmMsgs.filter(m => !m.pend); renderDm(); el.value = v; el.nextElementSibling.disabled = false; return toast('Não foi possível enviar: ' + pt(error.message), true); }
   await loadDmMsgs(); renderDm();
 }
 function denunciaDm(tid, uid) { S.rep = {tipo: 'mensagem', id: tid, user: uid, priv: true}; render(); renderChat(); }
@@ -1553,11 +1640,26 @@ function assinaNotif() {
 }
 function notifPanel() {
   const quando = d => new Date(d).toLocaleString('pt-BR', {day: '2-digit', month: '2-digit', hour: '2-digit', minute: '2-digit'});
-  return `<div id="npanel" class="modal" onclick="if(event.target===this)fechaNotif()"><div class="card" style="max-height:80vh;overflow:auto">
-  <div class="row" style="align-items:center"><h3 style="margin:0">Notificações</h3><button class="link" style="text-align:right" onclick="lerTodas()">Marcar todas como lidas</button></div>
-  ${S.notifErr ? `<div class="msg erro">Erro ao carregar os avisos: ${esc(S.notifErr)}</div>` : ''}
-  ${S.notifs.length ? S.notifs.map(n => `<div class="notif ${n.read ? '' : 'nova'}" onclick="abreNotificacao('${n.id}','${n.activity_id}')">${esc(n.text)}<div class="meta">${quando(n.created_at)}</div></div>`).join('') : '<p class="meta">Nenhuma notificação por enquanto.</p>'}
-  <button class="sec full" onclick="fechaNotif()">Fechar</button></div></div>`;
+  const n = naoLidas();
+  return `<div id="npanel" class="modal" role="dialog" aria-modal="true" aria-label="Notificações" onclick="if(event.target===this)fechaNotif()"><div class="card npanel">
+  <div class="nhead"><h3>Notificações${n ? `<i class="nb">${n}</i>` : ''}</h3><button class="ico-b" onclick="fechaNotif()" aria-label="Fechar">${ic('x', 18)}</button></div>
+  ${S.notifs.length ? `<div class="nacoes"><button class="link" onclick="lerTodas()" ${n ? '' : 'disabled'}>Marcar todas como lidas</button><button class="link per" onclick="limparNotifs()">Limpar tudo</button></div>` : ''}
+  ${S.notifErr ? `<div class="msg erro" style="margin:10px 16px 0">Erro ao carregar os avisos: ${esc(S.notifErr)}</div>` : ''}
+  <div class="nlista">${S.notifs.length ? S.notifs.map(x => `<div class="notif ${x.read ? '' : 'nova'}"><button class="ntxt" onclick="abreNotificacao('${x.id}','${x.activity_id}')"><span class="ndot"></span><span>${esc(x.text)}<span class="meta">${quando(x.created_at)}</span></span></button><button class="nx" onclick="apagaNotif('${x.id}')" aria-label="Apagar este aviso" title="Apagar">${ic('x', 16)}</button></div>`).join('')
+    : `<div class="nvazio"><span class="vz">${ic('bell', 26)}</span><div>Tudo limpo por aqui.</div></div>`}</div></div></div>`;
+}
+// Apagar avisos. Se o banco ainda não permitir (falta o SQL), nada é apagado e o app avisa.
+const SEM_APAGAR = 'Ainda não foi possível apagar. Falta rodar o SQL "notificacoes-limpar.sql" no Supabase.';
+async function apagaNotif(id) {
+  const {data, error} = await sb.from('notifications').delete().eq('id', id).select('id');
+  if (error || !data?.length) return toast(error ? 'Não foi possível apagar: ' + pt(error.message) : SEM_APAGAR, true);
+  S.notifs = S.notifs.filter(x => x.id !== id); refreshSino();
+}
+async function limparNotifs() {
+  if (!await confirma('Apagar todas as notificações? Isso não pode ser desfeito.', 'Limpar tudo', true)) return;
+  const {data, error} = await sb.from('notifications').delete().eq('user_id', S.user.id).select('id');
+  if (error || !data?.length) return toast(error ? 'Não foi possível apagar: ' + pt(error.message) : SEM_APAGAR, true);
+  await loadNotifs(); refreshSino(); toast('Notificações apagadas.');
 }
 function abreNotif() { fechaNotif(); document.body.insertAdjacentHTML('beforeend', notifPanel()); }
 function fechaNotif() { const p = $('npanel'); if (p) p.remove(); }
