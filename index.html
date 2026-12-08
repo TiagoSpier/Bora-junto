@@ -199,6 +199,18 @@ body.off #offbar{display:block}
 .envia input{flex:1;border-radius:99px;min-height:46px;padding:10px 18px}
 .envia button{flex:0 0 46px;width:46px;height:46px;min-height:0;padding:0;border-radius:50%;display:grid;place-items:center}
 .novas{position:absolute;left:50%;transform:translateX(-50%);bottom:78px;z-index:2;min-height:0;padding:7px 14px;border-radius:99px;font-size:.8rem;box-shadow:0 6px 18px rgba(0,0,0,.45)}
+.lixo{border-left:4px solid var(--lima)}
+.lixo h4{margin:0 0 4px;display:flex;align-items:center;gap:8px;font-size:1rem}
+.lixo .ok{display:flex;gap:12px;align-items:center;margin-top:12px;background:var(--card2);border-radius:14px;padding:10px}
+.lixo .ok .th{width:64px;height:64px;border-radius:12px;background:var(--bg) center/cover;flex:0 0 64px;min-height:0;padding:0}
+.lixo .pts{color:var(--lima);font-weight:800}
+.lixo .quem{display:flex;flex-wrap:wrap;gap:8px;margin-top:12px}
+.lixo .quem button{display:flex;align-items:center;gap:7px;background:var(--card2);color:var(--texto);font-weight:500;font-size:.84rem;padding:5px 10px 5px 5px;min-height:0;border-radius:99px}
+.lixo .quem .pav{width:26px;height:26px;font-size:.7rem}
+.selo{display:flex;align-items:center;gap:12px;background:var(--card);border:1px solid var(--linha);border-radius:var(--r);padding:12px 14px;margin-bottom:8px}
+.selo .sg{width:42px;height:42px;border-radius:50%;background:var(--card2);color:var(--lima);display:grid;place-items:center;flex:0 0 42px}
+.selo b{display:block}.selo .meta{font-size:.8rem}
+.barra{height:6px;border-radius:99px;background:var(--card2);margin-top:6px;overflow:hidden}.barra i{display:block;height:100%;background:var(--lima);border-radius:99px}
 .folha{width:100%;max-width:420px}.folha b{display:block;margin-bottom:4px}
 .opc{display:flex;align-items:center;gap:8px;margin-bottom:10px}.opc>span{flex:1}.opc button{min-height:40px;padding:8px 14px}
 .verao{display:flex;gap:10px;overflow-x:auto;margin:8px -16px 4px;padding:2px 16px 6px;scrollbar-width:none}
@@ -490,6 +502,7 @@ const IC = {
   users: '<circle cx="9" cy="8" r="3.5"/><path d="M2.5 20c0-3.6 2.9-6 6.5-6s6.5 2.4 6.5 6M16 4.6a3.5 3.5 0 0 1 0 6.8M18 14.3c2.1.8 3.5 2.8 3.5 5.7"/>',
   user: '<circle cx="12" cy="8" r="4"/><path d="M4 21c0-4.2 3.6-7 8-7s8 2.8 8 7"/>',
   x: '<path d="M6 6l12 12M18 6 6 18"/>',
+  leaf: '<path d="M5 19c0-8 5-14 15-14 0 10-6 15-14 15"/><path d="M5 19 13 11"/>',
   down: '<path d="m6 9 6 6 6-6"/>',
   bell: '<path d="M6 16v-5a6 6 0 1 1 12 0v5l1.5 2.5h-15z"/><path d="M10 21.5h4"/>',
   pin: '<path d="M12 21s-7-6.2-7-11.5a7 7 0 0 1 14 0C19 14.8 12 21 12 21z"/><circle cx="12" cy="9.5" r="2.5"/>',
@@ -1006,7 +1019,7 @@ function telaGrupo() {
   <p class="meta" style="margin:4px 0 8px">Não precisa esperar os votos. ${a.date_mode === 'definida' && a.event_date ? 'Data atual: ' + fd(a.event_date) + '.' : 'Hoje a data está “a combinar”.'}</p>
   <div class="row"><input id="ddono" type="date" min="${hoje()}" value="${a.date_mode === 'definida' && a.event_date ? a.event_date : ''}" aria-label="Data da atividade"><button onclick="definirDireto()">Definir data</button></div>
   <p class="meta" style="margin-bottom:0">Ou toque em “Definir” numa das datas sugeridas acima.</p></div>` : ''}</div>
-  ${avaliacaoHtml(a)}${albumHtml(a)}<h3 class="sec-t">Chat do grupo</h3>
+  ${avaliacaoHtml(a)}${lixoHtml(a)}${albumHtml(a)}<h3 class="sec-t">Chat do grupo</h3>
   <div class="chatbox"><div class="chat-h"><span class="ci">${ic('chat', 20)}</span><div><b>${esc(a.title)}</b><span class="meta">${a.interests.length === 1 ? '1 participante' : a.interests.length + ' participantes'} · só quem está no grupo vê</span></div></div>
   <div id="chat" class="chat" aria-live="polite" onscroll="chatRolou(this)">${chatHtml()}</div>${btnNovas('chat')}
   ${compositor('cm', 'enviar', 'Mensagem para o grupo')}</div></div>`;
@@ -1018,7 +1031,7 @@ function perfilTopo(p) {
   const nota = rs.length ? '<span class="st">★</span> ' + (rs.reduce((t, x) => t + x.rating, 0) / rs.length).toFixed(1).replace('.', ',') : '–';
   const av = !usaAvatar(p) && p.avatar_url ? `style="background-image:url('${esc(p.avatar_url)}')"` : '';
   return `<div class="phead"><label class="avatar" ${av} title="Trocar foto">${usaAvatar(p) ? avatarSvg(p.avatar) : (p.avatar_url ? '' : esc((p.name || '?')[0].toUpperCase()))}<input type="file" accept="image/*" onchange="trocaFoto(this)"><span class="cam">${ic('cam', 14)}</span></label><div><h2 style="margin:0">${esc(p.name || 'Sem nome')}</h2><div class="meta">${esc(p.city || '')}</div><div class="meta">Toque na foto para trocar</div><button class="sec" style="margin-top:8px;padding:6px 12px" onclick="abreAvatar()">Montar meu avatar</button></div></div>
-  <div class="stats"><div><b>${minhas.length}</b>Atividades criadas</div><div><b>${grupos}</b>Grupos</div><div><b>${nota}</b>Nota das suas atividades</div></div>`;
+  <div class="stats"><div><b>${minhas.length}</b>Atividades criadas</div><div><b>${grupos}</b>Grupos</div><div><b>${nota}</b>Nota das suas atividades</div></div>${seloHtml()}`;
 }
 async function trocaFoto(inp) {
   const f = inp.files[0]; if (!f) return;
@@ -1213,7 +1226,7 @@ async function loadOpts() {
 function renderChat(nova) { pintaChat('chat', chatHtml(), nova); renderDm(nova); }
 async function abrirGrupo(id) {
   fechaCanal(); fechaDm(); S.dm = null; S.verP = null; S.nota = null; S.group = id; S.msgs = []; S.opts = []; S.chatLonge = false;
-  S.seg = []; S.fotos = []; await Promise.all([loadMsgs(), loadOpts(), loadParts(S.acts.find(a => a.id === id)), loadSeg(id), loadFotos(id)]);
+  S.seg = []; S.fotos = []; await Promise.all([loadMsgs(), loadOpts(), loadParts(S.acts.find(a => a.id === id)), loadSeg(id), loadFotos(id), loadLixo(id)]);
   segEnviaFila();
   render(); renderChat();
   S.canal = sb.channel('chat-' + id).on('postgres_changes', {event:'INSERT', schema:'public', table:'messages', filter:'activity_id=eq.' + id},
@@ -1686,6 +1699,76 @@ function instalarHtml() {
 async function instalarApp() { const e = S.instalar; S.instalar = null; render(); if (e) e.prompt(); }
 if ('serviceWorker' in navigator) navigator.serviceWorker.register('sw.js').catch(() => {});
 
+// ---------- Lixo zero: foto do lixo recolhido vale pontos ----------
+// Do dia da atividade até 7 dias depois, cada participante envia UMA foto do lixo que trouxe de volta (10 pontos).
+// As regras são garantidas no banco (lixo-zero.sql). A foto fica no armazenamento privado do álbum: só o grupo vê.
+const LIXO_PTS = 10, LIXO_DIAS = 7;
+const NIVEIS = [[0, 'Iniciante na trilha'], [10, 'Amigo da Natureza'], [50, 'Guardião da Trilha'], [100, 'Protetor da Serra']];
+Object.assign(S, {lixo: [], lixoOff: false, lixoEnv: false, pontos: null});
+async function loadLixo(id) {
+  const {data, error} = await sb.rpc('lixo_grupo', {atividade: id});
+  S.lixoOff = !!error; S.lixo = error ? [] : (data || []);
+  try { await assinaUrls(S.lixo.map(l => l.path)); } catch (e) {}
+}
+async function loadPontos() {
+  const {data, error} = await sb.rpc('lixo_pontos');
+  S.pontos = error ? null : (data || 0);
+  if (S.tab === 'perfil') { const c = $('selo'); if (c) c.outerHTML = seloHtml(); }
+}
+function seloHtml() {
+  if (S.pontos == null) return '<div id="selo"></div>';
+  const pts = S.pontos, i = NIVEIS.findLastIndex(n => pts >= n[0]), prox = NIVEIS[i + 1];
+  const pct = prox ? Math.round((pts - NIVEIS[i][0]) / (prox[0] - NIVEIS[i][0]) * 100) : 100;
+  return `<div id="selo" class="selo"><span class="sg">${ic('leaf', 22)}</span><div style="flex:1"><b>${NIVEIS[i][1]} · ${pts} pontos</b>
+    <span class="meta">${prox ? `Faltam ${prox[0] - pts} pontos para ${prox[1]}` : 'Nível máximo. Obrigado por cuidar da Serra!'}</span>
+    <div class="barra"><i style="width:${pct}%"></i></div></div></div>`;
+}
+function lixoCard(a) {
+  if (S.lixoOff || a.status === 'cancelado') return '';
+  const j = albumJanela(a), minha = S.lixo.find(l => l.user_id === S.user.id), fim = a.event_date ? fd(somaDias(a.event_date, LIXO_DIAS)) : '';
+  let corpo;
+  if (minha) corpo = `<div class="ok"><button class="th" style="background-image:url('${esc(S.urls[minha.path] || '')}')" onclick="verLixo('${minha.user_id}')" aria-label="Ver sua foto"></button>
+    <div><span class="pts">+${LIXO_PTS} pontos</span><div class="meta">Você comprovou que trouxe seu lixo de volta. Valeu!</div>
+    ${j === 'aberto' ? `<label class="link" style="display:inline-block;cursor:pointer">Trocar foto<input type="file" accept="image/*" capture="environment" hidden onchange="enviaLixo(this)"></label>` : ''}</div></div>`;
+  else if (j === 'aberto') corpo = `<p class="meta" style="margin:0">Trouxe seu lixo de volta? Tire uma foto do saco com o lixo recolhido e ganhe <b class="pts">${LIXO_PTS} pontos</b>. Envio até ${fim}.</p>
+    <label class="envfoto ${S.lixoEnv ? 'ocupado' : ''}">${S.lixoEnv ? 'Enviando...' : ic('cam', 18) + ' Recolhi meu lixo · enviar foto'}<input type="file" accept="image/*" capture="environment" onchange="enviaLixo(this)"></label>`;
+  else if (j === 'fechado') corpo = `<p class="meta" style="margin:0">O envio das fotos encerrou em ${fim}.</p>`;
+  else corpo = `<p class="meta" style="margin:0">No dia da atividade, leve um saco e traga todo o seu lixo de volta. Depois, envie uma foto do lixo recolhido aqui e ganhe <b class="pts">${LIXO_PTS} pontos</b>.</p>`;
+  const outros = S.lixo.filter(l => !bloqueado(l.user_id));
+  const quem = outros.length ? `<div class="meta" style="margin-top:12px">${outros.length === 1 ? '1 pessoa recolheu' : outros.length + ' pessoas recolheram'} o lixo:</div><div class="quem">${outros.map(l => {
+    const p = S.parts[l.user_id] || {name: l.nome};
+    return `<button onclick="verLixo('${l.user_id}')">${avatarEl(p, 'pav')}${esc(l.user_id === S.user.id ? 'Você' : (p.name || 'Alguém'))} 🌱</button>`; }).join('')}</div>` : '';
+  return `<div class="card lixo" id="lixo"><h4>${ic('leaf', 20)} Lixo zero</h4>${corpo}${quem}</div>`;
+}
+const lixoHtml = a => S.lixoOff || a.status === 'cancelado' ? '' : `<h3 class="sec-t">Natureza limpa</h3>${lixoCard(a)}`;
+function lixoRender() { const c = $('lixo'), a = S.acts.find(x => x.id === S.group); if (c && a) c.outerHTML = lixoCard(a); }
+function verLixo(uid) {
+  const l = S.lixo.find(x => x.user_id === uid); if (!l) return;
+  const p = S.parts[uid] || {name: l.nome}, d = document.createElement('div');
+  d.className = 'modal'; d.setAttribute('role', 'dialog'); d.setAttribute('aria-modal', 'true');
+  d.innerHTML = `<div class="card folha"><b>${esc(uid === S.user.id ? 'Sua foto' : (p.name || 'Alguém'))} · lixo recolhido 🌱</b>
+    <img src="${esc(S.urls[l.path] || '')}" alt="Foto do lixo recolhido" style="width:100%;border-radius:14px;margin-top:10px;max-height:60vh;object-fit:contain;background:var(--bg)">
+    <button class="sec full" data-x="1">Fechar</button></div>`;
+  d.onclick = e => { if (e.target === d || e.target.dataset.x) d.remove(); };
+  document.body.append(d);
+}
+async function enviaLixo(inp) {
+  const a = S.acts.find(x => x.id === S.group), f = inp.files[0]; inp.value = '';
+  if (!a || !f || !f.type.startsWith('image/')) return;
+  const tinha = S.lixo.some(l => l.user_id === S.user.id);
+  S.lixoEnv = true; lixoRender();
+  try {
+    const blob = await redimensiona(f, 1400);
+    const path = `${a.id}/${S.user.id}/lixo-${Date.now()}.jpg`;
+    const {error: e1} = await sb.storage.from('album').upload(path, blob, {contentType: 'image/jpeg'});
+    if (e1) throw e1;
+    const {error: e2} = await sb.rpc('lixo_enviar', {atividade: a.id, foto: path});
+    if (e2) { await sb.storage.from('album').remove([path]); throw e2; }
+    toast(tinha ? 'Foto trocada.' : `Valeu por cuidar da natureza! +${LIXO_PTS} pontos 🌱`);
+  } catch (e) { toast('Não foi possível enviar: ' + pt(e.message), true); }
+  S.lixoEnv = false; await loadLixo(a.id); lixoRender(); loadPontos();
+}
+
 // ---------- Álbum de fotos do grupo ----------
 // Só quem está no grupo vê o álbum. As 3 mais curtidas de cada grupo aparecem em "Fotos da galera" (Início)
 // depois do dia da atividade, menos as que o autor marcou "não mostrar fora do grupo".
@@ -1834,7 +1917,7 @@ sb.auth.onAuthStateChange((_ev, session) => {
   // setTimeout evita travar o Supabase ao fazer consultas dentro deste evento
   setTimeout(async () => {
     try {
-      if (S.user) { await loadProfile(); await loadBlocks(); await loadNotifs(); assinaNotif(); await loadActs(); await loadDms(); assinaDm(); await loadDestaques(); if (S.tour == null && !lsGet('bj_tour_' + S.user.id, 0)) S.tour = 0; } else { S.tour = null; S.profile = null; S.acts = []; S.notifs = []; S.dms = []; S.dm = null; S.parts = {}; fechaDm(); if (S.dmtCanal) { sb.removeChannel(S.dmtCanal); S.dmtCanal = null; } if (S.notifCanal) { sb.removeChannel(S.notifCanal); S.notifCanal = null; } }
+      if (S.user) { await loadProfile(); await loadBlocks(); await loadNotifs(); assinaNotif(); loadPontos(); await loadActs(); await loadDms(); assinaDm(); await loadDestaques(); if (S.tour == null && !lsGet('bj_tour_' + S.user.id, 0)) S.tour = 0; } else { S.tour = null; S.profile = null; S.acts = []; S.notifs = []; S.dms = []; S.dm = null; S.parts = {}; fechaDm(); if (S.dmtCanal) { sb.removeChannel(S.dmtCanal); S.dmtCanal = null; } if (S.notifCanal) { sb.removeChannel(S.notifCanal); S.notifCanal = null; } }
     } catch (e) { toast('Erro ao carregar: ' + pt(e.message), true); }
     render();
   }, 0);
