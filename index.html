@@ -213,6 +213,24 @@ body.off #offbar{display:block}
 .barra{height:6px;border-radius:99px;background:var(--card2);margin-top:6px;overflow:hidden}.barra i{display:block;height:100%;background:var(--lima);border-radius:99px}
 .pill.trav{opacity:.55;border-style:dashed}
 .pill.esp{border-color:var(--lima)}
+.pchips{display:flex;flex-wrap:wrap;gap:6px;margin-top:8px}
+.pchips span{display:inline-flex;align-items:center;gap:5px;background:var(--card2);border:1px solid var(--linha);border-radius:99px;padding:3px 10px;font-size:.8rem;color:var(--texto)}
+.pchips svg{color:var(--lima)}
+.perc-l{display:inline-flex;align-items:center;gap:4px;color:var(--lima);text-decoration:none;font-weight:600;font-size:.88rem;padding:0}
+details.perc{background:var(--card);border:1px solid var(--linha);border-radius:var(--r);padding:12px 14px;margin-top:16px}
+details.perc summary{cursor:pointer;font-weight:700;display:flex;align-items:center;gap:8px;list-style:none}
+details.perc summary::-webkit-details-marker{display:none}
+details.perc summary::after{content:"＋";margin-left:auto;color:var(--lima)}details.perc[open] summary::after{content:"－"}
+.envgpx{background:transparent;color:var(--lima);border:1px dashed var(--lima)}
+.gpxok{background:var(--card2);border-radius:12px;padding:10px 12px;margin-top:10px;font-size:.88rem}
+.pstats{display:grid;grid-template-columns:repeat(auto-fit,minmax(88px,1fr));gap:8px}
+.pstats div{background:var(--card2);border-radius:12px;padding:9px 10px}
+.pstats small{display:block;color:var(--mudo);font-size:.72rem}.pstats b{font-size:1.05rem}
+.perfil-alt{margin-top:12px}.perfil-alt svg{width:100%;height:auto;display:block}
+.rmapa{height:240px;border-radius:14px;margin-top:12px;background:var(--card2);overflow:hidden;z-index:0}
+.pacoes{display:flex;flex-wrap:wrap;gap:8px 16px;margin-top:10px}
+.pacoes a,.pacoes button{display:inline-flex;align-items:center;gap:5px;color:var(--lima);font-weight:600;font-size:.86rem;text-decoration:none;background:none;padding:0;min-height:0}
+.leaflet-container{background:#dfe6da;font:inherit}
 .folha{width:100%;max-width:420px}.folha b{display:block;margin-bottom:4px}
 .opc{display:flex;align-items:center;gap:8px;margin-bottom:10px}.opc>span{flex:1}.opc button{min-height:40px;padding:8px 14px}
 .verao{display:flex;gap:10px;overflow-x:auto;margin:8px -16px 4px;padding:2px 16px 6px;scrollbar-width:none}
@@ -504,6 +522,10 @@ const IC = {
   users: '<circle cx="9" cy="8" r="3.5"/><path d="M2.5 20c0-3.6 2.9-6 6.5-6s6.5 2.4 6.5 6M16 4.6a3.5 3.5 0 0 1 0 6.8M18 14.3c2.1.8 3.5 2.8 3.5 5.7"/>',
   user: '<circle cx="12" cy="8" r="4"/><path d="M4 21c0-4.2 3.6-7 8-7s8 2.8 8 7"/>',
   x: '<path d="M6 6l12 12M18 6 6 18"/>',
+  route: '<circle cx="6" cy="18" r="2.2"/><circle cx="18" cy="6" r="2.2"/><path d="M8 18h7a3 3 0 0 0 0-6H9a3 3 0 0 1 0-6h7"/>',
+  mount: '<path d="m2.5 19.5 6.5-11 4 6.5 2.5-3.5 6 8z"/>',
+  clock: '<circle cx="12" cy="12" r="8.5"/><path d="M12 7.5V12l3 2"/>',
+  dl: '<path d="M12 4v11M7 10.5l5 5 5-5M5 20h14"/>',
   leaf: '<path d="M5 19c0-8 5-14 15-14 0 10-6 15-14 15"/><path d="M5 19 13 11"/>',
   down: '<path d="m6 9 6 6 6-6"/>',
   bell: '<path d="M6 16v-5a6 6 0 1 1 12 0v5l1.5 2.5h-15z"/><path d="M10 21.5h4"/>',
@@ -772,9 +794,10 @@ function cardAtividade(a) {
     <details class="menu"><summary aria-label="Mais opções">${ic('more')}</summary><div class="menu-l">${menu}</div></details></div>
   <div class="corpo"><h3>${esc(a.title)}</h3>
   <div class="info"><span>${ic('pin', 16)}${esc(a.city)}</span><span>${ic('cal', 16)}${dataCurta(a)}</span><span class="dif d-${a.difficulty}">${DIFS[a.difficulty] || ''}</span>${pubTag(a)}</div>
+  ${percChips(a)}
   ${a.meeting_point ? `<div class="meta" style="margin-top:6px">Encontro: ${esc(a.meeting_point)}</div>` : ''}
   ${a.description ? `<p class="desc">${esc(a.description)}</p>` : ''}
-  <div class="extra meta">${climaElegivel(a) === 'ok' ? `<span>${climaBox(a, true)}</span>` : ''}<span>${mapaLink(a)}</span>${mediaTxt(a) ? `<span>${mediaTxt(a)}</span>` : ''}</div>
+  <div class="extra meta">${climaElegivel(a) === 'ok' ? `<span>${climaBox(a, true)}</span>` : ''}<span>${mapaLink(a)}</span>${temPerc(a) ? `<span><button class="link perc-l" onclick="verPercurso('${a.id}')">${ic('route', 16)} Ver percurso</button></span>` : ''}${mediaTxt(a) ? `<span>${mediaTxt(a)}</span>` : ''}</div>
   <div class="rodape"><span class="meta">${avatarMini(a.creator)}${esc(a.creator?.name || 'Alguém')}${notaCriador(a.creator_id)}</span>
   <span class="meta">${ic('users', 16)}${a.interests.length}${a.max_people ? '/' + a.max_people : ''}${vagasTxt(a) ? ' · ' + vagasTxt(a) : ''}</span></div>
   ${fora ? `<button class="full sec" disabled>${a.publico === 'mulheres' ? 'Grupo só para mulheres' : 'Grupo só para homens'}</button>` : lotado ? '<button class="full sec" disabled>Lotado</button>' : `<button class="full ${eu ? 'sec' : ''}" onclick="toggleInteresse('${a.id}',${eu},this)">${eu ? 'Sair do grupo' : 'Bora junto'}</button>`}
@@ -890,6 +913,7 @@ function telaCriar() {
   <div><label for="df">Dificuldade</label><select id="df">${opts(DIFS, a.difficulty)}</select></div></div>
   <label for="ci">Cidade</label><input id="ci" list="cidades" required value="${esc(a.city)}" placeholder="Ex.: Canela">
   <label for="mp">Ponto de encontro (opcional)</label><input id="mp" maxlength="120" value="${esc(a.meeting_point)}" placeholder="Ex.: Estacionamento do Parque do Caracol">
+  ${percursoForm(a)}
   <label for="mx">Máximo de participantes (opcional)</label><input id="mx" type="number" min="2" max="200" inputmode="numeric" value="${a.max_people || ''}" placeholder="Deixe vazio para sem limite">
   <label for="pu">Quem pode participar</label><select id="pu">${opts(PUBS, a.publico || 'todos')}</select>
   <p class="meta" style="margin:4px 0 0">Em "Só mulheres" ou "Só homens", só entra quem informou esse gênero no perfil.</p>
@@ -932,7 +956,7 @@ function cardGrupo(a) {
     <details class="menu"><summary aria-label="Mais opções">${ic('more')}</summary><div class="menu-l">${menu}</div></details></div>
   <div class="corpo"><h3>${esc(a.title)}</h3>
   <div class="info"><span>${ic('pin', 16)}${esc(a.city)}</span><span>${ic('cal', 16)}${dataCurta(a)}</span>${dono ? '<span class="dif d-facil">Você organiza</span>' : ''}</div>
-  ${pilhaHtml(a)}
+  ${percChips(a)}${pilhaHtml(a)}
   <button class="full ${velha && avaliei ? 'sec' : ''}" onclick="abrirGrupo('${a.id}')">${velha ? (avaliei || a.status === 'cancelado' ? 'Abrir grupo' : 'Abrir e avaliar') : `${ic('chat', 18)} Abrir grupo`}</button></div></article>`;
 }
 const fd = d => new Date(d + 'T12:00').toLocaleDateString('pt-BR');
@@ -1025,7 +1049,7 @@ function telaGrupo() {
   ${a.meeting_point ? `<div class="meta" style="margin-top:6px">Encontro: ${esc(a.meeting_point)}</div>` : ''}
   ${statusFaixa(a)}
   <div class="meta" style="margin-top:6px">${mapaLink(a)}</div>
-  ${mapaEmbed(a)}
+  ${temPerc(a) ? `<h3 class="sec-t">Percurso</h3>${percursoHtml(a)}` : ''}${a.rota?.length ? '' : mapaEmbed(a)}
   ${participantesHtml(a)}
   <h3 class="sec-t">Previsão do tempo</h3><div class="card">${climaBox(a, false)}</div>
   ${dono ? statusOrganizador(a) : ''}
@@ -1169,6 +1193,7 @@ async function criar(e) {
   const campos = {title: $('t').value.trim(), description: $('d').value.trim(), category: $('c').value, difficulty: $('df').value,
     city: $('ci').value.trim(), meeting_point: $('mp').value.trim() || null, max_people: parseInt($('mx').value) || null, date_mode: modo, event_date: modo === 'definida' ? $('ed').value : null};
   if (!campos.title || !campos.city) return falha('Preencha o título e a cidade.');
+  Object.assign(campos, percursoCampos());
   campos.publico = $('pu').value;
   if (campos.publico === 'todos' && !S.acts.some(x => 'publico' in x)) delete campos.publico; // banco ainda sem o filtro: não quebra a criação
   if (campos.publico !== 'todos') {
@@ -1193,10 +1218,10 @@ async function criar(e) {
       if (error) return falha('Erro ao publicar: ' + pt(error.message));
       await sb.from('interests').insert({activity_id: data.id, user_id: S.user.id}); // o criador entra no grupo
     }
-    await loadActs(); go('explorar'); toast(editando ? 'Alterações salvas.' : 'Atividade publicada!');
+    S.rotaNova = undefined; await loadActs(); go('explorar'); toast(editando ? 'Alterações salvas.' : 'Atividade publicada!');
   } catch (err) { falha('Erro: ' + pt(err.message)); }
 }
-function editar(id) { S.edit = id; S.tab = 'criar'; S.msg = null; render(); window.scrollTo(0,0); }
+function editar(id) { S.rotaNova = undefined; S.edit = id; S.tab = 'criar'; S.msg = null; render(); window.scrollTo(0,0); }
 async function excluir(id) {
   if (!await confirma('Excluir esta atividade? O grupo de interessados também será removido.', 'Excluir', true)) return;
   const {data, error} = await sb.from('activities').delete().eq('id', id).select();
@@ -1229,7 +1254,7 @@ async function salvaPerfil(e) {
   if (error) return say('Erro ao salvar: ' + pt(error.message), true);
   await loadProfile(); say('Perfil salvo.');
 }
-function go(t) { S.sugSel = null; S.sugCat = ''; fechaFoto(); fechaCanal(); fechaDm(); S.tab = t; S.edit = null; S.group = null; S.dm = null; S.verP = null; S.msg = null; render(); window.scrollTo(0,0); }
+function go(t) { S.rotaNova = undefined; S.sugSel = null; S.sugCat = ''; fechaFoto(); fechaCanal(); fechaDm(); S.tab = t; S.edit = null; S.group = null; S.dm = null; S.verP = null; S.msg = null; render(); window.scrollTo(0,0); }
 
 // ---------- Grupo: chat e votação ----------
 function fechaCanal() { if (S.canal) { sb.removeChannel(S.canal); S.canal = null; } }
@@ -1716,6 +1741,170 @@ function instalarHtml() {
 }
 async function instalarApp() { const e = S.instalar; S.instalar = null; render(); if (e) e.prompt(); }
 if ('serviceWorker' in navigator) navigator.serviceWorker.register('sw.js').catch(() => {});
+
+// ---------- Percurso: km, altimetria e traçado (GPX opcional) ----------
+const TIPOS_PERC = {ida_volta: 'Ida e volta', circular: 'Circular', so_ida: 'Só ida'};
+const temPerc = a => !!(a && (a.distancia_km || a.subida_m || a.altitude_max || a.duracao_h || a.rota?.length));
+const num1 = n => (+n).toLocaleString('pt-BR', {maximumFractionDigits: 1});
+const horasTxt = h => { const t = Math.round(h * 60), hh = Math.floor(t / 60), mm = t % 60; return hh ? hh + ' h' + (mm ? ' ' + mm : '') : mm + ' min'; };
+function percChips(a) {
+  if (!temPerc(a)) return '';
+  const c = [];
+  if (a.distancia_km) c.push(`${ic('route', 14)}${num1(a.distancia_km)} km`);
+  if (a.subida_m != null) c.push(`${ic('mount', 14)}↑ ${a.subida_m} m`);
+  if (a.duracao_h) c.push(`${ic('clock', 14)}~${horasTxt(a.duracao_h)}`);
+  if (a.percurso_tipo) c.push(TIPOS_PERC[a.percurso_tipo]);
+  return c.length ? `<div class="pchips">${c.map(x => `<span>${x}</span>`).join('')}</div>` : '';
+}
+// distância em metros entre dois pontos [lat, lng]
+function distM(p, q) {
+  const R = 6371000, r = Math.PI / 180, dLa = (q[0] - p[0]) * r, dLo = (q[1] - p[1]) * r;
+  const x = Math.sin(dLa / 2) ** 2 + Math.cos(p[0] * r) * Math.cos(q[0] * r) * Math.sin(dLo / 2) ** 2;
+  return 2 * R * Math.asin(Math.sqrt(x));
+}
+// subida acumulada, ignorando oscilações pequenas do GPS (menos de 4 m)
+function subidaDe(eles) {
+  let tot = 0, ref = null;
+  for (const e of eles) { if (e == null) continue; if (ref == null) { ref = e; continue; }
+    if (e - ref >= 4) { tot += e - ref; ref = e; } else if (ref - e >= 4) ref = e; }
+  return Math.round(tot);
+}
+function estatRota(pts) {
+  let d = 0; for (let i = 1; i < pts.length; i++) d += distM(pts[i - 1], pts[i]);
+  const eles = pts.map(p => p[2]).filter(e => e != null);
+  const km = Math.max(0.1, Math.round(d / 100) / 10), sub = eles.length ? subidaDe(pts.map(p => p[2])) : null;
+  const fimPerto = distM(pts[0], pts[pts.length - 1]) < 250;
+  return {km, sub, max: eles.length ? Math.round(Math.max(...eles)) : null, min: eles.length ? Math.round(Math.min(...eles)) : null,
+    tipo: fimPerto ? null : 'so_ida', horas: Math.round((km / 4 + (sub || 0) / 600) * 2) / 2 || 0.5}; // regra de Naismith (4 km/h + 1 h a cada 600 m de subida)
+}
+// reduz para no máximo n pontos mantendo o início e o fim
+function simplifica(pts, n = 400) {
+  if (pts.length <= n) return pts;
+  const out = [], passo = (pts.length - 1) / (n - 1);
+  for (let i = 0; i < n; i++) out.push(pts[Math.round(i * passo)]);
+  return out;
+}
+async function altitudesApi(pts) { // GPX sem altitude: busca no Open-Meteo (gratuito)
+  for (let i = 0; i < pts.length; i += 100) {
+    const b = pts.slice(i, i + 100);
+    const r = await fetch(`https://api.open-meteo.com/v1/elevation?latitude=${b.map(p => p[0]).join(',')}&longitude=${b.map(p => p[1]).join(',')}`).then(x => x.json());
+    (r.elevation || []).forEach((e, k) => b[k][2] = Math.round(e));
+  }
+}
+async function leGpx(inp) {
+  const f = inp.files[0]; inp.value = ''; if (!f) return;
+  const box = $('gpxinfo'); box.innerHTML = '<div class="gpxok">Lendo o arquivo...</div>';
+  try {
+    const xml = new DOMParser().parseFromString(await f.text(), 'application/xml');
+    let nos = [...xml.getElementsByTagName('trkpt')]; if (!nos.length) nos = [...xml.getElementsByTagName('rtept')];
+    let pts = nos.map(n => { const e = n.getElementsByTagName('ele')[0]; return [+n.getAttribute('lat'), +n.getAttribute('lon'), e ? +e.textContent : null]; })
+      .filter(p => isFinite(p[0]) && isFinite(p[1]) && Math.abs(p[0]) <= 90);
+    if (pts.length < 2) throw new Error('Não encontrei o caminho neste arquivo. Confira se é o GPX de uma trilha.');
+    const semAlt = pts.every(p => p[2] == null || !isFinite(p[2]));
+    const st = estatRota(pts); // conta em cima de todos os pontos (mais preciso)
+    pts = simplifica(pts).map(p => [+p[0].toFixed(5), +p[1].toFixed(5), p[2] == null || !isFinite(p[2]) ? null : Math.round(p[2])]);
+    if (semAlt) { box.innerHTML = '<div class="gpxok">Buscando a altimetria do percurso...</div>'; try { await altitudesApi(pts); Object.assign(st, estatRota(pts), {km: st.km}); } catch (e) {} }
+    S.rotaNova = pts;
+    const put = (id, v) => { if (v != null && $(id)) $(id).value = v; };
+    put('rk', st.km); put('rs', st.sub); put('ra', st.max); if (!$('rd').value) put('rd', st.horas); if (st.tipo && !$('rt').value) put('rt', st.tipo);
+    box.innerHTML = gpxResumo(pts);
+    toast('Percurso lido! Confira os números abaixo.');
+  } catch (e) { box.innerHTML = ''; toast(e.message, true); }
+}
+const gpxResumo = pts => `<div class="gpxok">${ic('route', 16)} Traçado com ${pts.length} pontos carregado. Ele vai aparecer no mapa com o gráfico de altimetria. <button type="button" class="link" onclick="tiraRota()">Remover traçado</button></div>`;
+function tiraRota() { S.rotaNova = null; $('gpxinfo').innerHTML = '<div class="gpxok">Traçado removido. Os números digitados continuam.</div>'; }
+function percursoForm(a) {
+  const rota = S.rotaNova !== undefined ? S.rotaNova : a.rota;
+  return `<details class="perc" ${temPerc(a) ? 'open' : ''}><summary>${ic('mount', 18)} Percurso: km e altimetria (opcional)</summary>
+  <label class="envfoto envgpx">${ic('route', 18)} Enviar arquivo GPX da trilha<input type="file" accept=".gpx,application/gpx+xml,application/xml,text/xml" onchange="leGpx(this)"></label>
+  <p class="meta" style="margin:6px 0 0">Baixe o GPX no Wikiloc, Strava, AllTrails ou no seu relógio. O app calcula os km, a subida e desenha o gráfico e o mapa. Sem arquivo? Digite os números abaixo.</p>
+  <div id="gpxinfo">${rota?.length ? gpxResumo(rota) : ''}</div>
+  <div class="row"><div><label for="rk">Distância (km)</label><input id="rk" type="number" step="0.1" min="0.1" max="500" inputmode="decimal" value="${a.distancia_km ?? ''}" placeholder="Ex.: 8,5"></div>
+  <div><label for="rs">Subida total (m)</label><input id="rs" type="number" min="0" max="10000" inputmode="numeric" value="${a.subida_m ?? ''}" placeholder="Ex.: 350"></div></div>
+  <div class="row"><div><label for="ra">Altitude máxima (m)</label><input id="ra" type="number" min="-100" max="9000" inputmode="numeric" value="${a.altitude_max ?? ''}" placeholder="Ex.: 1100"></div>
+  <div><label for="rd">Tempo estimado (h)</label><input id="rd" type="number" step="0.5" min="0.5" max="240" inputmode="decimal" value="${a.duracao_h ?? ''}" placeholder="Ex.: 4"></div></div>
+  <label for="rt">Tipo de percurso</label><select id="rt"><option value="">Não informar</option>${Object.entries(TIPOS_PERC).map(([k, n]) => `<option value="${k}" ${a.percurso_tipo === k ? 'selected' : ''}>${n}</option>`).join('')}</select>
+  <p class="meta" style="margin:6px 0 0">"Subida total" é a soma de todas as subidas do caminho (o desnível que as pernas sentem).</p></details>`;
+}
+function percursoCampos() {
+  if (!$('rk')) return {};
+  const n = id => { const v = parseFloat(String($(id).value).replace(',', '.')); return isFinite(v) ? v : null; };
+  const c = {distancia_km: n('rk'), subida_m: n('rs') == null ? null : Math.round(n('rs')), altitude_max: n('ra') == null ? null : Math.round(n('ra')),
+    duracao_h: n('rd'), percurso_tipo: $('rt').value || null};
+  if (S.rotaNova !== undefined) c.rota = S.rotaNova;
+  return c;
+}
+// Gráfico de altimetria (SVG)
+function perfilSvg(rota) {
+  const pts = rota.filter(p => p[2] != null); if (pts.length < 2) return '';
+  const xs = [0]; for (let i = 1; i < pts.length; i++) xs.push(xs[i - 1] + distM(pts[i - 1], pts[i]) / 1000);
+  const tot = xs[xs.length - 1] || 1, es = pts.map(p => p[2]), mn = Math.min(...es), mx = Math.max(...es);
+  const lo = Math.floor((mn - (mx - mn) * .15) / 10) * 10, hi = Math.ceil((mx + (mx - mn) * .1 + 5) / 10) * 10;
+  const W = 320, H = 130, L = 38, B = 20, T = 8, R = 6, X = k => L + k / tot * (W - L - R), Y = e => T + (hi - e) / (hi - lo) * (H - T - B);
+  const linha = pts.map((p, i) => `${i ? 'L' : 'M'}${X(xs[i]).toFixed(1)} ${Y(p[2]).toFixed(1)}`).join(' ');
+  const grade = [lo, (lo + hi) / 2, hi].map(v => `<line x1="${L}" x2="${W - R}" y1="${Y(v)}" y2="${Y(v)}" stroke="#28322a"/><text x="${L - 5}" y="${Y(v) + 3.5}" text-anchor="end">${Math.round(v)}</text>`).join('');
+  const km = [0, tot / 2, tot].map(v => `<text x="${X(v)}" y="${H - 5}" text-anchor="${v === 0 ? 'start' : v === tot ? 'end' : 'middle'}">${num1(v)} km</text>`).join('');
+  return `<div class="perfil-alt"><svg viewBox="0 0 ${W} ${H}" role="img" aria-label="Gráfico de altimetria: de ${Math.round(mn)} a ${Math.round(mx)} metros em ${num1(tot)} km" font-size="9" fill="#9aa597">${grade}
+    <path d="${linha} L${X(tot)} ${H - B} L${L} ${H - B}Z" fill="rgba(143,224,90,.22)"/><path d="${linha}" fill="none" stroke="#8fe05a" stroke-width="2" stroke-linejoin="round"/>
+    <circle cx="${X(0)}" cy="${Y(es[0])}" r="3.5" fill="#8fe05a"/><circle cx="${X(tot)}" cy="${Y(es[es.length - 1])}" r="3.5" fill="#f2f5ef" stroke="#8fe05a" stroke-width="2"/>${km}</svg>
+    <div class="meta" style="font-size:.74rem;margin-top:2px">Altitude (m) ao longo do caminho · menor ${Math.round(mn)} m · maior ${Math.round(mx)} m</div></div>`;
+}
+function percursoHtml(a) {
+  const st = [];
+  if (a.distancia_km) st.push(['Distância', num1(a.distancia_km) + ' km']);
+  if (a.subida_m != null) st.push(['Subida total', a.subida_m + ' m']);
+  if (a.altitude_max != null) st.push(['Altitude máx.', a.altitude_max + ' m']);
+  if (a.duracao_h) st.push(['Tempo estimado', '~' + horasTxt(a.duracao_h)]);
+  if (a.percurso_tipo) st.push(['Percurso', TIPOS_PERC[a.percurso_tipo]]);
+  const r = a.rota?.length ? a.rota : null;
+  return `<div class="card">${st.length ? `<div class="pstats">${st.map(([k, v]) => `<div><small>${k}</small><b>${v}</b></div>`).join('')}</div>` : ''}
+    ${r ? perfilSvg(r) + `<div class="rmapa" data-id="${a.id}" role="img" aria-label="Mapa do traçado da trilha"></div>
+    <div class="pacoes"><a href="https://www.google.com/maps/dir/?api=1&destination=${r[0][0]},${r[0][1]}" target="_blank" rel="noopener">${ic('pin', 16)} Como chegar ao início</a>
+    <button type="button" onclick="baixaGpx('${a.id}')">${ic('dl', 16)} Baixar GPX</button></div>
+    <p class="meta" style="font-size:.74rem;margin:8px 0 0">Traçado enviado por quem organiza. Use como referência e confira sinalização e condições no local.</p>` : ''}</div>`;
+}
+function verPercurso(id) {
+  const a = S.acts.find(x => x.id === id); if (!a) return;
+  const d = document.createElement('div');
+  d.className = 'modal'; d.setAttribute('role', 'dialog'); d.setAttribute('aria-modal', 'true'); d.setAttribute('aria-label', 'Percurso');
+  d.innerHTML = `<div class="folha" style="max-height:88vh;overflow:auto"><div class="nhead" style="background:var(--card);border-radius:var(--r) var(--r) 0 0;border:1px solid var(--linha);border-bottom:0"><h3 style="font-size:1.05rem">${esc(a.title)}</h3><button class="ico-b" data-x="1" aria-label="Fechar">${ic('x', 18)}</button></div>${percursoHtml(a).replace('class="card"', 'class="card" style="border-radius:0 0 var(--r) var(--r);margin:0"')}</div>`;
+  d.onclick = e => { if (e.target === d || e.target.closest('[data-x]')) d.remove(); };
+  document.body.append(d);
+}
+function baixaGpx(id) {
+  const a = S.acts.find(x => x.id === id); if (!a?.rota?.length) return;
+  const x = s => String(s).replace(/[<>&"]/g, c => ({'<': '&lt;', '>': '&gt;', '&': '&amp;', '"': '&quot;'}[c]));
+  const gpx = `<?xml version="1.0" encoding="UTF-8"?>\n<gpx version="1.1" creator="Bora Junto" xmlns="http://www.topografix.com/GPX/1/1"><trk><name>${x(a.title)}</name><trkseg>` +
+    a.rota.map(p => `<trkpt lat="${p[0]}" lon="${p[1]}">${p[2] != null ? `<ele>${p[2]}</ele>` : ''}</trkpt>`).join('') + '</trkseg></trk></gpx>';
+  const u = URL.createObjectURL(new Blob([gpx], {type: 'application/gpx+xml'})), l = document.createElement('a');
+  l.href = u; l.download = (a.title.normalize('NFD').replace(/[^\w\s-]/g, '').trim().replace(/\s+/g, '-').toLowerCase() || 'trilha') + '.gpx';
+  document.body.append(l); l.click(); l.remove(); setTimeout(() => URL.revokeObjectURL(u), 2000);
+}
+// Mapa do traçado (Leaflet + OpenTopoMap, gratuitos). Carrega só quando há um mapa na tela.
+let leafletP = null;
+function carregaLeaflet() {
+  if (window.L) return Promise.resolve();
+  return leafletP ||= new Promise((ok, no) => {
+    const css = document.createElement('link'); css.rel = 'stylesheet'; css.href = 'https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.css'; document.head.append(css);
+    const js = document.createElement('script'); js.src = 'https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.js'; js.onload = ok; js.onerror = () => { leafletP = null; no(); }; document.head.append(js);
+  });
+}
+async function desenhaMapas() {
+  const els = [...document.querySelectorAll('.rmapa:not([data-ok])')]; if (!els.length) return;
+  els.forEach(el => el.dataset.ok = '1');
+  try { await carregaLeaflet(); } catch (e) { els.forEach(el => el.innerHTML = '<p class="meta" style="padding:12px">Não foi possível carregar o mapa agora.</p>'); return; }
+  for (const el of els) {
+    const a = S.acts.find(x => x.id === el.dataset.id); if (!a?.rota?.length || !el.isConnected) continue;
+    const m = L.map(el, {scrollWheelZoom: false, attributionControl: true});
+    L.tileLayer('https://{s}.tile.opentopomap.org/{z}/{x}/{y}.png', {maxZoom: 17, attribution: '© OpenStreetMap · OpenTopoMap'}).addTo(m);
+    const ll = a.rota.map(p => [p[0], p[1]]);
+    const linha = L.polyline(ll, {color: '#2f7d1c', weight: 4, opacity: .9}).addTo(m);
+    L.circleMarker(ll[0], {radius: 7, color: '#fff', weight: 2, fillColor: '#3fa62a', fillOpacity: 1}).addTo(m).bindTooltip('Início');
+    L.circleMarker(ll[ll.length - 1], {radius: 7, color: '#fff', weight: 2, fillColor: '#e5533d', fillOpacity: 1}).addTo(m).bindTooltip('Fim');
+    m.fitBounds(linha.getBounds(), {padding: [18, 18]});
+  }
+}
+new MutationObserver(() => { if (document.querySelector('.rmapa:not([data-ok])')) desenhaMapas(); }).observe(document.body, {childList: true, subtree: true});
 
 // ---------- Lixo zero: foto do lixo recolhido vale pontos ----------
 // Do dia da atividade até 7 dias depois, cada participante envia UMA foto do lixo que trouxe de volta (10 pontos).
