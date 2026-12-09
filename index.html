@@ -853,7 +853,7 @@ function telaInicio() {
   const novas = S.acts.filter(ativa).slice(0, 6);
   return `<div class="hero"><div class="marca">Bora Junto</div><h1>${nome ? 'Olá, ' + esc(nome) + '.' : 'Bora pra natureza?'}</h1><p>Atividades ao ar livre na Serra Gaúcha, com data marcada ou a combinar com o grupo.</p></div>
   <div class="wrap" style="padding-top:8px">
-  <div class="cats">${Object.entries(CATS).map(([k, n]) => `<button class="cat c-${k}" onclick="S.f.cat='${k}';go('explorar')">${n}</button>`).join('')}</div>
+  ${pushDicaHtml()}<div class="cats">${Object.entries(CATS).map(([k, n]) => `<button class="cat c-${k}" onclick="S.f.cat='${k}';go('explorar')">${n}</button>`).join('')}</div>
   ${veraoHtml()}
   ${galeraHtml()}
   ${comoFuncionaHtml()}
@@ -1144,7 +1144,7 @@ function telaPerfil() {
   <label for="pi">Interesses (separados por vírgula)</label><input id="pi" value="${esc((p.interests||[]).join(', '))}" placeholder="trilha, camping, cachoeira">
   <label for="pb">Sobre mim</label><textarea id="pb" rows="3" maxlength="300">${esc(p.bio)}</textarea>
   <button class="full">Salvar perfil</button></form>${msgHtml()}
-  ${instalarHtml()}<div style="margin-top:20px">${comoFuncionaHtml()}</div><h3 style="margin-top:24px">Usuários bloqueados</h3>
+  ${pushHtml()}${instalarHtml()}<div style="margin-top:20px">${comoFuncionaHtml()}</div><h3 style="margin-top:24px">Usuários bloqueados</h3>
   ${S.blocks.length ? S.blocks.map(b => `<div class="row" style="align-items:center;margin-bottom:8px"><span>${esc(b.blocked_name || 'Usuário')}</span><button class="sec" onclick="desbloquear('${b.blocked_id}')">Desbloquear</button></div>`).join('') : '<p class="meta">Você não bloqueou ninguém.</p>'}
   <p class="meta">${esc(S.user.email)}</p><button class="sec full" onclick="sair()">Sair da conta</button>
   <p class="meta" style="text-align:center;margin-top:18px"><a href="termos.html" target="_blank">Termos de Uso</a> · <a href="privacidade.html" target="_blank">Política de Privacidade</a></p>
@@ -1208,7 +1208,10 @@ async function excluirConta() {
   if (error) return toast('Não foi possível excluir a conta: ' + pt(error.message), true);
   await sb.auth.signOut(); toast('Conta excluída.');
 }
-async function sair() { await sb.auth.signOut(); }
+async function sair() { // desliga as notificações deste celular para não chegar aviso de outra conta
+  try { const reg = await navigator.serviceWorker.ready, sub = await reg.pushManager.getSubscription();
+    if (sub) { await sb.from('push_subs').delete().eq('endpoint', sub.endpoint); await sub.unsubscribe(); } } catch (e) {}
+  S.pushOn = null; await sb.auth.signOut(); }
 function redimensiona(file, max = 1100) {
   return new Promise((ok, no) => {
     const img = new Image(), u = URL.createObjectURL(file);
@@ -1732,6 +1735,7 @@ async function loadNotifs() {
 const naoLidas = () => S.notifs.filter(n => !n.read).length;
 function sinoHtml() { const n = naoLidas(); return `<button class="sino" onclick="abreNotif()" aria-label="Notificações">${ic('bell')}<span id="sinoN" class="badge" style="display:${n ? 'grid' : 'none'}">${n}</span></button>`; }
 function refreshSino() {
+  badgeIcone();
   const b = $('sinoN'); if (b) { const n = naoLidas(); b.textContent = n; b.style.display = n ? 'grid' : 'none'; }
   const p = $('npanel'); if (p) p.outerHTML = notifPanel();
 }
@@ -1788,6 +1792,79 @@ function instalarHtml() {
 }
 async function instalarApp() { const e = S.instalar; S.instalar = null; render(); if (e) e.prompt(); }
 if ('serviceWorker' in navigator) navigator.serviceWorker.register('sw.js').catch(() => {});
+
+// ---------- Notificações no celular (push) ----------
+const VAPID_PUB = 'BOM5tYpYdzDXk8sRTB8SEZDtjoZy6Qzm-g-n7y1DdagOYErsBoMZADPrsr5DfUiTry8F6DP6h5QPdL_87Mx0F_I';
+const ehIOS = /iPhone|iPad|iPod/.test(navigator.userAgent) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
+const instalado = () => window.matchMedia('(display-mode: standalone)').matches || navigator.standalone === true;
+const pushSuportado = () => 'serviceWorker' in navigator && 'PushManager' in window && 'Notification' in window;
+Object.assign(S, {pushOn: null, pushOcupado: false});
+async function pushEstado() { // true = ativo neste celular
+  if (!pushSuportado() || Notification.permission !== 'granted') return (S.pushOn = false);
+  try { const r = await navigator.serviceWorker.ready; S.pushOn = !!(await r.pushManager.getSubscription()); } catch (e) { S.pushOn = false; }
+  return S.pushOn;
+}
+const b64u = s => Uint8Array.from(atob((s + '==='.slice((s.length + 3) % 4)).replace(/-/g, '+').replace(/_/g, '/')), c => c.charCodeAt(0));
+async function ativaPush() {
+  if (!pushSuportado()) return toast(ehIOS && !instalado() ? 'No iPhone, primeiro adicione o app à Tela de Início (veja as instruções).' : 'Este navegador não aceita notificações.', true);
+  S.pushOcupado = true; render();
+  try {
+    const perm = await Notification.requestPermission();
+    if (perm !== 'granted') throw new Error(perm === 'denied' ? 'As notificações estão bloqueadas. Libere nas configurações do celular (Notificações > Bora Junto) e tente de novo.' : 'Você não permitiu as notificações.');
+    const reg = await navigator.serviceWorker.ready;
+    const sub = (await reg.pushManager.getSubscription()) || await reg.pushManager.subscribe({userVisibleOnly: true, applicationServerKey: b64u(VAPID_PUB)});
+    const j = sub.toJSON();
+    const {error} = await sb.from('push_subs').upsert({endpoint: j.endpoint, user_id: S.user.id, p256dh: j.keys.p256dh, auth: j.keys.auth});
+    if (error) { await sub.unsubscribe(); throw error; }
+    S.pushOn = true; lsSet('bj_push_dica', 1);
+    toast('Notificações ativadas! Você vai receber os avisos no celular. 🔔');
+  } catch (e) { toast(pt(e.message), true); }
+  S.pushOcupado = false; render();
+}
+async function desativaPush() {
+  S.pushOcupado = true; render();
+  try { const reg = await navigator.serviceWorker.ready, sub = await reg.pushManager.getSubscription();
+    if (sub) { await sb.from('push_subs').delete().eq('endpoint', sub.endpoint); await sub.unsubscribe(); } } catch (e) {}
+  S.pushOn = false; S.pushOcupado = false; render(); toast('Notificações desativadas neste celular.');
+}
+async function pushMsgs(v) {
+  const {error} = await sb.from('profiles').update({push_msgs: v}).eq('id', S.user.id);
+  if (error) return toast('Não foi possível salvar: ' + pt(error.message), true);
+  S.profile.push_msgs = v; toast(v ? 'Você vai receber as mensagens no celular.' : 'Mensagens não vão mais apitar no celular. Os outros avisos continuam.');
+}
+const comoIOS = '<p class="meta" style="margin:8px 0 0">No iPhone (iOS 16.4 ou mais novo), as notificações só funcionam com o app instalado: no Safari, toque em <b>Compartilhar</b> e depois em <b>Adicionar à Tela de Início</b>. Abra o Bora Junto pelo ícone novo e volte aqui.</p>';
+function pushHtml() {
+  let corpo;
+  if (ehIOS && !instalado()) corpo = `<p class="meta" style="margin:0">Receba avisos de eventos e mensagens mesmo com o app fechado.</p>${comoIOS}`;
+  else if (!pushSuportado()) corpo = '<p class="meta" style="margin:0">Este navegador não aceita notificações. No Android, use o Chrome.</p>';
+  else if (S.pushOn) corpo = `<p class="meta" style="margin:0">✅ Ativadas neste celular. Você recebe os avisos do sininho, mensagens privadas e o lembrete na véspera dos eventos.</p>
+    <label class="chk" style="display:flex;gap:10px;align-items:center;margin-top:12px"><input type="checkbox" ${S.profile?.push_msgs !== false ? 'checked' : ''} onchange="pushMsgs(this.checked)" style="width:auto;min-height:0"> Avisar também mensagens (grupos e privadas)</label>
+    <button class="link" style="margin-top:10px" onclick="desativaPush()" ${S.pushOcupado ? 'disabled' : ''}>Desativar neste celular</button>`;
+  else corpo = `<p class="meta" style="margin:0">Receba no celular, mesmo com o app fechado: lembrete na véspera dos eventos, mudanças de data, mensagens e pedidos de conversa.</p>
+    <button class="full" style="margin-top:12px" onclick="ativaPush()" ${S.pushOcupado ? 'disabled' : ''}>${S.pushOcupado ? 'Ativando...' : '🔔 Ativar notificações'}</button>
+    ${typeof Notification !== 'undefined' && Notification.permission === 'denied' ? '<p class="meta" style="margin:8px 0 0">As notificações estão bloqueadas para o Bora Junto. Libere nas configurações do celular e tente de novo.</p>' : ''}`;
+  return `<div class="card" style="margin-top:20px"><h3>Notificações no celular</h3>${corpo}</div>`;
+}
+function pushDicaHtml() { // convite na tela Início, até a pessoa ativar ou dispensar
+  if (S.pushOn !== false || lsGet('bj_push_dica', 0) || (!pushSuportado() && !(ehIOS && !instalado()))) return '';
+  return `<div class="card selo" style="margin:4px 0 16px"><span class="sg">🔔</span><div style="flex:1"><b>Não perca o próximo rolê</b>
+    <span class="meta">Ative as notificações para receber o lembrete na véspera e as mensagens do grupo.</span>
+    <div style="display:flex;gap:14px;margin-top:8px"><button class="link" style="color:var(--lima);text-decoration:none;font-weight:700" onclick="${ehIOS && !instalado() ? "go('perfil')" : 'ativaPush()'}">${ehIOS && !instalado() ? 'Ver como ativar' : 'Ativar'}</button><button class="link" onclick="lsSet('bj_push_dica',1);render()">Agora não</button></div></div></div>`;
+}
+// Abre o grupo ou a conversa de uma notificação tocada
+async function abreLink(u) {
+  try {
+    const q = new URL(u, location.href).searchParams, g = q.get('g'), dm = q.get('dm');
+    history.replaceState(null, '', location.pathname);
+    if (!S.user) return;
+    if (g && S.acts.some(a => a.id === g)) { S.tab = 'comunidade'; S.edit = null; await abrirGrupo(g); }
+    else if (dm) { S.tab = 'comunidade'; S.edit = null; await abrirConversa(dm); }
+    else if (q.get('aba') === 'conversas') { S.tab = 'comunidade'; S.comTab = 'conversas'; S.group = null; S.dm = null; await loadDms(); render(); }
+  } catch (e) {}
+}
+if ('serviceWorker' in navigator) navigator.serviceWorker.addEventListener('message', e => { if (e.data?.abrir) abreLink(e.data.abrir); });
+// Número no ícone do app = avisos não lidos
+function badgeIcone() { try { const n = naoLidas(); if ('setAppBadge' in navigator) (n ? navigator.setAppBadge(n) : navigator.clearAppBadge()).catch(() => {}); } catch (e) {} }
 
 // ---------- Percurso: km, altimetria e traçado (GPX opcional) ----------
 const TIPOS_PERC = {ida_volta: 'Ida e volta', circular: 'Circular', so_ida: 'Só ida'};
@@ -2171,7 +2248,7 @@ sb.auth.onAuthStateChange((_ev, session) => {
   // setTimeout evita travar o Supabase ao fazer consultas dentro deste evento
   setTimeout(async () => {
     try {
-      if (S.user) { await loadProfile(); await loadBlocks(); await loadNotifs(); assinaNotif(); loadPontos(); await loadActs(); await loadDms(); assinaDm(); await loadDestaques(); if (S.tour == null && !lsGet('bj_tour_' + S.user.id, 0)) S.tour = 0; } else { S.tour = null; S.profile = null; S.acts = []; S.notifs = []; S.dms = []; S.dm = null; S.parts = {}; fechaDm(); if (S.dmtCanal) { sb.removeChannel(S.dmtCanal); S.dmtCanal = null; } if (S.notifCanal) { sb.removeChannel(S.notifCanal); S.notifCanal = null; } }
+      if (S.user) { await loadProfile(); await loadBlocks(); await loadNotifs(); assinaNotif(); loadPontos(); await loadActs(); await loadDms(); assinaDm(); await loadDestaques(); await pushEstado(); badgeIcone(); if (location.search) setTimeout(() => abreLink(location.href), 50); if (S.tour == null && !lsGet('bj_tour_' + S.user.id, 0)) S.tour = 0; } else { S.tour = null; S.profile = null; S.acts = []; S.notifs = []; S.dms = []; S.dm = null; S.parts = {}; fechaDm(); if (S.dmtCanal) { sb.removeChannel(S.dmtCanal); S.dmtCanal = null; } if (S.notifCanal) { sb.removeChannel(S.notifCanal); S.notifCanal = null; } }
     } catch (e) { toast('Erro ao carregar: ' + pt(e.message), true); }
     render();
   }, 0);
