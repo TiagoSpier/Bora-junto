@@ -231,6 +231,8 @@ details.perc summary::after{content:"＋";margin-left:auto;color:var(--lima)}det
 .pacoes{display:flex;flex-wrap:wrap;gap:8px 16px;margin-top:10px}
 .pacoes a,.pacoes button{display:inline-flex;align-items:center;gap:5px;color:var(--lima);font-weight:600;font-size:.86rem;text-decoration:none;background:none;padding:0;min-height:0}
 .leaflet-container{background:#dfe6da;font:inherit}
+.pill.perto{display:inline-flex;align-items:center;gap:6px;margin:10px 0 2px}
+.dist{color:var(--lima);font-weight:600}
 .folha{width:100%;max-width:420px}.folha b{display:block;margin-bottom:4px}
 .opc{display:flex;align-items:center;gap:8px;margin-bottom:10px}.opc>span{flex:1}.opc button{min-height:40px;padding:8px 14px}
 .verao{display:flex;gap:10px;overflow-x:auto;margin:8px -16px 4px;padding:2px 16px 6px;scrollbar-width:none}
@@ -507,8 +509,11 @@ const LUGARES = [
   {t:'Rafting no Rio Paranhana', v:'Programa clássico para dias quentes', c:'passeio', d:'moderada', ci:'Três Coroas', mp:'Base de rafting em Três Coroas', x:'Descida de bote com operadora'},
   {t:'Ninho das Águias', v:'Pôr do sol com vista para o Vale do Caí', c:'passeio', d:'facil', ci:'Nova Petrópolis', mp:'Mirante Ninho das Águias', x:'Mirante e rampa de voo livre'}
 ];
+const UFS = {AC:'Acre',AL:'Alagoas',AP:'Amapá',AM:'Amazonas',BA:'Bahia',CE:'Ceará',DF:'Distrito Federal',ES:'Espírito Santo',GO:'Goiás',MA:'Maranhão',MT:'Mato Grosso',MS:'Mato Grosso do Sul',MG:'Minas Gerais',PA:'Pará',PB:'Paraíba',PR:'Paraná',PE:'Pernambuco',PI:'Piauí',RJ:'Rio de Janeiro',RN:'Rio Grande do Norte',RS:'Rio Grande do Sul',RO:'Rondônia',RR:'Roraima',SC:'Santa Catarina',SP:'São Paulo',SE:'Sergipe',TO:'Tocantins'};
+const ufDe = a => a.estado || 'RS';
+const cidadeTxt = a => esc(a.city) + (ufDe(a) !== 'RS' ? ' · ' + ufDe(a) : '') + (S.f.perto && S.dist?.[a.id] != null ? ` <span class="dist">· ${distTxt(S.dist[a.id])}</span>` : '');
 const CIDADES = ['Gramado','Canela','São Francisco de Paula','Cambará do Sul','Nova Petrópolis','Igrejinha','Três Coroas','Picada Café','Farroupilha','Caxias do Sul'];
-const S = {seg:[],user:undefined,profile:null,tab:'inicio',acts:[],f:{city:'',cat:'',dif:'',pub:''},msg:null,authMode:'login',edit:null,group:null,msgs:[],opts:[],canal:null,rep:null,blocks:[],notifs:[],notifCanal:null,fotos:[],urls:{},urlsAt:0,destaques:[]};
+const S = {seg:[],user:undefined,profile:null,tab:'inicio',acts:[],f:{city:'',cat:'',dif:'',pub:'',perto:false},msg:null,authMode:'login',edit:null,group:null,msgs:[],opts:[],canal:null,rep:null,blocks:[],notifs:[],notifCanal:null,fotos:[],urls:{},urlsAt:0,destaques:[]};
 const $ = id => document.getElementById(id);
 const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const opts = (o, sel) => Object.entries(o).map(([k,v]) => `<option value="${k}" ${k===sel?'selected':''}>${v}</option>`).join('');
@@ -606,7 +611,7 @@ function pt(m) {
   return 'Algo deu errado. Tente de novo. (' + m + ')';
 }
 const avatarMini = p => usaAvatar(p) ? `<span class="mini">${avatarSvg(p.avatar)}</span>` : `<span class="mini" ${p?.avatar_url ? `style="background-image:url('${esc(p.avatar_url)}')"` : ''}>${p?.avatar_url ? '' : esc((p?.name || '?')[0].toUpperCase())}</span>`;
-const mapaLink = a => `<a href="https://www.google.com/maps/search/?api=1&query=${encodeURIComponent([a.meeting_point || a.title, a.city, 'RS, Brasil'].join(', '))}" target="_blank" rel="noopener">${ic('map', 16)} Ver no mapa</a>`;
+const mapaLink = a => `<a href="https://www.google.com/maps/search/?api=1&query=${encodeURIComponent([a.meeting_point || a.title, a.city, ufDe(a), 'Brasil'].join(', '))}" target="_blank" rel="noopener">${ic('map', 16)} Ver no mapa</a>`;
 // ---------- Avatar (desenhado em SVG, peças combináveis) ----------
 const AV = {
   fundo: ['#2d4a2b','#1d3a1c','#3a5a7a','#7a4a3a','#6a5a2a','#4a3a6a','#2a5a5a','#8a6a3a'],
@@ -705,11 +710,22 @@ async function salvaAvatar() {
   if (error) return say('Não foi possível salvar o avatar: ' + pt(error.message), true);
   await loadProfile(); await loadActs(); S.avEdit = null; S.msg = null; S.tab = 'perfil'; render(); window.scrollTo(0,0);
 }
-const mapaQuery = a => [a.meeting_point || a.title, a.city, 'RS, Brasil'].join(', ');
+const mapaQuery = a => [a.meeting_point || a.title, a.city, ufDe(a), 'Brasil'].join(', ');
 const mapaEmbed = a => `<iframe class="mapa" loading="lazy" referrerpolicy="no-referrer-when-downgrade" src="https://maps.google.com/maps?q=${encodeURIComponent(mapaQuery(a))}&z=14&output=embed" title="Mapa do local"></iframe>`;
 // ---- Previsão do tempo (Open-Meteo, gratuito, sem chave)
 const WMO = c => c === 0 ? ['☀️','Céu limpo'] : c <= 2 ? ['🌤️','Poucas nuvens'] : c === 3 ? ['☁️','Nublado'] : c <= 48 ? ['🌫️','Neblina'] : c <= 57 ? ['🌦️','Garoa'] : c <= 67 ? ['🌧️','Chuva'] : c <= 77 ? ['❄️','Neve'] : c <= 82 ? ['🌧️','Pancadas de chuva'] : ['⛈️','Tempestade'];
-S.clima = {}; S.geo = {};
+S.clima = {}; S.geo = (() => { try { return JSON.parse(localStorage.getItem('bj-geo')) || {}; } catch (e) { return {}; } })();
+// Coordenadas da cidade (Open-Meteo, gratuito), escolhendo a do estado certo quando há cidades com o mesmo nome
+async function geoCidade(city, uf) {
+  const k = (city || '').trim().toLowerCase() + '|' + uf;
+  if (k in S.geo) return S.geo[k];
+  const g = await fetch('https://geocoding-api.open-meteo.com/v1/search?count=10&language=pt&country_code=BR&name=' + encodeURIComponent(city.trim())).then(r => r.json());
+  const r = g.results || [], nome = (UFS[uf] || '').toLowerCase();
+  const x = r.find(i => (i.admin1 || '').toLowerCase() === nome) || null;
+  S.geo[k] = x && {latitude: x.latitude, longitude: x.longitude};
+  try { localStorage.setItem('bj-geo', JSON.stringify(S.geo)); } catch (e) {}
+  return S.geo[k];
+}
 function climaElegivel(a) {
   if (a.date_mode !== 'definida' || !a.event_date) return 'sem-data';
   const dias = Math.round((new Date(a.event_date + 'T12:00') - new Date(new Date().toDateString() + ' 12:00')) / 864e5);
@@ -718,14 +734,10 @@ function climaElegivel(a) {
   return 'ok';
 }
 async function buscaClima(a) {
-  const key = a.city + '|' + a.event_date;
+  const key = a.city + '|' + ufDe(a) + '|' + a.event_date;
   if (S.clima[key]) return S.clima[key];
   try {
-    if (!S.geo[a.city]) {
-      const g = await fetch('https://geocoding-api.open-meteo.com/v1/search?count=5&language=pt&country_code=BR&name=' + encodeURIComponent(a.city)).then(r => r.json());
-      const r = g.results || []; S.geo[a.city] = r.find(x => /Rio Grande do Sul/i.test(x.admin1 || '')) || r[0] || null;
-    }
-    const geo = S.geo[a.city]; if (!geo) return (S.clima[key] = {erro: 'Cidade não encontrada para a previsão.'});
+    const geo = await geoCidade(a.city, ufDe(a)); if (!geo) return (S.clima[key] = {erro: 'Cidade não encontrada para a previsão.'});
     const f = await fetch(`https://api.open-meteo.com/v1/forecast?latitude=${geo.latitude}&longitude=${geo.longitude}&daily=weathercode,temperature_2m_max,temperature_2m_min,precipitation_probability_max,windspeed_10m_max&timezone=America%2FSao_Paulo&start_date=${a.event_date}&end_date=${a.event_date}`).then(r => r.json());
     const d = f.daily; if (!d || !d.time || !d.time.length) return (S.clima[key] = {erro: 'Previsão indisponível para esta data.'});
     return (S.clima[key] = {cod: d.weathercode[0], max: Math.round(d.temperature_2m_max[0]), min: Math.round(d.temperature_2m_min[0]), chuva: d.precipitation_probability_max[0], vento: Math.round(d.windspeed_10m_max[0])});
@@ -764,6 +776,7 @@ async function loadActs() {
     .order('created_at', {ascending:false});
   if (error) return say('Não foi possível carregar as atividades: ' + pt(error.message), true);
   S.acts = data;
+  if (S.f.perto && S.eu) calculaDist().then(() => { if (S.tab === 'explorar') render(); });
 }
 async function loadProfile() {
   const {data} = await sb.from('profiles').select('*').eq('id', S.user.id).single();
@@ -793,7 +806,7 @@ function cardAtividade(a) {
     <span class="tag">${CATS[a.category] || 'Atividade'}</span>${badge(a)}${a.status === 'adiado' ? '<span class="fim adi">Adiada</span>' : ''}
     <details class="menu"><summary aria-label="Mais opções">${ic('more')}</summary><div class="menu-l">${menu}</div></details></div>
   <div class="corpo"><h3>${esc(a.title)}</h3>
-  <div class="info"><span>${ic('pin', 16)}${esc(a.city)}</span><span>${ic('cal', 16)}${dataCurta(a)}</span><span class="dif d-${a.difficulty}">${DIFS[a.difficulty] || ''}</span>${pubTag(a)}</div>
+  <div class="info"><span>${ic('pin', 16)}${cidadeTxt(a)}</span><span>${ic('cal', 16)}${dataCurta(a)}</span><span class="dif d-${a.difficulty}">${DIFS[a.difficulty] || ''}</span>${pubTag(a)}</div>
   ${percChips(a)}
   ${a.meeting_point ? `<div class="meta" style="margin-top:6px">Encontro: ${esc(a.meeting_point)}</div>` : ''}
   ${a.description ? `<p class="desc">${esc(a.description)}</p>` : ''}
@@ -848,8 +861,38 @@ function telaInicio() {
   ${lista(novas, semNada('tree', 'Nenhuma atividade por enquanto', 'Seja a primeira pessoa a chamar a galera para uma trilha ou cachoeira.', `<button onclick="go('criar')">Criar atividade</button>`))}</div>`;
 }
 function filtrar() {
-  const f = S.f;
-  return S.acts.filter(a => ativa(a) && (!f.city || a.city.toLowerCase().includes(f.city.trim().toLowerCase())) && (!f.cat || a.category === f.cat) && (!f.dif || a.difficulty === f.dif) && (!f.pub || (a.publico || 'todos') === f.pub));
+  const f = S.f, q = f.city.trim().toLowerCase();
+  const r = S.acts.filter(a => ativa(a) && (!q || a.city.toLowerCase().includes(q) || ufDe(a).toLowerCase() === q || (UFS[ufDe(a)] || '').toLowerCase().includes(q)) && (!f.cat || a.category === f.cat) && (!f.dif || a.difficulty === f.dif) && (!f.pub || (a.publico || 'todos') === f.pub));
+  if (f.perto && S.eu) r.sort((x, y) => (S.dist[x.id] ?? 1e9) - (S.dist[y.id] ?? 1e9));
+  return r;
+}
+// ---------- Perto de mim: ordena pela distância até você ----------
+const distTxt = m => m < 1000 ? 'perto de você' : 'a ' + (m < 10000 ? num1(m / 1000) : Math.round(m / 1000)) + ' km';
+Object.assign(S, {eu: null, dist: {}, pertoLoad: false});
+async function pertoDeMim() {
+  if (S.f.perto) { S.f.perto = false; return render(); }
+  if (!navigator.geolocation) return toast('Seu aparelho não informa a localização.', true);
+  S.pertoLoad = true; render();
+  try {
+    const p = await new Promise((ok, no) => navigator.geolocation.getCurrentPosition(ok, no, {enableHighAccuracy: false, timeout: 15000, maximumAge: 600000}));
+    S.eu = [p.coords.latitude, p.coords.longitude];
+    await calculaDist();
+    S.f.perto = true;
+  } catch (e) {
+    toast(e?.code === 1 ? 'Para usar "Perto de mim", permita a localização para o Bora Junto nas configurações do navegador.' : 'Não foi possível pegar sua localização agora.', true);
+  }
+  S.pertoLoad = false; render();
+}
+async function calculaDist() {
+  if (!S.eu) return;
+  const cid = {};
+  await Promise.all([...new Set(S.acts.filter(a => !a.rota?.length).map(a => a.city.trim() + '|' + ufDe(a)))].map(async k => {
+    const [c, u] = k.split('|'); try { cid[k] = await geoCidade(c, u); } catch (e) {} }));
+  S.dist = {};
+  for (const a of S.acts) {
+    const g = a.rota?.length ? {latitude: a.rota[0][0], longitude: a.rota[0][1]} : cid[a.city.trim() + '|' + ufDe(a)];
+    if (g) S.dist[a.id] = distM(S.eu, [g.latitude, g.longitude]);
+  }
 }
 const contTxt = n => !n ? 'Nenhuma atividade encontrada' : n === 1 ? '1 atividade encontrada' : n + ' atividades encontradas';
 const semResultado = () => (S.f.city || S.f.cat || S.f.dif || S.f.pub)
@@ -859,7 +902,8 @@ function telaExplorar() {
   const f = S.f, r = filtrar();
   const chip = (campo, k, n) => `<button class="pill ${f[campo] === k ? 'on' : ''}" aria-pressed="${f[campo] === k}" onclick="S.f.${campo}='${k}';render()">${n}</button>`;
   return `<div class="wrap"><h2>Explorar</h2>
-  <div class="busca">${ic('search', 18)}<input id="fc" type="search" list="cidades" value="${esc(f.city)}" placeholder="Buscar por cidade" aria-label="Buscar por cidade" oninput="S.f.city=this.value;filtra()"></div>
+  <div class="busca">${ic('search', 18)}<input id="fc" type="search" list="cidades" value="${esc(f.city)}" placeholder="Buscar por cidade ou estado" aria-label="Buscar por cidade ou estado" oninput="S.f.city=this.value;filtra()"></div>
+  <button class="pill perto ${f.perto ? 'on' : ''}" aria-pressed="${!!f.perto}" onclick="pertoDeMim()" ${S.pertoLoad ? 'disabled' : ''}>${ic('pin', 16)} ${S.pertoLoad ? 'Buscando sua localização...' : f.perto ? 'Perto de mim · mais próximas primeiro' : 'Perto de mim'}</button>
   <div class="pills" role="group" aria-label="Categoria">${chip('cat', '', 'Todas')}${Object.entries(CATS).map(([k, n]) => chip('cat', k, n)).join('')}</div>
   <div class="pills" role="group" aria-label="Dificuldade">${chip('dif', '', 'Qualquer nível')}${Object.entries(DIFS).map(([k, n]) => chip('dif', k, n)).join('')}</div>
   <div class="pills" role="group" aria-label="Quem pode participar">${chip('pub', '', 'Qualquer grupo')}${Object.entries(PUBS).filter(([k]) => k !== 'todos').map(([k, n]) => chip('pub', k, n)).join('')}</div>
@@ -898,7 +942,7 @@ function sugHtml() {
 }
 function usaLugar(i) {
   const l = LUGARES[i]; S.sugSel = i;
-  $('t').value = l.t; $('c').value = l.c; $('df').value = l.d; $('ci').value = l.ci; $('mp').value = l.mp;
+  $('t').value = l.t; $('c').value = l.c; $('df').value = l.d; $('ci').value = l.ci; $('mp').value = l.mp; if ($('uf')) $('uf').value = 'RS';
   document.querySelectorAll('.sug button').forEach(b => b.classList.toggle('on', b.id === 'sg' + i));
   $('t').focus({preventScroll: true});
 }
@@ -911,7 +955,8 @@ function telaCriar() {
   <label for="d">Descrição</label><textarea id="d" rows="3" maxlength="500" placeholder="Ponto de encontro, o que levar, ritmo...">${esc(a.description)}</textarea>
   <div class="row"><div><label for="c">Categoria</label><select id="c">${opts(CATS, a.category)}</select></div>
   <div><label for="df">Dificuldade</label><select id="df">${opts(DIFS, a.difficulty)}</select></div></div>
-  <label for="ci">Cidade</label><input id="ci" list="cidades" required value="${esc(a.city)}" placeholder="Ex.: Canela">
+  <div class="row"><div style="flex:2"><label for="ci">Cidade</label><input id="ci" list="cidades" required value="${esc(a.city)}" placeholder="Ex.: Canela"></div>
+  <div style="flex:1"><label for="uf">Estado</label><select id="uf">${Object.keys(UFS).map(k => `<option value="${k}" ${(a.estado || 'RS') === k ? 'selected' : ''}>${k}</option>`).join('')}</select></div></div>
   <label for="mp">Ponto de encontro (opcional)</label><input id="mp" maxlength="120" value="${esc(a.meeting_point)}" placeholder="Ex.: Estacionamento do Parque do Caracol">
   ${percursoForm(a)}
   <label for="mx">Máximo de participantes (opcional)</label><input id="mx" type="number" min="2" max="200" inputmode="numeric" value="${a.max_people || ''}" placeholder="Deixe vazio para sem limite">
@@ -955,7 +1000,7 @@ function cardGrupo(a) {
     <span class="tag">${CATS[a.category] || 'Atividade'}</span>${badge(a)}${a.status === 'cancelado' ? '<span class="fim">Cancelada</span>' : a.status === 'adiado' ? '<span class="fim adi">Adiada</span>' : velha ? '<span class="fim">Encerrada</span>' : ''}
     <details class="menu"><summary aria-label="Mais opções">${ic('more')}</summary><div class="menu-l">${menu}</div></details></div>
   <div class="corpo"><h3>${esc(a.title)}</h3>
-  <div class="info"><span>${ic('pin', 16)}${esc(a.city)}</span><span>${ic('cal', 16)}${dataCurta(a)}</span>${dono ? '<span class="dif d-facil">Você organiza</span>' : ''}</div>
+  <div class="info"><span>${ic('pin', 16)}${cidadeTxt(a)}</span><span>${ic('cal', 16)}${dataCurta(a)}</span>${dono ? '<span class="dif d-facil">Você organiza</span>' : ''}</div>
   ${percChips(a)}${pilhaHtml(a)}
   <button class="full ${velha && avaliei ? 'sec' : ''}" onclick="abrirGrupo('${a.id}')">${velha ? (avaliei || a.status === 'cancelado' ? 'Abrir grupo' : 'Abrir e avaliar') : `${ic('chat', 18)} Abrir grupo`}</button></div></article>`;
 }
@@ -1045,7 +1090,7 @@ function telaGrupo() {
   return `<div class="wrap"><button class="voltar" onclick="go('comunidade')">${ic('back', 18)} Grupos</button>
   <div class="gcapa c-${a.category}" ${capaAttr(a)}><span class="tag">${CATS[a.category] || 'Atividade'}</span>${badge(a)}</div>
   <h2>${esc(a.title)}</h2>
-  <div class="info"><span>${ic('pin', 16)}${esc(a.city)}</span><span>${ic('cal', 16)}${dataTxt(a)}</span><span>${ic('users', 16)}${a.interests.length}${a.max_people ? '/' + a.max_people : ''} participante(s)</span>${pubTag(a)}</div>
+  <div class="info"><span>${ic('pin', 16)}${cidadeTxt(a)}</span><span>${ic('cal', 16)}${dataTxt(a)}</span><span>${ic('users', 16)}${a.interests.length}${a.max_people ? '/' + a.max_people : ''} participante(s)</span>${pubTag(a)}</div>
   ${a.meeting_point ? `<div class="meta" style="margin-top:6px">Encontro: ${esc(a.meeting_point)}</div>` : ''}
   ${statusFaixa(a)}
   <div class="meta" style="margin-top:6px">${mapaLink(a)}</div>
@@ -1194,6 +1239,8 @@ async function criar(e) {
     city: $('ci').value.trim(), meeting_point: $('mp').value.trim() || null, max_people: parseInt($('mx').value) || null, date_mode: modo, event_date: modo === 'definida' ? $('ed').value : null};
   if (!campos.title || !campos.city) return falha('Preencha o título e a cidade.');
   Object.assign(campos, percursoCampos());
+  campos.estado = $('uf').value;
+  if (campos.estado === 'RS' && !S.acts.some(x => 'estado' in x)) delete campos.estado; // banco ainda sem o campo: não quebra
   campos.publico = $('pu').value;
   if (campos.publico === 'todos' && !S.acts.some(x => 'publico' in x)) delete campos.publico; // banco ainda sem o filtro: não quebra a criação
   if (campos.publico !== 'todos') {
