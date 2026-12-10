@@ -1095,7 +1095,7 @@ function telaGrupo() {
   <h2>${esc(a.title)}</h2>
   <div class="info"><span>${ic('pin', 16)}${cidadeTxt(a)}</span><span>${ic('cal', 16)}${dataTxt(a)}</span><span>${ic('users', 16)}${a.interests.length}${a.max_people ? '/' + a.max_people : ''} participante(s)</span>${pubTag(a)}</div>
   ${a.meeting_point ? `<div class="meta" style="margin-top:6px">Encontro: ${esc(a.meeting_point)}</div>` : ''}
-  ${statusFaixa(a)}${orgGrupoHtml(a)}${presencaGrupoHtml(a)}${compareceuHtml(a)}
+  ${statusFaixa(a)}${orgGrupoHtml(a)}${filaHtml(a)}${presencaGrupoHtml(a)}${compareceuHtml(a)}
   <div class="meta" style="margin-top:6px">${mapaLink(a)}</div>
   ${temPerc(a) ? `<h3 class="sec-t">Percurso</h3>${percursoHtml(a)}` : ''}${a.rota?.length ? '' : mapaEmbed(a)}
   ${participantesHtml(a)}
@@ -1322,7 +1322,7 @@ async function loadOpts() {
 function renderChat(nova) { pintaChat('chat', chatHtml(), nova); renderDm(nova); }
 async function abrirGrupo(id) {
   fechaCanal(); fechaDm(); S.dm = null; S.verP = null; S.nota = null; S.group = id; S.msgs = []; S.opts = []; S.chatLonge = false;
-  S.seg = []; S.fotos = []; await Promise.all([loadMsgs(), loadOpts(), loadParts(S.acts.find(a => a.id === id)), loadSeg(id), loadFotos(id), loadLixo(id), loadPresG(id)]);
+  S.seg = []; S.fotos = []; await Promise.all([loadMsgs(), loadOpts(), loadParts(S.acts.find(a => a.id === id)), loadSeg(id), loadFotos(id), loadLixo(id), loadPresG(id), loadFila(id)]);
   segEnviaFila();
   render(); renderChat();
   S.canal = sb.channel('chat-' + id).on('postgres_changes', {event:'INSERT', schema:'public', table:'messages', filter:'activity_id=eq.' + id},
@@ -1695,6 +1695,35 @@ function compareceuHtml(a) {
   ${pessoas.map(u => { const p = S.parts[u] || {}, c = r[u]?.compareceu, disse = r[u]?.resposta;
     return `<div class="opc"><span style="display:flex;gap:10px;align-items:center">${avatarEl(p, 'pav')}<span><b>${esc(p.name || 'Alguém')}</b><br><span class="meta">${disse === 'vou' ? 'Tinha confirmado' : disse === 'nao_vou' ? 'Disse que não ia' : 'Não respondeu'}</span></span></span>
     <span style="display:flex;gap:6px"><button class="${c === true ? '' : 'sec'}" style="min-height:40px;padding:6px 10px" onclick="marcaVeio('${a.id}','${u}',true)" aria-label="${esc(p.name || '')} veio">✅ Veio</button><button class="${c === false ? '' : 'sec'}" style="min-height:40px;padding:6px 10px;${c === false ? 'background:var(--erro);color:#fff' : ''}" onclick="marcaVeio('${a.id}','${u}',false)" aria-label="${esc(p.name || '')} faltou">❌ Faltou</button></span></div>`; }).join('')}</div>`;
+}
+
+// ---------- Lista de espera vista pelo organizador: abrir mais vagas ----------
+S.fila = [];
+async function loadFila(id) {
+  const a = S.acts.find(x => x.id === id); S.fila = [];
+  if (!a || a.creator_id !== S.user.id || !a.max_people) return;
+  const {data, error} = await sb.rpc('espera_lista', {atividade: id});
+  if (!error) S.fila = data || [];
+}
+async function abrirVagas(id, qtd, btn) {
+  const fila = S.fila.length, entra = Math.min(qtd, fila);
+  if (!await confirma(`Abrir ${qtd === 1 ? '1 vaga' : qtd + ' vagas'}?` + (entra ? ` ${entra === 1 ? 'A primeira pessoa da fila entra' : `As ${entra} primeiras pessoas da fila entram`} no grupo na hora e ${entra === 1 ? 'recebe' : 'recebem'} um aviso.` : ''), 'Abrir vagas')) return;
+  const solta = trava(btn);
+  const {data, error} = await sb.rpc('vagas_abrir', {atividade: id, qtd});
+  if (error) { solta(); return toast('Não foi possível abrir vagas: ' + pt(error.message), true); }
+  await loadActs(); await Promise.all([loadParts(S.acts.find(x => x.id === id)), loadFila(id), loadPresG(id)]); render(); renderChat();
+  toast(`Pronto! Agora são ${data} vagas.` + (entra ? ` ${entra === 1 ? '1 pessoa entrou' : entra + ' pessoas entraram'} no grupo.` : ''));
+}
+function filaHtml(a) {
+  if (a.creator_id !== S.user.id || !a.max_people || a.status === 'cancelado') return '';
+  const livres = Math.max(0, a.max_people - ocup(a)), n = S.fila.length;
+  if (!n && livres) return '';
+  return `<h3 class="sec-t">Vagas e lista de espera</h3><div class="card">
+    <div class="pstats"><div><small>Limite</small><b>${a.max_people}</b></div><div><small>Ocupadas</small><b>${ocup(a)}</b></div><div><small>Na fila</small><b>${n}</b></div></div>
+    ${n ? `<p class="meta" style="margin:12px 0 4px">Ordem da fila (quem entrou primeiro tem prioridade):</p><ol style="margin:0;padding-left:22px">${S.fila.map(f => `<li>${esc(S.parts[f.user_id]?.name || f.nome || 'Alguém')} <span class="meta" style="font-size:.76rem">· desde ${new Date(f.created_at).toLocaleDateString('pt-BR', {day: '2-digit', month: '2-digit'})}</span></li>`).join('')}</ol>`
+      : '<p class="meta" style="margin:12px 0 0">Atividade lotada e ninguém na fila por enquanto. Se alguém entrar na fila, você recebe um aviso.</p>'}
+    <div class="row" style="margin-top:12px"><button class="sec" onclick="abrirVagas('${a.id}',1,this)">+1 vaga</button>${n > 1 ? `<button onclick="abrirVagas('${a.id}',${n},this)">Abrir ${n} vagas (toda a fila)</button>` : n === 1 ? '' : `<button class="sec" onclick="abrirVagas('${a.id}',5,this)">+5 vagas</button>`}</div>
+    <p class="meta" style="margin:8px 0 0">Também dá para mudar o limite em "Editar atividade". Diminuir o limite não tira ninguém do grupo.</p></div>`;
 }
 
 // ---------- Cancelar / adiar (ex.: tempo ruim) ----------

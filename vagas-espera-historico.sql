@@ -61,6 +61,12 @@ begin
     raise exception 'Não é possível entrar nesta lista.'; end if;
   insert into lista_espera (activity_id, user_id) values (atividade, eu) on conflict do nothing;
   perform espera_promove(atividade); -- se por acaso já houver vaga, entra na hora
+  -- avisa quem organiza, para decidir se abre mais vagas
+  if exists (select 1 from lista_espera where activity_id = atividade and user_id = eu) then
+    insert into notifications (user_id, activity_id, type, text)
+      select a.creator_id, atividade, 'aviso', coalesce((select name from profiles where id = eu), 'Alguém') || ' entrou na lista de espera de "' || a.title || '" (' ||
+        (select count(*) from lista_espera where activity_id = atividade) || ' na fila). Quer abrir mais vagas? Veja no grupo.';
+  end if;
   return (select count(*) from lista_espera l where l.activity_id = atividade
             and l.created_at <= (select created_at from lista_espera where activity_id = atividade and user_id = eu));
 end $$;
@@ -97,6 +103,31 @@ begin
 exception when others then null; -- a fila nunca pode travar quem está saindo do grupo
 end $$;
 
+-- Quem organiza vê a fila em ordem e pode abrir mais vagas
+create or replace function espera_lista(atividade uuid)
+returns table (user_id uuid, nome text, created_at timestamptz)
+language plpgsql stable security definer set search_path = public as $$
+begin
+  if not exists (select 1 from activities where id = atividade and creator_id = auth.uid()) then
+    raise exception 'Só quem organiza vê a lista de espera.'; end if;
+  return query select l.user_id, p.name, l.created_at from lista_espera l left join profiles p on p.id = l.user_id
+    where l.activity_id = atividade order by l.created_at;
+end $$;
+
+create or replace function vagas_abrir(atividade uuid, qtd integer) returns integer -- devolve o novo limite
+language plpgsql security definer set search_path = public as $$
+declare a activities;
+begin
+  select * into a from activities where id = atividade;
+  if a.creator_id is distinct from auth.uid() then raise exception 'Só quem organiza pode abrir vagas.'; end if;
+  if a.max_people is null then raise exception 'Esta atividade não tem limite de vagas.'; end if;
+  if qtd is null or qtd < 1 or qtd > 50 then raise exception 'Quantidade inválida.'; end if;
+  update activities set max_people = least(max_people + qtd, 200) where id = atividade; -- a fila anda sozinha (gatilho)
+  return (select max_people from activities where id = atividade);
+end $$;
+
+revoke all on function espera_lista(uuid), vagas_abrir(uuid, integer) from public, anon;
+grant execute on function espera_lista(uuid), vagas_abrir(uuid, integer) to authenticated;
 revoke all on function espera_entrar(uuid), espera_sair(uuid), espera_promove(uuid) from public, anon;
 grant execute on function espera_entrar(uuid), espera_sair(uuid) to authenticated;
 revoke all on function espera_promove(uuid) from authenticated;
