@@ -140,6 +140,8 @@ nav .mais span{display:grid;place-items:center;width:50px;height:50px;margin:-26
 #toasts{position:fixed;top:calc(12px + env(safe-area-inset-top,0px));left:0;right:0;z-index:40;display:grid;justify-items:center;gap:8px;padding:0 14px;pointer-events:none}
 .toast{pointer-events:auto;max-width:440px;background:#22301f;color:var(--texto);border:1px solid #3d5a34;border-radius:14px;padding:11px 15px;font-size:.93rem;box-shadow:0 12px 32px rgba(0,0,0,.5);animation:entra .22s ease-out}
 .toast.erro{background:#3a1d19;border-color:#6b322b;color:#ffd0c9}
+.toast.acao{display:flex;align-items:center;gap:14px;justify-content:space-between}
+.toast.acao button{background:none;color:var(--lima);font-weight:800;padding:4px 2px;min-height:0;text-transform:uppercase;font-size:.85rem;letter-spacing:.5px}
 .toast.sai{opacity:0;transform:translateY(-8px);transition:opacity .25s,transform .25s}
 @keyframes entra{from{opacity:0;transform:translateY(-10px)}}
 #offbar{display:none;position:fixed;left:0;right:0;bottom:calc(66px + env(safe-area-inset-bottom,0px));z-index:12;text-align:center;background:#3a1d19;color:#ffd0c9;font-size:.85rem;padding:6px 12px}
@@ -1970,7 +1972,7 @@ async function segNovaVolta(id, btn) {
 async function loadNotifs() {
   const {data, error} = await sb.from('notifications').select('*').order('created_at', {ascending: false}).limit(30);
   S.notifErr = error ? error.message : null;
-  S.notifs = data || [];
+  S.notifs = (data || []).filter(n => !PEND.ids.has(n.id)); // os que estão para ser apagados (com Desfazer) não voltam
 }
 const naoLidas = () => S.notifs.filter(n => !n.read).length;
 function sinoHtml() { const n = naoLidas(); return `<button class="sino" onclick="abreNotif()" aria-label="Notificações">${ic('bell')}<span id="sinoN" class="badge" style="display:${n ? 'grid' : 'none'}">${n}</span></button>`; }
@@ -1997,16 +1999,40 @@ function notifPanel() {
 }
 // Apagar avisos. Se o banco ainda não permitir (falta o SQL), nada é apagado e o app avisa.
 const SEM_APAGAR = 'Ainda não foi possível apagar. Falta rodar o SQL "notificacoes-limpar.sql" no Supabase.';
-async function apagaNotif(id) {
-  const {data, error} = await sb.from('notifications').delete().eq('id', id).select('id');
-  if (error || !data?.length) return toast(error ? 'Não foi possível apagar: ' + pt(error.message) : SEM_APAGAR, true);
-  S.notifs = S.notifs.filter(x => x.id !== id); refreshSino();
-}
+// Apagar com "Desfazer": o aviso some na hora, mas só é apagado de verdade depois de 6 segundos
+const PEND = {ids: new Set(), itens: [], timer: null};
+function apagaNotif(id) { const n = S.notifs.find(x => x.id === id); if (n) agendaApagar([n]); }
 async function limparNotifs() {
-  if (!await confirma('Apagar todas as notificações? Isso não pode ser desfeito.', 'Limpar tudo', true)) return;
-  const {data, error} = await sb.from('notifications').delete().eq('user_id', S.user.id).select('id');
-  if (error || !data?.length) return toast(error ? 'Não foi possível apagar: ' + pt(error.message) : SEM_APAGAR, true);
-  await loadNotifs(); refreshSino(); toast('Notificações apagadas.');
+  if (!S.notifs.length || !await confirma('Apagar todas as notificações? Você pode desfazer logo em seguida.', 'Limpar tudo', true)) return;
+  agendaApagar([...S.notifs]);
+}
+function agendaApagar(itens) {
+  itens.forEach(n => PEND.ids.add(n.id)); PEND.itens.push(...itens);
+  S.notifs = S.notifs.filter(n => !PEND.ids.has(n.id)); refreshSino();
+  clearTimeout(PEND.timer); PEND.timer = setTimeout(efetivaApagar, 6000);
+  toastAcao(PEND.itens.length === 1 ? 'Aviso apagado.' : `${PEND.itens.length} avisos apagados.`, 'Desfazer', desfazApagar);
+}
+function desfazApagar() {
+  clearTimeout(PEND.timer); if (!PEND.itens.length) return;
+  S.notifs = [...S.notifs, ...PEND.itens].sort((a, b) => b.created_at.localeCompare(a.created_at));
+  const n = PEND.itens.length; PEND.ids.clear(); PEND.itens = []; refreshSino();
+  toast(n === 1 ? 'Aviso de volta.' : n + ' avisos de volta.');
+}
+async function efetivaApagar() {
+  clearTimeout(PEND.timer); const ids = [...PEND.ids]; if (!ids.length) return;
+  PEND.ids.clear(); PEND.itens = [];
+  const {data, error} = await sb.from('notifications').delete().in('id', ids).select('id');
+  if (error || !data?.length) { toast(error ? 'Não foi possível apagar: ' + pt(error.message) : SEM_APAGAR, true); await loadNotifs(); refreshSino(); }
+}
+addEventListener('pagehide', efetivaApagar); // saiu do app: confirma o que estava para apagar
+function toastAcao(t, rotulo, fn) {
+  $('toasts').querySelectorAll('.toast.acao').forEach(x => x.remove());
+  const d = document.createElement('div');
+  d.className = 'toast acao'; d.setAttribute('role', 'status');
+  d.innerHTML = `<span>${esc(t)}</span><button type="button">${esc(rotulo)}</button>`;
+  d.querySelector('button').onclick = () => { d.remove(); fn(); };
+  $('toasts').append(d);
+  setTimeout(() => { d.classList.add('sai'); setTimeout(() => d.remove(), 300); }, 6000);
 }
 function abreNotif() { fechaNotif(); document.body.insertAdjacentHTML('beforeend', notifPanel()); }
 function fechaNotif() { const p = $('npanel'); if (p) p.remove(); }
