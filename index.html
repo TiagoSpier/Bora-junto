@@ -233,6 +233,7 @@ details.perc summary::after{content:"＋";margin-left:auto;color:var(--lima)}det
 .leaflet-container{background:#dfe6da;font:inherit}
 .pill.perto{display:inline-flex;align-items:center;gap:6px;margin:10px 0 2px}
 .dist{color:var(--lima);font-weight:600}
+.card.brilha{box-shadow:0 0 0 3px var(--lima);transition:box-shadow .3s}
 .folha{width:100%;max-width:420px}.folha b{display:block;margin-bottom:4px}
 .opc{display:flex;align-items:center;gap:8px;margin-bottom:10px}.opc>span{flex:1}.opc button{min-height:40px;padding:8px 14px}
 .verao{display:flex;gap:10px;overflow-x:auto;margin:8px -16px 4px;padding:2px 16px 6px;scrollbar-width:none}
@@ -802,7 +803,7 @@ function cardAtividade(a) {
   const menu = dono
     ? `<button onclick="editar('${a.id}')">Editar atividade</button><button class="per" onclick="excluir('${a.id}')">Excluir atividade</button>`
     : `<button onclick="abreDenuncia('atividade','${a.id}','${a.creator_id}')">Denunciar atividade</button><button class="per" onclick="bloquear('${a.creator_id}')">Bloquear criador</button>`;
-  return `<article class="card ev"><div class="topo c-${a.category}" ${a.cover_url ? `style="background:linear-gradient(0deg,rgba(11,15,12,.75),rgba(11,15,12,.05) 60%),url('${esc(a.cover_url)}') center/cover"` : ''}>
+  return `<article class="card ev" id="at-${a.id}"><div class="topo c-${a.category}" ${a.cover_url ? `style="background:linear-gradient(0deg,rgba(11,15,12,.75),rgba(11,15,12,.05) 60%),url('${esc(a.cover_url)}') center/cover"` : ''}>
     <span class="tag">${CATS[a.category] || 'Atividade'}</span>${badge(a)}${a.status === 'adiado' ? '<span class="fim adi">Adiada</span>' : ''}
     <details class="menu"><summary aria-label="Mais opções">${ic('more')}</summary><div class="menu-l">${menu}</div></details></div>
   <div class="corpo"><h3>${esc(a.title)}</h3>
@@ -1777,9 +1778,9 @@ async function lerTodas() {
 async function abreNotificacao(id, actId) {
   await sb.from('notifications').update({read: true}).eq('id', id);
   await loadNotifs(); fechaNotif(); refreshSino();
-  S.tab = 'comunidade'; S.edit = null;
-  if (S.acts.some(a => a.id === actId)) await abrirGrupo(actId);
-  else { fechaCanal(); fechaDm(); S.group = null; S.dm = null; S.comTab = 'conversas'; await loadDms(); render(); } // aviso de conversa privada
+  S.edit = null;
+  if (S.acts.some(a => a.id === actId)) await abreAtividade(actId);
+  else { S.tab = 'comunidade'; fechaCanal(); fechaDm(); S.group = null; S.dm = null; S.comTab = 'conversas'; await loadDms(); render(); } // aviso de conversa privada
 }
 
 // ---------- App instalável ----------
@@ -1843,7 +1844,7 @@ function pushHtml() {
   else corpo = `<p class="meta" style="margin:0">Receba no celular, mesmo com o app fechado: lembrete na véspera dos eventos, mudanças de data, mensagens e pedidos de conversa.</p>
     <button class="full" style="margin-top:12px" onclick="ativaPush()" ${S.pushOcupado ? 'disabled' : ''}>${S.pushOcupado ? 'Ativando...' : '🔔 Ativar notificações'}</button>
     ${typeof Notification !== 'undefined' && Notification.permission === 'denied' ? '<p class="meta" style="margin:8px 0 0">As notificações estão bloqueadas para o Bora Junto. Libere nas configurações do celular e tente de novo.</p>' : ''}`;
-  return `<div class="card" style="margin-top:20px"><h3>Notificações no celular</h3>${corpo}</div>`;
+  return `<div class="card" style="margin-top:20px"><h3>Notificações</h3>${corpo}${novasHtml()}</div>`;
 }
 function pushDicaHtml() { // convite na tela Início, até a pessoa ativar ou dispensar
   if (S.pushOn !== false || lsGet('bj_push_dica', 0) || (!pushSuportado() && !(ehIOS && !instalado()))) return '';
@@ -1851,13 +1852,29 @@ function pushDicaHtml() { // convite na tela Início, até a pessoa ativar ou di
     <span class="meta">Ative as notificações para receber o lembrete na véspera e as mensagens do grupo.</span>
     <div style="display:flex;gap:14px;margin-top:8px"><button class="link" style="color:var(--lima);text-decoration:none;font-weight:700" onclick="${ehIOS && !instalado() ? "go('perfil')" : 'ativaPush()'}">${ehIOS && !instalado() ? 'Ver como ativar' : 'Ativar'}</button><button class="link" onclick="lsSet('bj_push_dica',1);render()">Agora não</button></div></div></div>`;
 }
+// Aviso de atividade: quem está no grupo vai para o grupo; quem não está vê o card no Explorar
+async function abreAtividade(id) {
+  const a = S.acts.find(x => x.id === id); if (!a) return;
+  if (a.interests.some(i => i.user_id === S.user.id)) { S.tab = 'comunidade'; return abrirGrupo(id); }
+  fechaCanal(); fechaDm(); S.group = null; S.dm = null;
+  Object.assign(S.f, {city: '', cat: '', dif: '', pub: ''}); S.tab = 'explorar'; render();
+  setTimeout(() => { const c = $('at-' + id); if (c) { c.scrollIntoView({behavior: 'smooth', block: 'center'}); c.classList.add('brilha'); setTimeout(() => c.classList.remove('brilha'), 2600); } }, 120);
+}
+async function avisaNovas(v) {
+  const {error} = await sb.from('profiles').update({avisa_novas: v}).eq('id', S.user.id);
+  if (error) return toast(/avisa_novas/.test(error.message) ? 'Essa opção ainda está sendo ativada. Tente de novo mais tarde.' : 'Não foi possível salvar: ' + pt(error.message), true);
+  S.profile.avisa_novas = v; toast({todas: 'Você vai ser avisado de todas as atividades novas.', cidade: 'Você vai ser avisado só das atividades da sua cidade.', nenhuma: 'Você não vai mais receber avisos de atividades novas.'}[v]);
+}
+const novasHtml = () => `<label for="avn" style="margin-top:14px">Avisar quando criarem uma atividade nova</label>
+  <select id="avn" onchange="avisaNovas(this.value)">${[['todas', 'Todas as atividades'], ['cidade', 'Só da minha cidade' + (S.profile?.city ? ' (' + esc(S.profile.city) + ')' : '')], ['nenhuma', 'Não avisar']].map(([k, n]) => `<option value="${k}" ${(S.profile?.avisa_novas || 'todas') === k ? 'selected' : ''}>${n}</option>`).join('')}</select>
+  <p class="meta" style="margin:6px 0 0">Cancelamentos e adiamentos das atividades em que você está sempre são avisados.</p>`;
 // Abre o grupo ou a conversa de uma notificação tocada
 async function abreLink(u) {
   try {
     const q = new URL(u, location.href).searchParams, g = q.get('g'), dm = q.get('dm');
     history.replaceState(null, '', location.pathname);
     if (!S.user) return;
-    if (g && S.acts.some(a => a.id === g)) { S.tab = 'comunidade'; S.edit = null; await abrirGrupo(g); }
+    if (g && S.acts.some(a => a.id === g)) { S.edit = null; await abreAtividade(g); }
     else if (dm) { S.tab = 'comunidade'; S.edit = null; await abrirConversa(dm); }
     else if (q.get('aba') === 'conversas') { S.tab = 'comunidade'; S.comTab = 'conversas'; S.group = null; S.dm = null; await loadDms(); render(); }
   } catch (e) {}
