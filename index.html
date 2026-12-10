@@ -764,7 +764,7 @@ function climaBox(a, compacto) {
 }
 function vagasTxt(a) {
   if (!a.max_people) return '';
-  const l = a.max_people - a.interests.length;
+  const l = a.max_people - ocup(a);
   return l <= 0 ? '<span class="lotado">Lotado</span>' : `${l} vaga(s)`;
 }
 function notaCriador(uid) {
@@ -773,9 +773,10 @@ function notaCriador(uid) {
   return ` · <span class="st">★</span> ${(r.reduce((t, x) => t + x.rating, 0) / r.length).toFixed(1).replace('.', ',')} (${r.length})`;
 }
 async function loadActs() {
-  const {data, error} = await sb.from('activities')
-    .select('*, creator:profiles!creator_id(name, avatar_url, avatar, avatar_pref), interests(user_id, profiles(name, avatar_url, avatar, avatar_pref)), reviews(user_id, rating, comment, profiles(name))')
-    .order('created_at', {ascending:false});
+  const cols = '*, creator:profiles!creator_id(name, avatar_url, avatar, avatar_pref), interests(user_id, profiles(name, avatar_url, avatar, avatar_pref)), reviews(user_id, rating, comment, profiles(name))';
+  let {data, error} = await sb.from('activities').select(cols + (S.semOcup ? '' : ', ocupadas:vagas_ocupadas')).order('created_at', {ascending:false});
+  if (error && !S.semOcup) { S.semOcup = true; ({data, error} = await sb.from('activities').select(cols).order('created_at', {ascending:false})); } // banco ainda sem a função
+  loadEspera();
   if (error) return say('Não foi possível carregar as atividades: ' + pt(error.message), true);
   S.acts = data;
   if (S.f.perto && S.eu) calculaDist().then(() => { if (S.tab === 'explorar') render(); });
@@ -799,7 +800,7 @@ const ativa = a => a.status !== 'cancelado' && !(a.date_mode === 'definida' && a
 function cardAtividade(a) {
   const eu = a.interests.some(i => i.user_id === S.user.id);
   const dono = a.creator_id === S.user.id;
-  const lotado = !eu && a.max_people && a.interests.length >= a.max_people;
+  const lotado = !eu && a.max_people && ocup(a) >= a.max_people, naFila = S.espera.has(a.id);
   const fora = !eu && S.profile?.genero && !podeEntrar(a);
   const menu = dono
     ? `<button onclick="editar('${a.id}')">Editar atividade</button><button class="per" onclick="excluir('${a.id}')">Excluir atividade</button>`
@@ -814,8 +815,8 @@ function cardAtividade(a) {
   ${a.description ? `<p class="desc">${esc(a.description)}</p>` : ''}
   <div class="extra meta">${climaElegivel(a) === 'ok' ? `<span>${climaBox(a, true)}</span>` : ''}<span>${mapaLink(a)}</span>${temPerc(a) ? `<span><button class="link perc-l" onclick="verPercurso('${a.id}')">${ic('route', 16)} Ver percurso</button></span>` : ''}${mediaTxt(a) ? `<span>${mediaTxt(a)}</span>` : ''}</div>
   <div class="rodape"><span class="meta">${avatarMini(a.creator)}${esc(a.creator?.name || 'Alguém')}${notaCriador(a.creator_id)}</span>
-  <span class="meta">${ic('users', 16)}${a.interests.length}${a.max_people ? '/' + a.max_people : ''}${vagasTxt(a) ? ' · ' + vagasTxt(a) : ''}</span></div>
-  ${fora ? `<button class="full sec" disabled>${a.publico === 'mulheres' ? 'Grupo só para mulheres' : 'Grupo só para homens'}</button>` : lotado ? '<button class="full sec" disabled>Lotado</button>' : `<button class="full ${eu ? 'sec' : ''}" onclick="toggleInteresse('${a.id}',${eu},this)">${eu ? 'Sair do grupo' : 'Bora junto'}</button>`}
+  <span class="meta">${ic('users', 16)}${a.max_people ? ocup(a) + '/' + a.max_people : a.interests.length}${vagasTxt(a) ? ' · ' + vagasTxt(a) : ''}</span></div>
+  ${fora ? `<button class="full sec" disabled>${a.publico === 'mulheres' ? 'Grupo só para mulheres' : 'Grupo só para homens'}</button>` : lotado ? (S.esperaOff ? '<button class="full sec" disabled>Lotado</button>' : naFila ? `<button class="full sec" onclick="esperaSair('${a.id}',this)">Na lista de espera · sair da lista</button><p class="meta" style="margin:6px 0 0;text-align:center">Se abrir uma vaga, você entra sozinho e recebe um aviso.</p>` : `<button class="full" onclick="esperaEntrar('${a.id}',this)">Lotado · entrar na lista de espera</button>`) : `<button class="full ${eu ? 'sec' : ''}" onclick="toggleInteresse('${a.id}',${eu},this)">${eu ? 'Sair do grupo' : 'Bora junto'}</button>`}
   </div></article>`;
 }
 const lista = (arr, vazio) => arr.length ? arr.map(cardAtividade).join('') : vazio;
@@ -1094,7 +1095,7 @@ function telaGrupo() {
   <h2>${esc(a.title)}</h2>
   <div class="info"><span>${ic('pin', 16)}${cidadeTxt(a)}</span><span>${ic('cal', 16)}${dataTxt(a)}</span><span>${ic('users', 16)}${a.interests.length}${a.max_people ? '/' + a.max_people : ''} participante(s)</span>${pubTag(a)}</div>
   ${a.meeting_point ? `<div class="meta" style="margin-top:6px">Encontro: ${esc(a.meeting_point)}</div>` : ''}
-  ${statusFaixa(a)}${orgGrupoHtml(a)}${presencaGrupoHtml(a)}
+  ${statusFaixa(a)}${orgGrupoHtml(a)}${presencaGrupoHtml(a)}${compareceuHtml(a)}
   <div class="meta" style="margin-top:6px">${mapaLink(a)}</div>
   ${temPerc(a) ? `<h3 class="sec-t">Percurso</h3>${percursoHtml(a)}` : ''}${a.rota?.length ? '' : mapaEmbed(a)}
   ${participantesHtml(a)}
@@ -1120,7 +1121,7 @@ function perfilTopo(p) {
   const nota = rs.length ? '<span class="st">★</span> ' + (rs.reduce((t, x) => t + x.rating, 0) / rs.length).toFixed(1).replace('.', ',') : '–';
   const av = !usaAvatar(p) && p.avatar_url ? `style="background-image:url('${esc(p.avatar_url)}')"` : '';
   return `<div class="phead"><label class="avatar" ${av} title="Trocar foto">${usaAvatar(p) ? avatarSvg(p.avatar) : (p.avatar_url ? '' : esc((p.name || '?')[0].toUpperCase()))}<input type="file" accept="image/*" onchange="trocaFoto(this)"><span class="cam">${ic('cam', 14)}</span></label><div><h2 style="margin:0">${esc(p.name || 'Sem nome')}</h2><div class="meta">${esc(p.city || '')}</div><div class="meta">Toque na foto para trocar</div><button class="sec" style="margin-top:8px;padding:6px 12px" onclick="abreAvatar()">Montar meu avatar</button></div></div>
-  <div class="stats"><div><b>${minhas.length}</b>Atividades criadas</div><div><b>${grupos}</b>Grupos</div><div><b>${nota}</b>Nota das suas atividades</div></div>${seloHtml()}`;
+  <div class="stats"><div><b>${minhas.length}</b>Atividades criadas</div><div><b>${grupos}</b>Grupos</div><div><b>${nota}</b>Nota das suas atividades</div></div>${histHtml(S.user.id, true)}${seloHtml()}`;
 }
 async function trocaFoto(inp) {
   const f = inp.files[0]; if (!f) return;
@@ -1380,7 +1381,7 @@ function participantesHtml(a) {
     const sub = [i.user_id === a.creator_id ? 'Organiza a atividade' : '', p.city || ''].filter(Boolean).map(esc).join(' · ');
     return `<button class="pessoa" onclick="verPessoa('${i.user_id}')">${avatarEl(p, 'pav')}<span><b>${esc(p.name || 'Sem nome')}${i.user_id === S.user.id ? ' (você)' : ''}</b>${sub ? `<span class="meta">${sub}</span>` : ''}</span>${ic('fwd', 18)}</button>`; }).join('')}</div>`;
 }
-function verPessoa(uid) { S.verP = uid; render(); renderChat(); }
+function verPessoa(uid) { S.verP = uid; render(); renderChat(); loadHist(uid); }
 function fechaPessoa() { S.verP = null; render(); renderChat(); }
 function pessoaHtml() {
   const uid = S.verP; if (!uid) return '';
@@ -1396,7 +1397,7 @@ function pessoaHtml() {
   else if (t.status === 'pendente') acao = '<button class="full sec" disabled>Pedido enviado, aguardando resposta</button>';
   else acao = '<p class="meta">Conversa privada indisponível com esta pessoa.</p>';
   return `<div class="modal" role="dialog" aria-modal="true" aria-label="Perfil do participante" onclick="if(event.target===this)fechaPessoa()"><div class="card pcard">
-  ${avatarEl(p, 'pav g')}<h3>${esc(p.name || 'Sem nome')}</h3>${p.city ? `<div class="meta">${ic('pin', 14)} ${esc(p.city)}</div>` : ''}${nota}
+  ${avatarEl(p, 'pav g')}<h3>${esc(p.name || 'Sem nome')}</h3>${p.city ? `<div class="meta">${ic('pin', 14)} ${esc(p.city)}</div>` : ''}${nota}${histHtml(uid)}
   ${p.bio ? `<p>${esc(p.bio)}</p>` : ''}${(p.interests || []).length ? `<div class="chips">${p.interests.map(x => `<span class="chip">${esc(x)}</span>`).join('')}</div>` : ''}
   ${acao}<button class="sec full" onclick="fechaPessoa()">Fechar</button>
   ${eu ? '' : `<button class="link" style="margin-top:10px;color:var(--erro)" onclick="bloquear('${uid}')">Bloquear esta pessoa</button>`}</div></div>`;
@@ -1551,7 +1552,8 @@ async function loadMinhasPres() {
   S.presOff = !!error; S.minhasPres = Object.fromEntries((data || []).map(p => [p.activity_id, p.resposta]));
 }
 async function loadPresG(id) {
-  const {data, error} = await sb.from('presencas').select('user_id, resposta').eq('activity_id', id);
+  let {data, error} = await sb.from('presencas').select('user_id, resposta, compareceu').eq('activity_id', id);
+  if (error) ({data, error} = await sb.from('presencas').select('user_id, resposta').eq('activity_id', id));
   S.presG = error ? [] : (data || []);
 }
 async function responderPres(id, resp) {
@@ -1636,6 +1638,63 @@ function orgModal(a) {
   d.innerHTML = `<div class="card folha"><b style="font-size:1.1rem">🗓️ "${esc(a.title)}" continua de pé?</b>
     <p class="meta">${fd(a.event_date)} · ${esc(a.city)}. Você organiza e o prazo para confirmar terminou: o grupo já foi avisado. Confirme, adie ou cancele para continuar usando o app.</p>${orgBotoes(a)}</div>`;
   document.body.append(d);
+}
+
+// ---------- Vagas, lista de espera e histórico de presença (vagas-espera-historico.sql) ----------
+// Quem respondeu "Não vou" ou não respondeu até a véspera às 20h deixa de ocupar vaga (conta feita no banco).
+const ocup = a => a.ocupadas ?? a.interests.length;
+Object.assign(S, {espera: new Set(), esperaOff: false, hist: {}});
+async function loadEspera() {
+  if (!S.user) return;
+  const {data, error} = await sb.from('lista_espera').select('activity_id').eq('user_id', S.user.id);
+  S.esperaOff = !!error; S.espera = new Set((data || []).map(x => x.activity_id));
+}
+async function esperaEntrar(id, btn) {
+  const at = S.acts.find(x => x.id === id);
+  if (at?.publico && at.publico !== 'todos' && !S.profile?.genero && !await escolheGenero(`Este grupo é só para ${at.publico}. Para entrar na lista, informe seu gênero.`)) return;
+  const solta = trava(btn);
+  const {data, error} = await sb.rpc('espera_entrar', {atividade: id});
+  if (error) { solta(); return toast('Não foi possível entrar na lista: ' + pt(error.message), true); }
+  await loadActs(); render();
+  const dentro = S.acts.find(x => x.id === id)?.interests.some(i => i.user_id === S.user.id);
+  toast(dentro ? 'Tinha uma vaga livre: você já entrou no grupo! 🎉' : `Você está na lista de espera (${data}º). Se abrir uma vaga, você entra sozinho e recebe um aviso.`);
+}
+async function esperaSair(id, btn) {
+  const solta = trava(btn);
+  const {error} = await sb.rpc('espera_sair', {atividade: id});
+  if (error) { solta(); return toast('Erro: ' + pt(error.message), true); }
+  S.espera.delete(id); render(); toast('Você saiu da lista de espera.');
+}
+async function loadHist(uid) {
+  const {data, error} = await sb.rpc('historico_presenca', {pessoa: uid});
+  if (error) return;
+  const h = Array.isArray(data) ? data[0] : data; const antes = JSON.stringify(S.hist[uid]);
+  S.hist[uid] = h || {confirmadas: 0, compareceu: 0};
+  if (antes !== JSON.stringify(S.hist[uid]) && (S.verP === uid || (uid === S.user.id && S.tab === 'perfil'))) { render(); renderChat(); }
+}
+function histHtml(uid, meu) {
+  const h = S.hist[uid]; if (!h) return '';
+  if (!h.confirmadas) return meu ? '<p class="meta" style="text-align:center;margin:8px 0 0">Seu histórico de presença aparece aqui depois das primeiras atividades.</p>' : '';
+  const pct = h.compareceu / h.confirmadas, cor = pct >= .8 ? 'var(--lima)' : pct >= .5 ? '#ffd45c' : 'var(--erro)';
+  return `<p class="meta" style="margin:8px 0 0;${meu ? 'text-align:center' : ''}"><b style="color:${cor}">●</b> Compareceu a <b>${h.compareceu} de ${h.confirmadas}</b> ${h.confirmadas === 1 ? 'atividade confirmada' : 'atividades confirmadas'}</p>`;
+}
+async function marcaVeio(id, uid, veio) {
+  const {error} = await sb.rpc('presenca_marcar', {atividade: id, pessoa: uid, veio});
+  if (error) return toast('Não foi possível marcar: ' + pt(error.message), true);
+  const r = S.presG.find(p => p.user_id === uid);
+  if (r) r.compareceu = veio; else S.presG.push({user_id: uid, resposta: veio ? 'vou' : 'nao_vou', compareceu: veio});
+  render(); renderChat();
+}
+function compareceuHtml(a) {
+  if (a.creator_id !== S.user.id || !a.event_date || ['cancelado', 'adiado'].includes(a.status) || diasAte(a.event_date) > 0 || diasAte(a.event_date) < -7) return '';
+  if (S.presG.length && !('compareceu' in S.presG[0])) return '';
+  const r = Object.fromEntries(S.presG.map(p => [p.user_id, p]));
+  const pessoas = a.interests.map(i => i.user_id).filter(u => u !== a.creator_id); if (!pessoas.length) return '';
+  const falta = pessoas.filter(u => r[u]?.compareceu == null).length;
+  return `<h3 class="sec-t">Quem compareceu?</h3><div class="card"><p class="meta" style="margin-top:0">Marque quem apareceu. Isso forma o histórico de presença no perfil de cada um e ajuda a criar confiança no grupo. ${falta ? `Falta marcar ${falta === 1 ? '1 pessoa' : falta + ' pessoas'}.` : 'Tudo marcado! ✅'} Prazo: 7 dias.</p>
+  ${pessoas.map(u => { const p = S.parts[u] || {}, c = r[u]?.compareceu, disse = r[u]?.resposta;
+    return `<div class="opc"><span style="display:flex;gap:10px;align-items:center">${avatarEl(p, 'pav')}<span><b>${esc(p.name || 'Alguém')}</b><br><span class="meta">${disse === 'vou' ? 'Tinha confirmado' : disse === 'nao_vou' ? 'Disse que não ia' : 'Não respondeu'}</span></span></span>
+    <span style="display:flex;gap:6px"><button class="${c === true ? '' : 'sec'}" style="min-height:40px;padding:6px 10px" onclick="marcaVeio('${a.id}','${u}',true)" aria-label="${esc(p.name || '')} veio">✅ Veio</button><button class="${c === false ? '' : 'sec'}" style="min-height:40px;padding:6px 10px;${c === false ? 'background:var(--erro);color:#fff' : ''}" onclick="marcaVeio('${a.id}','${u}',false)" aria-label="${esc(p.name || '')} faltou">❌ Faltou</button></span></div>`; }).join('')}</div>`;
 }
 
 // ---------- Cancelar / adiar (ex.: tempo ruim) ----------
@@ -2369,7 +2428,7 @@ sb.auth.onAuthStateChange((_ev, session) => {
   // setTimeout evita travar o Supabase ao fazer consultas dentro deste evento
   setTimeout(async () => {
     try {
-      if (S.user) { await loadProfile(); await loadBlocks(); await loadNotifs(); assinaNotif(); loadPontos(); await loadActs(); await loadDms(); assinaDm(); await loadDestaques(); await loadMinhasPres(); await pushEstado(); badgeIcone(); if (location.search) setTimeout(() => abreLink(location.href), 50); if (S.tour == null && !lsGet('bj_tour_' + S.user.id, 0)) S.tour = 0; } else { S.tour = null; S.profile = null; S.acts = []; S.notifs = []; S.dms = []; S.dm = null; S.parts = {}; fechaDm(); if (S.dmtCanal) { sb.removeChannel(S.dmtCanal); S.dmtCanal = null; } if (S.notifCanal) { sb.removeChannel(S.notifCanal); S.notifCanal = null; } }
+      if (S.user) { await loadProfile(); await loadBlocks(); await loadNotifs(); assinaNotif(); loadPontos(); await loadActs(); await loadDms(); assinaDm(); await loadDestaques(); await loadMinhasPres(); loadHist(S.user.id); await pushEstado(); badgeIcone(); if (location.search) setTimeout(() => abreLink(location.href), 50); if (S.tour == null && !lsGet('bj_tour_' + S.user.id, 0)) S.tour = 0; } else { S.tour = null; S.profile = null; S.acts = []; S.notifs = []; S.dms = []; S.dm = null; S.parts = {}; fechaDm(); if (S.dmtCanal) { sb.removeChannel(S.dmtCanal); S.dmtCanal = null; } if (S.notifCanal) { sb.removeChannel(S.notifCanal); S.notifCanal = null; } }
     } catch (e) { toast('Erro ao carregar: ' + pt(e.message), true); }
     render();
   }, 0);
