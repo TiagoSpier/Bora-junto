@@ -230,6 +230,10 @@ body.off #offbar{display:block}
 .dform{background:var(--card);border:1px solid var(--linha);border-radius:var(--r);padding:12px 14px;margin-top:16px}
 .dchk{display:flex;gap:10px;align-items:flex-start;margin:0;font-weight:400}.dchk input{width:auto;min-height:0;margin-top:4px}.dchk span{display:grid;gap:2px}.dchk small{color:var(--mudo)}
 .dthumbs{display:flex;gap:6px;flex-wrap:wrap;margin-top:8px}.dthumbs i{width:64px;height:64px;border-radius:10px;background:var(--card2) center/cover}
+.gdesc{display:block;width:100%;text-align:left;background:linear-gradient(135deg,rgba(143,224,90,.12),rgba(143,224,90,.03));border:1px solid rgba(143,224,90,.35);border-left:4px solid var(--lima);border-radius:var(--r);padding:14px 16px;margin:14px 0 6px;color:inherit}
+.gdesc .gd-t{display:flex;align-items:center;gap:6px;color:var(--lima);font-weight:800;font-size:.8rem;letter-spacing:.08em;text-transform:uppercase}.gdesc .gd-t span{color:var(--mudo);font-weight:600;text-transform:none;letter-spacing:0}
+.gdesc p{margin:8px 0 0;font-size:1.05rem;line-height:1.55;white-space:pre-line}.gdesc p.curta{display:-webkit-box;-webkit-line-clamp:5;-webkit-box-orient:vertical;overflow:hidden}.gdesc .link{margin-top:6px}
+.gdesc.vazia{display:flex;align-items:center;gap:12px;border-style:dashed;border-left-style:solid}.gdesc.vazia span{display:grid;gap:2px}.gdesc.vazia small{color:var(--mudo)}
 details.filtros{margin:2px 0 6px}details.filtros summary{cursor:pointer;list-style:none;color:var(--lima);font-weight:700;font-size:.9rem;padding:6px 0}details.filtros summary::-webkit-details-marker{display:none}
 .pend{display:flex;align-items:center;gap:12px;width:100%;text-align:left;background:var(--card);border:1px solid var(--lima);border-radius:var(--r);padding:12px 14px;margin:4px 0 14px;color:inherit}.pend span{flex:1;display:grid;gap:2px}.pend small{color:var(--mudo);font-weight:400}
 details.perc{background:var(--card);border:1px solid var(--linha);border-radius:var(--r);padding:12px 14px;margin-top:16px}
@@ -1139,6 +1143,7 @@ function telaGrupo() {
   <h2>${esc(a.title)}</h2>
   <div class="info"><span>${ic('pin', 16)}${cidadeTxt(a)}</span><span>${ic('cal', 16)}${dataTxt(a)}</span><span>${ic('users', 16)}${a.interests.length}${a.max_people ? '/' + a.max_people : ''} participante(s)</span>${pubTag(a)}</div>
   ${a.meeting_point ? `<div class="meta" style="margin-top:6px">Encontro: ${esc(a.meeting_point)}</div>` : ''}
+  ${descGrupoHtml(a, dono)}
   ${statusFaixa(a)}${orgGrupoHtml(a)}${filaHtml(a)}${presencaGrupoHtml(a)}${compareceuHtml(a)}
   <div class="meta" style="margin-top:6px">${mapaLink(a)}</div>
   ${temPerc(a) ? `<h3 class="sec-t">Percurso</h3>${percursoHtml(a)}` : ''}${a.rota?.length ? '' : mapaEmbed(a)}
@@ -1152,6 +1157,15 @@ function telaGrupo() {
   <div class="chatbox"><div class="chat-h"><span class="ci">${ic('chat', 20)}</span><div><b>${esc(a.title)}</b><span class="meta">${a.interests.length === 1 ? '1 participante' : a.interests.length + ' participantes'} · só quem está no grupo vê</span></div></div>
   <div id="chat" class="chat" aria-live="polite" onscroll="chatRolou(this)">${chatHtml()}</div>${btnNovas('chat')}
   ${compositor('cm', 'enviar', 'Mensagem para o grupo')}</div></div>`;
+}
+// Descrição em destaque no topo do grupo
+function descGrupoHtml(a, dono) {
+  const d = (a.description || '').trim();
+  if (!d) return dono ? `<button class="gdesc vazia" onclick="editar('${a.id}')">${ic('plus', 18)}<span><b>Adicione uma descrição</b><small>Conte como vai ser o rolê, o ponto de encontro e o que levar.</small></span></button>` : '';
+  const nome = (a.creator?.name || '').split(' ')[0], longa = d.length > 260 || d.split('\n').length > 6;
+  return `<div class="gdesc"><div class="gd-t">${ic('chat', 16)} Sobre o rolê${nome ? ` <span>· por ${esc(nome)}</span>` : ''}</div>
+  <p id="gdtxt" class="${longa && !S.descAberta ? 'curta' : ''}">${esc(d)}</p>
+  ${longa ? `<button class="link" onclick="S.descAberta=!S.descAberta;$('gdtxt').classList.toggle('curta');this.textContent=S.descAberta?'Ler menos':'Ler mais'">${S.descAberta ? 'Ler menos' : 'Ler mais'}</button>` : ''}</div>`;
 }
 function perfilTopo(p) {
   const minhas = S.acts.filter(a => a.creator_id === S.user.id);
@@ -1391,6 +1405,7 @@ async function loadOpts() {
 }
 function renderChat(nova) { pintaChat('chat', chatHtml(), nova); renderDm(nova); }
 async function abrirGrupo(id) {
+  S.descAberta = false;
   fechaCanal(); fechaDm(); S.dm = null; S.verP = null; S.nota = null; S.group = id; S.msgs = []; S.opts = []; S.chatLonge = false;
   S.seg = []; S.fotos = []; await Promise.all([loadMsgs(), loadOpts(), loadParts(S.acts.find(a => a.id === id)), loadSeg(id), loadFotos(id), loadLixo(id), loadPresG(id), loadFila(id)]);
   segEnviaFila();
