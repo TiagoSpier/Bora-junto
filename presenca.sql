@@ -69,3 +69,64 @@ select cron.schedule('bora-junto-presenca', '0 13 * * *', 'select public.presenc
 select cron.schedule('bora-junto-presenca-ultimo', '0 15 * * *', 'select public.presenca_avisos(true)'); -- 12h de Brasília
 
 notify pgrst, 'reload schema';
+
+-- ========== Confirmação do organizador: "o evento continua de pé?" ==========
+-- Véspera 10h: pede a confirmação. 16h: lembra. 20h: avisa o grupo se ainda não confirmou
+-- (e o app pede a resposta ao organizador antes de continuar).
+alter table activities add column if not exists org_confirmado_em timestamptz;
+
+-- Se a data mudar, a confirmação antiga não vale mais
+create or replace function org_confirma_reset() returns trigger language plpgsql as $$
+begin
+  if new.event_date is distinct from old.event_date then new.org_confirmado_em := null; end if;
+  return new;
+end $$;
+drop trigger if exists activities_org_reset on activities;
+create trigger activities_org_reset before update of event_date on activities for each row execute function org_confirma_reset();
+
+create or replace function evento_confirmar(atividade uuid) returns void
+language plpgsql security definer set search_path = public as $$
+declare a record;
+begin
+  select * into a from activities where id = atividade;
+  if a.creator_id is distinct from auth.uid() then raise exception 'Só quem organiza pode confirmar o evento.'; end if;
+  if a.event_date is null or coalesce(a.status, '') in ('cancelado', 'adiado') then raise exception 'Esta atividade não está com data marcada.'; end if;
+  if presenca_hoje() > a.event_date then raise exception 'A atividade já aconteceu.'; end if;
+  update activities set org_confirmado_em = now() where id = atividade;
+  insert into notifications (user_id, activity_id, type, text)
+    select i.user_id, a.id, 'aviso', 'Confirmado pelo organizador: "' || a.title || '" está de pé ' ||
+      case when a.event_date = presenca_hoje() then 'hoje' when a.event_date = presenca_hoje() + 1 then 'amanhã' else 'em ' || to_char(a.event_date, 'DD/MM') end || '! ✅'
+    from interests i where i.activity_id = a.id and i.user_id <> a.creator_id;
+end $$;
+revoke all on function evento_confirmar(uuid) from public, anon;
+grant execute on function evento_confirmar(uuid) to authenticated;
+
+create or replace function org_avisos(fase text) returns void
+language plpgsql security definer set search_path = public as $$
+begin
+  -- organizador (pedido às 10h, lembrete às 16h, último às 20h)
+  insert into notifications (user_id, activity_id, type, text)
+    select a.creator_id, a.id, 'aviso', case fase
+      when 'pedido' then 'Amanhã tem "' || a.title || '". Continua de pé? Confira a previsão do tempo e confirme, adie ou cancele no grupo.'
+      when 'lembrete' then 'O grupo está esperando: "' || a.title || '" continua de pé amanhã? Confirme no grupo.'
+      else 'Você ainda não confirmou "' || a.title || '". O grupo foi avisado. Confirme, adie ou cancele agora.' end
+    from activities a
+    where a.event_date = presenca_hoje() + 1 and coalesce(a.status, '') not in ('cancelado', 'adiado') and a.org_confirmado_em is null;
+  -- grupo, às 20h, se o organizador não respondeu
+  if fase = 'prazo' then
+    insert into notifications (user_id, activity_id, type, text)
+      select i.user_id, a.id, 'aviso', 'Atenção: o organizador ainda não confirmou se "' || a.title || '" continua amanhã. Fale com ele no grupo antes de sair de casa.'
+      from activities a join interests i on i.activity_id = a.id
+      where a.event_date = presenca_hoje() + 1 and coalesce(a.status, '') not in ('cancelado', 'adiado') and a.org_confirmado_em is null
+        and i.user_id <> a.creator_id;
+  end if;
+end $$;
+revoke all on function org_avisos(text) from public, anon, authenticated;
+
+select cron.unschedule(j) from unnest(array['bora-junto-org-pedido', 'bora-junto-org-lembrete', 'bora-junto-org-prazo']) j
+  where exists (select 1 from cron.job where jobname = j);
+select cron.schedule('bora-junto-org-pedido', '0 13 * * *', $c$select public.org_avisos('pedido')$c$);     -- 10h de Brasília
+select cron.schedule('bora-junto-org-lembrete', '0 19 * * *', $c$select public.org_avisos('lembrete')$c$); -- 16h
+select cron.schedule('bora-junto-org-prazo', '0 23 * * *', $c$select public.org_avisos('prazo')$c$);       -- 20h
+
+notify pgrst, 'reload schema';

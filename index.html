@@ -234,6 +234,7 @@ details.perc summary::after{content:"＋";margin-left:auto;color:var(--lima)}det
 .pill.perto{display:inline-flex;align-items:center;gap:6px;margin:10px 0 2px}
 .dist{color:var(--lima);font-weight:600}
 .card.brilha{box-shadow:0 0 0 3px var(--lima);transition:box-shadow .3s}
+.stb.ok{background:rgba(143,224,90,.12);color:var(--texto);border:1px solid var(--lima)}.stb.ok b{color:var(--lima)}
 .folha{width:100%;max-width:420px}.folha b{display:block;margin-bottom:4px}
 .opc{display:flex;align-items:center;gap:8px;margin-bottom:10px}.opc>span{flex:1}.opc button{min-height:40px;padding:8px 14px}
 .verao{display:flex;gap:10px;overflow-x:auto;margin:8px -16px 4px;padding:2px 16px 6px;scrollbar-width:none}
@@ -854,7 +855,7 @@ function telaInicio() {
   const novas = S.acts.filter(ativa).slice(0, 6);
   return `<div class="hero"><div class="marca">Bora Junto</div><h1>${nome ? 'Olá, ' + esc(nome) + '.' : 'Bora pra natureza?'}</h1><p>Atividades ao ar livre na Serra Gaúcha, com data marcada ou a combinar com o grupo.</p></div>
   <div class="wrap" style="padding-top:8px">
-  ${presencaInicioHtml()}${pushDicaHtml()}<div class="cats">${Object.entries(CATS).map(([k, n]) => `<button class="cat c-${k}" onclick="S.f.cat='${k}';go('explorar')">${n}</button>`).join('')}</div>
+  ${orgInicioHtml()}${presencaInicioHtml()}${pushDicaHtml()}<div class="cats">${Object.entries(CATS).map(([k, n]) => `<button class="cat c-${k}" onclick="S.f.cat='${k}';go('explorar')">${n}</button>`).join('')}</div>
   ${veraoHtml()}
   ${galeraHtml()}
   ${comoFuncionaHtml()}
@@ -1093,7 +1094,7 @@ function telaGrupo() {
   <h2>${esc(a.title)}</h2>
   <div class="info"><span>${ic('pin', 16)}${cidadeTxt(a)}</span><span>${ic('cal', 16)}${dataTxt(a)}</span><span>${ic('users', 16)}${a.interests.length}${a.max_people ? '/' + a.max_people : ''} participante(s)</span>${pubTag(a)}</div>
   ${a.meeting_point ? `<div class="meta" style="margin-top:6px">Encontro: ${esc(a.meeting_point)}</div>` : ''}
-  ${statusFaixa(a)}${presencaGrupoHtml(a)}
+  ${statusFaixa(a)}${orgGrupoHtml(a)}${presencaGrupoHtml(a)}
   <div class="meta" style="margin-top:6px">${mapaLink(a)}</div>
   ${temPerc(a) ? `<h3 class="sec-t">Percurso</h3>${percursoHtml(a)}` : ''}${a.rota?.length ? '' : mapaEmbed(a)}
   ${participantesHtml(a)}
@@ -1587,12 +1588,53 @@ function presencaInicioHtml() {
 // Depois do prazo, o app pede a resposta antes de continuar
 function checaPresenca() {
   if (!S.user || S.tour != null || S.avEdit || $('presmodal')) return;
+  const o = orgPendentes().find(x => presVenceu(x) && S.group !== x.id);
+  if (o) return orgModal(o);
   const a = presPendentes().find(presVenceu); if (!a) return;
   const d = document.createElement('div');
   d.id = 'presmodal'; d.className = 'modal'; d.setAttribute('role', 'dialog'); d.setAttribute('aria-modal', 'true'); d.setAttribute('aria-label', 'Confirmação de presença');
   d.innerHTML = `<div class="card folha"><b style="font-size:1.1rem">📋 Você vai em "${esc(a.title)}"?</b>
     <p class="meta">${fd(a.event_date)} · ${esc(a.city)}. O prazo para confirmar terminou. Responda para continuar usando o app: o grupo precisa saber quem vai.</p>
     ${presBotoes(a, null)}</div>`;
+  document.body.append(d);
+}
+
+// ---------- Confirmação do organizador: "o evento continua de pé?" ----------
+// Na véspera: pedido às 10h, lembrete às 16h e, às 20h, aviso ao grupo (presenca.sql). Mudou a data, precisa confirmar de novo.
+const orgTem = () => S.acts.some(a => 'org_confirmado_em' in a);
+const orgDevo = a => orgTem() && a.creator_id === S.user.id && a.event_date && !['cancelado', 'adiado'].includes(a.status) && diasAte(a.event_date) >= 0 && diasAte(a.event_date) <= 1;
+const orgPendentes = () => S.acts.filter(a => orgDevo(a) && !a.org_confirmado_em);
+async function confirmaEvento(id) {
+  S.presEnv = true; render();
+  const {error} = await sb.rpc('evento_confirmar', {atividade: id});
+  S.presEnv = false;
+  if (error) { render(); return toast('Não foi possível confirmar: ' + pt(error.message), true); }
+  $('presmodal')?.remove(); await loadActs(); render(); toast('Evento confirmado! O grupo foi avisado. ✅');
+}
+async function orgMudar(id) { // abre o grupo na parte de adiar/cancelar
+  $('presmodal')?.remove(); S.tab = 'comunidade'; S.edit = null; await abrirGrupo(id);
+  setTimeout(() => [...document.querySelectorAll('h3.sec-t')].find(h => /Mudança de planos/.test(h.textContent))?.scrollIntoView({behavior: 'smooth', block: 'start'}), 150);
+}
+const orgBotoes = a => `<div class="row" style="margin-top:10px"><button onclick="confirmaEvento('${a.id}')" ${S.presEnv ? 'disabled' : ''}>✅ Confirmar evento</button>
+  <button class="sec" onclick="orgMudar('${a.id}')">Adiar ou cancelar</button></div>`;
+const quandoTxt = a => diasAte(a.event_date) === 0 ? 'hoje' : 'amanhã';
+function orgGrupoHtml(a) {
+  if (!orgTem() || !a.event_date || ['cancelado', 'adiado'].includes(a.status) || diasAte(a.event_date) < 0 || diasAte(a.event_date) > 1) return '';
+  if (a.org_confirmado_em) return `<div class="stb ok"><b>✅ Confirmado pelo organizador</b>A atividade está de pé ${quandoTxt(a)}.</div>`;
+  if (a.creator_id === S.user.id) return `<div class="card" style="border-color:var(--lima)"><b>${a.title ? 'É ' + quandoTxt(a) + '! O evento continua de pé?' : ''}</b>
+    <p class="meta" style="margin:4px 0 0">Confira a previsão do tempo e confirme para o grupo. Se precisar, adie ou cancele. Prazo: ${diasAte(a.event_date) === 1 ? 'hoje às 20h' : 'agora'}.</p>${orgBotoes(a)}</div>`;
+  return presVenceu(a) ? `<div class="stb"><b>⚠️ O organizador ainda não confirmou</b>Fale com ele no chat do grupo antes de sair de casa.</div>`
+    : `<div class="meta" style="margin:0 0 10px">⏳ Aguardando o organizador confirmar que a atividade está de pé.</div>`;
+}
+function orgInicioHtml() {
+  return orgPendentes().map(a => `<div class="card selo" style="margin:4px 0 12px;display:block;border-color:var(--lima)"><b>🗓️ ${quandoTxt(a) === 'hoje' ? 'Hoje' : 'Amanhã'} tem "${esc(a.title)}". Continua de pé?</b>
+    <span class="meta">Você organiza. Confirme até ${diasAte(a.event_date) === 1 ? 'hoje às 20h' : 'agora'} para o grupo ficar tranquilo.</span>${orgBotoes(a)}</div>`).join('');
+}
+function orgModal(a) {
+  const d = document.createElement('div');
+  d.id = 'presmodal'; d.className = 'modal'; d.setAttribute('role', 'dialog'); d.setAttribute('aria-modal', 'true'); d.setAttribute('aria-label', 'Confirmar evento');
+  d.innerHTML = `<div class="card folha"><b style="font-size:1.1rem">🗓️ "${esc(a.title)}" continua de pé?</b>
+    <p class="meta">${fd(a.event_date)} · ${esc(a.city)}. Você organiza e o prazo para confirmar terminou: o grupo já foi avisado. Confirme, adie ou cancele para continuar usando o app.</p>${orgBotoes(a)}</div>`;
   document.body.append(d);
 }
 
