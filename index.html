@@ -219,6 +219,17 @@ body.off #offbar{display:block}
 .pchips span{display:inline-flex;align-items:center;gap:5px;background:var(--card2);border:1px solid var(--linha);border-radius:99px;padding:3px 10px;font-size:.8rem;color:var(--texto)}
 .pchips svg{color:var(--lima)}
 .perc-l{display:inline-flex;align-items:center;gap:4px;color:var(--lima);text-decoration:none;font-weight:600;font-size:.88rem;padding:0}
+
+.dests{display:flex;gap:10px;overflow-x:auto;margin:8px -16px 6px;padding:2px 16px 8px;scroll-snap-type:x mandatory;scroll-padding-left:16px;scrollbar-width:none}.dests::-webkit-scrollbar{display:none}
+.dest{position:relative;isolation:isolate;overflow:hidden;flex:0 0 86%;height:250px;border-radius:var(--r);border:1px solid var(--linha);padding:14px;display:flex;flex-direction:column;justify-content:flex-end;align-items:flex-start;gap:4px;text-align:left;color:#fff;scroll-snap-align:start;background:var(--card2)}
+.dests.um .dest{flex-basis:100%}
+.dest .fts::after{background:linear-gradient(0deg,rgba(11,15,12,.92),rgba(11,15,12,.15) 60%,rgba(11,15,12,.35))}
+.dest b{font-size:1.25rem;line-height:1.2}.dest small{display:flex;align-items:center;gap:4px;opacity:.9;font-weight:500;text-transform:capitalize}
+.d-tag{position:absolute;top:12px;left:12px;background:var(--lima);color:#0b0f0c;font-weight:800;font-size:.8rem;padding:4px 10px;border-radius:99px}
+.d-pe{display:flex;justify-content:space-between;align-items:center;width:100%;margin-top:6px;font-size:.88rem}.d-bt{display:flex;align-items:center;gap:4px;color:var(--lima);font-weight:800}
+.dform{background:var(--card);border:1px solid var(--linha);border-radius:var(--r);padding:12px 14px;margin-top:16px}
+.dchk{display:flex;gap:10px;align-items:flex-start;margin:0;font-weight:400}.dchk input{width:auto;min-height:0;margin-top:4px}.dchk span{display:grid;gap:2px}.dchk small{color:var(--mudo)}
+.dthumbs{display:flex;gap:6px;flex-wrap:wrap;margin-top:8px}.dthumbs i{width:64px;height:64px;border-radius:10px;background:var(--card2) center/cover}
 details.filtros{margin:2px 0 6px}details.filtros summary{cursor:pointer;list-style:none;color:var(--lima);font-weight:700;font-size:.9rem;padding:6px 0}details.filtros summary::-webkit-details-marker{display:none}
 .pend{display:flex;align-items:center;gap:12px;width:100%;text-align:left;background:var(--card);border:1px solid var(--lima);border-radius:var(--r);padding:12px 14px;margin:4px 0 14px;color:inherit}.pend span{flex:1;display:grid;gap:2px}.pend small{color:var(--mudo);font-weight:400}
 details.perc{background:var(--card);border:1px solid var(--linha);border-radius:var(--r);padding:12px 14px;margin-top:16px}
@@ -869,6 +880,7 @@ function telaInicio() {
   return `<div class="hero"><div class="marca">Bora Junto</div><h1>${nome ? 'Olá, ' + esc(nome) + '.' : 'Bora pra natureza?'}</h1><p>Escolha um lugar ou entre num rolê da galera na Serra Gaúcha.</p></div>
   <div class="wrap" style="padding-top:8px">
   ${pendInicioHtml()}${pushDicaHtml()}
+  ${destaqueHtml()}
   ${veraoHtml()}
   <div id="roles" class="cab"><h2>Rolês da galera</h2></div>
   <div class="busca">${ic('search', 18)}<input id="fc" type="search" list="cidades" value="${esc(f.city)}" placeholder="Buscar por cidade ou estado" aria-label="Buscar por cidade ou estado" oninput="S.f.city=this.value;filtra()"></div>
@@ -881,6 +893,23 @@ function telaInicio() {
   <div id="res">${lista(r, semResultado())}</div>
   ${galeraHtml()}
   ${comoFuncionaHtml()}</div>`;
+}
+// ---------- Destaque: eventos próximos que o organizador quis destacar ----------
+const DEST_DIAS = 14;
+const destaques = () => S.acts.filter(a => a.destaque && ativa(a) && a.status !== 'adiado' && a.date_mode === 'definida' && a.event_date && diasAte(a.event_date) >= 0 && diasAte(a.event_date) <= DEST_DIAS)
+  .sort((x, y) => x.event_date.localeCompare(y.event_date));
+const faltaTxt = a => { const n = diasAte(a.event_date); return n === 0 ? 'É hoje!' : n === 1 ? 'É amanhã!' : `Faltam ${n} dias`; };
+function destaqueHtml() {
+  const ds = destaques(); if (!ds.length) return '';
+  return `<div class="cab"><h2>🔥 Vem aí</h2></div><div class="dests${ds.length === 1 ? ' um' : ''}">${ds.map(a => {
+    const fotos = (a.destaque_fotos || []).length ? a.destaque_fotos : [a.cover_url || 'foto-' + a.category + '.jpg'];
+    const eu = a.interests.some(i => i.user_id === S.user.id), resta = a.max_people ? a.max_people - ocup(a) : null;
+    const dia = new Date(a.event_date + 'T12:00').toLocaleDateString('pt-BR', {weekday: 'long', day: '2-digit', month: '2-digit'});
+    return `<button class="dest" onclick="abreAtividade('${a.id}')" aria-label="${esc(a.title)}, ${esc(dia)}"><span class="fts">${fotos.map((f, j) => `<i class="${j ? '' : 'on'}" style="background-image:url('${esc(f)}')"></i>`).join('')}</span>
+      <span class="d-tag">${faltaTxt(a)}</span>
+      <b>${esc(a.title)}</b><small>${ic('cal', 14)} ${esc(dia)} · ${ic('pin', 14)} ${esc(a.city)}</small>
+      <span class="d-pe"><span>${eu ? '✅ Você vai' : resta != null ? (resta > 0 ? `Restam ${resta} ${resta === 1 ? 'vaga' : 'vagas'}` : 'Lotado · entre na fila') : `${ocup(a)} ${ocup(a) === 1 ? 'pessoa' : 'pessoas'} no grupo`}</span><span class="d-bt">${eu ? 'Abrir grupo' : 'Quero ver'} ${ic('fwd', 16)}</span></span></button>`;
+  }).join('')}</div>`;
 }
 // Leva até a lista "Rolês da galera" no Início
 function irRoles(filtros) {
@@ -983,6 +1012,7 @@ function telaCriar() {
   <div id="dw" style="display:${a.date_mode === 'definida' ? 'block' : 'none'}"><label for="ed">Dia</label><input id="ed" type="date" ${ed ? '' : `min="${hoje()}"`} value="${a.event_date || ''}"></div>
   <label for="cv">Foto de capa (opcional)</label><input id="cv" type="file" accept="image/*" onchange="prevCapa(this)">
   <div id="pv" class="prev" ${a.cover_url ? `style="display:block;background-image:url('${esc(a.cover_url)}')"` : ''}></div>
+  ${destaqueForm(a)}
   <button id="bt" class="full">${ed ? 'Salvar alterações' : 'Publicar atividade'}</button>
   ${ed ? `<button type="button" class="sec full" onclick="go('atividades')">Cancelar</button>` : ''}
   </form>${msgHtml()}</div>`;
@@ -1238,6 +1268,18 @@ function redimensiona(file, max = 1100) {
     img.src = u;
   });
 }
+function destaqueForm(a) {
+  const on = !!a.destaque, fotos = a.destaque_fotos || [];
+  return `<div class="dform"><label class="dchk"><input id="dq" type="checkbox" ${on ? 'checked' : ''} onchange="$('dqw').style.display=this.checked?'block':'none'"><span><b>🔥 Destacar no Início quando estiver perto</b><small>Com data marcada, a atividade aparece em "Vem aí" nos ${DEST_DIAS} dias antes, com as fotos passando.</small></span></label>
+  <div id="dqw" style="display:${on ? 'block' : 'none'}"><label for="dqf">Fotos do destaque (até 5)</label><input id="dqf" type="file" accept="image/*" multiple onchange="prevDestaque(this)">
+  <p class="meta" style="margin:4px 0 0">${fotos.length ? 'Escolher novas fotos substitui as atuais.' : 'Sem fotos, usamos a foto de capa.'}</p>
+  <div id="dqp" class="dthumbs">${fotos.map(f => `<i style="background-image:url('${esc(f)}')"></i>`).join('')}</div></div></div>`;
+}
+function prevDestaque(inp) {
+  const fs = [...inp.files];
+  if (fs.length > 5) toast('Vamos usar só as 5 primeiras fotos.');
+  $('dqp').innerHTML = fs.slice(0, 5).map(f => `<i style="background-image:url('${URL.createObjectURL(f)}')"></i>`).join('');
+}
 function prevCapa(inp) {
   const f = inp.files[0], pv = $('pv');
   if (!f) { pv.style.display = 'none'; return; }
@@ -1258,6 +1300,10 @@ async function criar(e) {
   Object.assign(campos, percursoCampos());
   campos.estado = $('uf').value;
   if (campos.estado === 'RS' && !S.acts.some(x => 'estado' in x)) delete campos.estado; // banco ainda sem o campo: não quebra
+  const temDestaque = S.acts.some(x => 'destaque' in x); // banco ainda sem o destaque: não quebra
+  if (temDestaque) campos.destaque = $('dq').checked;
+  else if ($('dq').checked) return falha('O destaque ainda não está ativo no banco (falta rodar o destaque.sql no Supabase). Desmarque para publicar.');
+  if (campos.destaque && modo !== 'definida') return falha('Para destacar no Início, escolha uma data definida.');
   campos.publico = $('pu').value;
   if (campos.publico === 'todos' && !S.acts.some(x => 'publico' in x)) delete campos.publico; // banco ainda sem o filtro: não quebra a criação
   if (campos.publico !== 'todos') {
@@ -1272,6 +1318,17 @@ async function criar(e) {
       const {error: e1} = await sb.storage.from('capas').upload(path, blob, {contentType: 'image/jpeg'});
       if (e1) return falha('Erro ao enviar a foto: ' + pt(e1.message));
       campos.cover_url = sb.storage.from('capas').getPublicUrl(path).data.publicUrl;
+    }
+    const dqArqs = campos.destaque ? [...$('dqf').files].slice(0, 5) : [];
+    if (dqArqs.length) {
+      btn.textContent = 'Enviando fotos...';
+      campos.destaque_fotos = [];
+      for (const f of dqArqs) {
+        const path = S.user.id + '/destaque-' + crypto.randomUUID() + '.jpg';
+        const {error: e2} = await sb.storage.from('capas').upload(path, await redimensiona(f), {contentType: 'image/jpeg'});
+        if (e2) return falha('Erro ao enviar as fotos do destaque: ' + pt(e2.message));
+        campos.destaque_fotos.push(sb.storage.from('capas').getPublicUrl(path).data.publicUrl);
+      }
     }
     const editando = !!S.edit;
     if (editando) {
