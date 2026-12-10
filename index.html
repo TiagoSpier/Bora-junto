@@ -219,6 +219,8 @@ body.off #offbar{display:block}
 .pchips span{display:inline-flex;align-items:center;gap:5px;background:var(--card2);border:1px solid var(--linha);border-radius:99px;padding:3px 10px;font-size:.8rem;color:var(--texto)}
 .pchips svg{color:var(--lima)}
 .perc-l{display:inline-flex;align-items:center;gap:4px;color:var(--lima);text-decoration:none;font-weight:600;font-size:.88rem;padding:0}
+details.filtros{margin:2px 0 6px}details.filtros summary{cursor:pointer;list-style:none;color:var(--lima);font-weight:700;font-size:.9rem;padding:6px 0}details.filtros summary::-webkit-details-marker{display:none}
+.pend{display:flex;align-items:center;gap:12px;width:100%;text-align:left;background:var(--card);border:1px solid var(--lima);border-radius:var(--r);padding:12px 14px;margin:4px 0 14px;color:inherit}.pend span{flex:1;display:grid;gap:2px}.pend small{color:var(--mudo);font-weight:400}
 details.perc{background:var(--card);border:1px solid var(--linha);border-radius:var(--r);padding:12px 14px;margin-top:16px}
 details.perc summary{cursor:pointer;font-weight:700;display:flex;align-items:center;gap:8px;list-style:none}
 details.perc summary::-webkit-details-marker{display:none}
@@ -782,7 +784,7 @@ async function loadActs() {
   loadEspera();
   if (error) return say('Não foi possível carregar as atividades: ' + pt(error.message), true);
   S.acts = data;
-  if (S.f.perto && S.eu) calculaDist().then(() => { if (S.tab === 'explorar') render(); });
+  if (S.f.perto && S.eu) calculaDist().then(() => { if (S.tab === 'inicio') render(); });
 }
 async function loadProfile() {
   const {data} = await sb.from('profiles').select('*').eq('id', S.user.id).single();
@@ -798,7 +800,7 @@ function badge(a) {
   return '<div class="dia livre">Data a combinar</div>';
 }
 const dataCurta = a => a.date_mode !== 'definida' || !a.event_date ? 'A combinar' : new Date(a.event_date + 'T12:00').toLocaleDateString('pt-BR', {weekday:'short', day:'2-digit', month:'short'}).replace(/\./g, '');
-// Atividade ainda válida para aparecer em Início e Explorar (as que já passaram ficam só em Comunidade).
+// Atividade ainda válida para aparecer no Início (as que já passaram ficam só em Minhas atividades).
 const ativa = a => a.status !== 'cancelado' && !(a.date_mode === 'definida' && a.event_date && a.event_date < hoje());
 function cardAtividade(a) {
   const eu = a.interests.some(i => i.user_id === S.user.id);
@@ -827,9 +829,9 @@ const lista = (arr, vazio) => arr.length ? arr.map(cardAtividade).join('') : vaz
 // ---------- Como funciona (aparece na primeira vez que a pessoa entra) ----------
 const TOUR = [
   {foto:'foto-capa.jpg', ico:() => logo(76), passo:'Bem-vindo(a)', t: n => n ? `Bora junto, ${esc(n)}?` : 'Bora junto?', p:'Aqui você encontra gente para trilhas, cachoeiras, camping e passeios na Serra Gaúcha. Veja como funciona em 3 passos.'},
-  {foto:'foto-trilha.jpg', ico:() => ic('compass', 38), passo:'Passo 1', t:() => 'Encontre um rolê', p:'Em Explorar, filtre por cidade, tipo de atividade e nível de dificuldade.', li:[['search','Busque por cidade'],['tree','Trilha, cachoeira, camping, passeio ou viagem'],['users','Opção de grupos exclusivos para mulheres ou para homens']]},
+  {foto:'foto-trilha.jpg', ico:() => ic('compass', 38), passo:'Passo 1', t:() => 'Encontre um rolê', p:'No Início, escolha um lugar sugerido ou entre num rolê da galera, filtrando por cidade, tipo e nível.', li:[['search','Busque por cidade'],['tree','Trilha, cachoeira, camping, passeio ou viagem'],['users','Opção de grupos exclusivos para mulheres ou para homens']]},
   {foto:'foto-cachoeira.jpg', ico:() => ic('plus', 38), passo:'Passo 2', t:() => 'Ou chame a galera', p:'Toque em Criar, diga onde é e quantas pessoas cabem. A data pode ser fixa ou a combinar com o grupo.', li:[['pin','Ponto de encontro'],['cal','Data definida ou a combinar']]},
-  {foto:'foto-camping.jpg', ico:() => ic('chat', 38), passo:'Passo 3', t:() => 'Combinem tudo no grupo', p:'Quem entra na atividade participa do grupo, com tudo num lugar só.', li:[['chat','Chat do grupo'],['cal','Votação da data'],['tent','Lista do que levar'],['img','Álbum de fotos do passeio']]},
+  {foto:'foto-camping.jpg', ico:() => ic('chat', 38), passo:'Passo 3', t:() => 'Combinem tudo no grupo', p:'Quem entra na atividade participa do grupo, em Atividades, com tudo num lugar só.', li:[['chat','Chat do grupo'],['cal','Votação da data'],['tent','Lista do que levar'],['img','Álbum de fotos do passeio']]},
 ];
 function abreTour() { S.tour = 0; render(); }
 function tourVisto() { if (S.user) lsSet('bj_tour_' + S.user.id, 1); }
@@ -842,7 +844,7 @@ function tourRolou(el) {
   $('tourB').innerHTML = tourBotoes(); $('tourPular').style.visibility = fim ? 'hidden' : 'visible';
 }
 const tourBotoes = () => S.tour === TOUR.length - 1
-  ? `<div class="row"><button class="sec" onclick="fechaTour('criar')">Criar atividade</button><button onclick="fechaTour('explorar')">Explorar</button></div>`
+  ? `<div class="row"><button class="sec" onclick="fechaTour('criar')">Criar atividade</button><button onclick="fechaTour('inicio')">Ver rolês</button></div>`
   : `<button class="full" style="margin:0" onclick="tourIr(${S.tour + 1})">${S.tour ? 'Próximo' : 'Ver como funciona'}</button>`;
 function telaTour() {
   const nome = (S.profile?.name || '').split(' ')[0];
@@ -854,17 +856,36 @@ function telaTour() {
   <div class="tbase"><div class="tdots" aria-hidden="true">${TOUR.map((_, k) => `<i class="${k === S.tour ? 'on' : ''}"></i>`).join('')}</div><div id="tourB">${tourBotoes()}</div></div></div>`;
 }
 const comoFuncionaHtml = () => `<button class="comofunc" onclick="abreTour()"><span class="cf-ico">${logo(52)}<span class="cf-play"><svg width="10" height="10" viewBox="0 0 10 10" aria-hidden="true"><path d="M2.5 1.5 8.5 5l-6 3.5z" fill="#8fe05a"/></svg></span></span><span><b>Como o Bora Junto funciona</b><small>Guia rápido em 4 telas</small></span>${ic('fwd', 20)}</button>`;
+const pendencias = () => presPendentes().length + orgPendentes().length;
+function pendInicioHtml() {
+  const n = pendencias(); if (!n) return '';
+  return `<button class="pend" onclick="go('atividades')">${ic('cal', 20)}<span><b>${n === 1 ? 'Você tem 1 coisa para responder' : 'Você tem ' + n + ' coisas para responder'}</b><small>Confirmação de presença ou aviso de atividade</small></span>${ic('fwd', 18)}</button>`;
+}
 function telaInicio() {
   const nome = (S.profile?.name || '').split(' ')[0];
-  const novas = S.acts.filter(ativa).slice(0, 6);
-  return `<div class="hero"><div class="marca">Bora Junto</div><h1>${nome ? 'Olá, ' + esc(nome) + '.' : 'Bora pra natureza?'}</h1><p>Atividades ao ar livre na Serra Gaúcha, com data marcada ou a combinar com o grupo.</p></div>
+  const f = S.f, r = filtrar();
+  const chip = (campo, k, n) => `<button class="pill ${f[campo] === k ? 'on' : ''}" aria-pressed="${f[campo] === k}" onclick="S.f.${campo}='${k}';render();irRoles()">${n}</button>`;
+  const extras = f.dif || f.pub;
+  return `<div class="hero"><div class="marca">Bora Junto</div><h1>${nome ? 'Olá, ' + esc(nome) + '.' : 'Bora pra natureza?'}</h1><p>Escolha um lugar ou entre num rolê da galera na Serra Gaúcha.</p></div>
   <div class="wrap" style="padding-top:8px">
-  ${orgInicioHtml()}${presencaInicioHtml()}${pushDicaHtml()}<div class="cats">${Object.entries(CATS).map(([k, n]) => `<button class="cat c-${k}" onclick="S.f.cat='${k}';go('explorar')">${n}</button>`).join('')}</div>
+  ${pendInicioHtml()}${pushDicaHtml()}
   ${veraoHtml()}
+  <div id="roles" class="cab"><h2>Rolês da galera</h2></div>
+  <div class="busca">${ic('search', 18)}<input id="fc" type="search" list="cidades" value="${esc(f.city)}" placeholder="Buscar por cidade ou estado" aria-label="Buscar por cidade ou estado" oninput="S.f.city=this.value;filtra()"></div>
+  <button class="pill perto ${f.perto ? 'on' : ''}" aria-pressed="${!!f.perto}" onclick="pertoDeMim()" ${S.pertoLoad ? 'disabled' : ''}>${ic('pin', 16)} ${S.pertoLoad ? 'Buscando sua localização...' : f.perto ? 'Perto de mim · mais próximas primeiro' : 'Perto de mim'}</button>
+  <div class="pills" role="group" aria-label="Categoria">${chip('cat', '', 'Todas')}${Object.entries(CATS).map(([k, n]) => chip('cat', k, n)).join('')}</div>
+  <details class="filtros" ${extras ? 'open' : ''}><summary>Mais filtros${extras ? ' · ativos' : ''}</summary>
+  <div class="pills" role="group" aria-label="Dificuldade">${chip('dif', '', 'Qualquer nível')}${Object.entries(DIFS).map(([k, n]) => chip('dif', k, n)).join('')}</div>
+  <div class="pills" role="group" aria-label="Quem pode participar">${chip('pub', '', 'Qualquer grupo')}${Object.entries(PUBS).filter(([k]) => k !== 'todos').map(([k, n]) => chip('pub', k, n)).join('')}</div></details>
+  <p id="cont" class="meta cont">${contTxt(r.length)}</p>
+  <div id="res">${lista(r, semResultado())}</div>
   ${galeraHtml()}
-  ${comoFuncionaHtml()}
-  <div class="cab"><h2>Novidades</h2>${novas.length ? `<button class="link" onclick="go('explorar')">Ver todas</button>` : ''}</div>
-  ${lista(novas, semNada('tree', 'Nenhuma atividade por enquanto', 'Seja a primeira pessoa a chamar a galera para uma trilha ou cachoeira.', `<button onclick="go('criar')">Criar atividade</button>`))}</div>`;
+  ${comoFuncionaHtml()}</div>`;
+}
+// Leva até a lista "Rolês da galera" no Início
+function irRoles(filtros) {
+  if (filtros) { Object.assign(S.f, filtros); go('inicio'); }
+  setTimeout(() => $('roles')?.scrollIntoView({behavior: 'smooth', block: 'start'}), 60);
 }
 function filtrar() {
   const f = S.f, q = f.city.trim().toLowerCase();
@@ -902,20 +923,8 @@ async function calculaDist() {
 }
 const contTxt = n => !n ? 'Nenhuma atividade encontrada' : n === 1 ? '1 atividade encontrada' : n + ' atividades encontradas';
 const semResultado = () => (S.f.city || S.f.cat || S.f.dif || S.f.pub)
-  ? semNada('search', 'Nada encontrado com esses filtros', 'Tente outra cidade, categoria ou nível.', `<button class="sec" onclick="S.f={city:'',cat:'',dif:'',pub:''};render()">Limpar filtros</button>`)
+  ? semNada('search', 'Nada encontrado com esses filtros', 'Tente outra cidade, categoria ou nível.', `<button class="sec" onclick="S.f={city:'',cat:'',dif:'',pub:'',perto:S.f.perto};render();irRoles()">Limpar filtros</button>`)
   : semNada('tree', 'Nenhuma atividade por enquanto', 'Que tal criar a primeira?', `<button onclick="go('criar')">Criar atividade</button>`);
-function telaExplorar() {
-  const f = S.f, r = filtrar();
-  const chip = (campo, k, n) => `<button class="pill ${f[campo] === k ? 'on' : ''}" aria-pressed="${f[campo] === k}" onclick="S.f.${campo}='${k}';render()">${n}</button>`;
-  return `<div class="wrap"><h2>Explorar</h2>
-  <div class="busca">${ic('search', 18)}<input id="fc" type="search" list="cidades" value="${esc(f.city)}" placeholder="Buscar por cidade ou estado" aria-label="Buscar por cidade ou estado" oninput="S.f.city=this.value;filtra()"></div>
-  <button class="pill perto ${f.perto ? 'on' : ''}" aria-pressed="${!!f.perto}" onclick="pertoDeMim()" ${S.pertoLoad ? 'disabled' : ''}>${ic('pin', 16)} ${S.pertoLoad ? 'Buscando sua localização...' : f.perto ? 'Perto de mim · mais próximas primeiro' : 'Perto de mim'}</button>
-  <div class="pills" role="group" aria-label="Categoria">${chip('cat', '', 'Todas')}${Object.entries(CATS).map(([k, n]) => chip('cat', k, n)).join('')}</div>
-  <div class="pills" role="group" aria-label="Dificuldade">${chip('dif', '', 'Qualquer nível')}${Object.entries(DIFS).map(([k, n]) => chip('dif', k, n)).join('')}</div>
-  <div class="pills" role="group" aria-label="Quem pode participar">${chip('pub', '', 'Qualquer grupo')}${Object.entries(PUBS).filter(([k]) => k !== 'todos').map(([k, n]) => chip('pub', k, n)).join('')}</div>
-  <p id="cont" class="meta cont">${contTxt(r.length)}</p>
-  <div id="res">${lista(r, semResultado())}</div></div>`;
-}
 function filtra() { const r = filtrar(); $('res').innerHTML = lista(r, semResultado()); $('cont').textContent = contTxt(r.length); }
 const VERAO_CATS = ['trilha','cachoeira','camping','passeio'];
 function veraoHtml() {
@@ -930,7 +939,7 @@ function veraoHtml() {
   ${ab ? `<div class="lugar">${ab.fotos?.length ? `<div class="galeria">${ab.fotos.map(f => `<img src="${esc(f)}" alt="${esc(ab.t)}" loading="lazy">`).join('')}</div>` : ''}<h3>${esc(ab.t)}</h3><div class="meta">${CATS[ab.c]} · ${esc(ab.ci)} · ${DIFS[ab.d]}</div>
     <p style="margin:8px 0 0">☀️ ${esc(ab.v)}</p><p class="meta" style="margin:4px 0 0">${esc(ab.x)}</p>
     <div class="acoes"><button onclick="criarNoLugar(${S.verao})">Chamar a galera</button>
-    ${qtd ? `<button class="sec" onclick="S.f={city:'${esc(ab.ci)}',cat:'${ab.c}',dif:'',pub:''};go('explorar')">Ver ${qtd} ${qtd === 1 ? 'grupo' : 'grupos'} lá</button>` : ''}
+    ${qtd ? `<button class="sec" onclick="irRoles({city:'${esc(ab.ci)}',cat:'${ab.c}',dif:'',pub:''})">Ver ${qtd} ${qtd === 1 ? 'grupo' : 'grupos'} lá</button>` : ''}
     <a class="link" style="align-self:center" href="${esc(ab.mapa || 'https://www.google.com/maps/search/?api=1&query=' + encodeURIComponent([ab.mp, ab.ci, 'RS, Brasil'].join(', ')))}" target="_blank" rel="noopener">${ic('map', 16)} Ver no mapa</a></div></div>` : ''}</div>`;
 }
 // passa as fotos dos cartões do Verão na Serra
@@ -975,23 +984,24 @@ function telaCriar() {
   <label for="cv">Foto de capa (opcional)</label><input id="cv" type="file" accept="image/*" onchange="prevCapa(this)">
   <div id="pv" class="prev" ${a.cover_url ? `style="display:block;background-image:url('${esc(a.cover_url)}')"` : ''}></div>
   <button id="bt" class="full">${ed ? 'Salvar alterações' : 'Publicar atividade'}</button>
-  ${ed ? `<button type="button" class="sec full" onclick="go('explorar')">Cancelar</button>` : ''}
+  ${ed ? `<button type="button" class="sec full" onclick="go('atividades')">Cancelar</button>` : ''}
   </form>${msgHtml()}</div>`;
 }
-function telaComunidade() {
+function telaAtividades() {
   if (S.group) return telaGrupo();
-  if (S.dm) return telaConversa();
-  const nDm = dmAvisos();
-  const abas = S.dmOff ? '' : `<div class="seg" role="tablist"><button role="tab" aria-selected="${S.comTab !== 'conversas'}" class="${S.comTab !== 'conversas' ? 'on' : ''}" onclick="S.comTab='grupos';render()">Grupos</button><button role="tab" aria-selected="${S.comTab === 'conversas'}" class="${S.comTab === 'conversas' ? 'on' : ''}" onclick="S.comTab='conversas';render()">Conversas${nDm ? `<i class="nb">${nDm}</i>` : ''}</button></div>`;
-  if (S.comTab === 'conversas' && !S.dmOff) return `<div class="wrap"><h2>Comunidade</h2>${abas}${conversasHtml()}</div>`;
   const meus = S.acts.filter(a => a.interests.some(i => i.user_id === S.user.id));
   const chave = a => a.date_mode === 'definida' && a.event_date ? a.event_date : '9999'; // com data primeiro (a mais próxima no topo), depois "a combinar"
   const ativos = meus.filter(ativa).sort((x, y) => chave(x).localeCompare(chave(y)));
   const antigos = meus.filter(a => !ativa(a)).sort((x, y) => (y.event_date || '').localeCompare(x.event_date || ''));
-  return `<div class="wrap"><h2>Comunidade</h2>${abas}
-  ${meus.length ? '' : semNada('users', 'Você ainda não está em nenhum grupo', 'Encontre uma atividade em Explorar e toque em “Bora junto”.', `<button onclick="go('explorar')">Explorar atividades</button>`)}
-  ${ativos.map(cardGrupo).join('')}
-  ${antigos.length ? `<div class="sub-t">Encerrados</div>${antigos.map(cardGrupo).join('')}` : ''}</div>`;
+  return `<div class="wrap"><h2>Minhas atividades</h2>
+  ${orgInicioHtml()}${presencaInicioHtml()}
+  ${meus.length ? '' : semNada('users', 'Você ainda não está em nenhuma atividade', 'Escolha um rolê no Início e toque em “Bora junto”, ou crie o seu.', `<div class="row"><button class="sec" onclick="irRoles()">Ver rolês</button><button onclick="go('criar')">Criar atividade</button></div>`)}
+  ${ativos.length ? `<div class="sub-t">Próximas</div>${ativos.map(cardGrupo).join('')}` : ''}
+  ${antigos.length ? `<div class="sub-t">Encerradas</div>${antigos.map(cardGrupo).join('')}` : ''}</div>`;
+}
+function telaConversas() {
+  if (S.dm) return telaConversa();
+  return `<div class="wrap"><h2>Conversas</h2>${S.dmOff ? semNada('chat', 'Conversas indisponíveis', 'As conversas privadas ainda não estão ativas.', '') : conversasHtml()}</div>`;
 }
 const capaAttr = a => a.cover_url ? `style="background:linear-gradient(0deg,rgba(11,15,12,.75),rgba(11,15,12,.05) 60%),url('${esc(a.cover_url)}') center/cover"` : '';
 function pilhaHtml(a) {
@@ -1087,14 +1097,14 @@ function levarHtml(a) {
 }
 function telaGrupo() {
   const a = S.acts.find(x => x.id === S.group);
-  if (!a) return `<div class="wrap">${semNada('users', 'Grupo não encontrado', 'Esta atividade pode ter sido removida.', `<button onclick="go('comunidade')">Voltar para Grupos</button>`)}</div>`;
+  if (!a) return `<div class="wrap">${semNada('users', 'Grupo não encontrado', 'Esta atividade pode ter sido removida.', `<button onclick="go('atividades')">Voltar para Minhas atividades</button>`)}</div>`;
   const dono = a.creator_id === S.user.id;
   const opsF = S.opts.filter(o => o.option_date >= hoje()); // datas que já passaram saem da votação
   const ops = opsF.length ? opsF.map(o => { const eu = o.date_votes.some(v => v.user_id === S.user.id), atual = a.date_mode === 'definida' && a.event_date === o.option_date;
     return `<div class="opc"><span><b>${fd(o.option_date)}</b> <span class="meta">${new Date(o.option_date + 'T12:00').toLocaleDateString('pt-BR', {weekday: 'short'})}</span><br><span class="meta">${o.date_votes.length === 1 ? '1 voto' : o.date_votes.length + ' votos'}</span>${atual ? '<br><span style="color:var(--lima);font-size:.8rem;font-weight:700">✓ Data escolhida</span>' : ''}</span>
     <button class="${eu ? 'sec' : ''}" onclick="votar('${o.id}',${eu})">${eu ? 'Tirar voto' : 'Votar'}</button>
     ${dono && !atual ? `<button class="sec" onclick="definirData('${o.option_date}')">Definir</button>` : ''}</div>`; }).join('') : '<p class="meta" style="margin-top:0">Nenhuma data sugerida para os próximos dias.</p>';
-  return `<div class="wrap"><button class="voltar" onclick="go('comunidade')">${ic('back', 18)} Grupos</button>
+  return `<div class="wrap"><button class="voltar" onclick="go('atividades')">${ic('back', 18)} Minhas atividades</button>
   <div class="gcapa c-${a.category}" ${capaAttr(a)}><span class="tag">${CATS[a.category] || 'Atividade'}</span>${badge(a)}</div>
   <h2>${esc(a.title)}</h2>
   <div class="info"><span>${ic('pin', 16)}${cidadeTxt(a)}</span><span>${ic('cal', 16)}${dataTxt(a)}</span><span>${ic('users', 16)}${a.interests.length}${a.max_people ? '/' + a.max_people : ''} participante(s)</span>${pubTag(a)}</div>
@@ -1272,7 +1282,7 @@ async function criar(e) {
       if (error) return falha('Erro ao publicar: ' + pt(error.message));
       await sb.from('interests').insert({activity_id: data.id, user_id: S.user.id}); // o criador entra no grupo
     }
-    S.rotaNova = undefined; await loadActs(); go('explorar'); toast(editando ? 'Alterações salvas.' : 'Atividade publicada!');
+    S.rotaNova = undefined; await loadActs(); go('atividades'); toast(editando ? 'Alterações salvas.' : 'Atividade publicada!');
     if (!editando) setTimeout(() => convitePush('criar'), 900);
   } catch (err) { falha('Erro: ' + pt(err.message)); }
 }
@@ -1295,7 +1305,7 @@ async function toggleInteresse(id, jaTem, btn) {
   const {error} = jaTem ? await q.delete().match({activity_id:id, user_id:S.user.id}) : await q.insert({activity_id:id, user_id:S.user.id});
   if (error) { solta(); return say('Erro: ' + pt(error.message), true); }
   if (!jaTem) setTimeout(() => convitePush('grupo'), 900);
-  await loadActs(); render(); toast(jaTem ? 'Você saiu do grupo.' : 'Você entrou no grupo! Abra em Comunidade para conversar.');
+  await loadActs(); render(); toast(jaTem ? 'Você saiu do grupo.' : 'Você entrou no grupo! Abra em Atividades para conversar.');
 }
 async function salvaPerfil(e) {
   e.preventDefault();
@@ -1451,12 +1461,12 @@ function assinaDm() {
     const antes = dmAvisos(); await loadDms();
     if (dmAvisos() > antes) toast('Novidade nas suas conversas privadas.');
     refreshDmBadge();
-    if (S.tab === 'comunidade' && S.comTab === 'conversas' && !S.dm && !S.group) render(); // só redesenha a lista (não atrapalha quem está digitando)
+    if (S.tab === 'conversas' && !S.dm) render(); // só redesenha a lista (não atrapalha quem está digitando)
   }).subscribe();
 }
 function conversasHtml() {
   const ord = [...S.dms].filter(t => t.status !== 'recusada').sort((x, y) => (dmPend(y) - dmPend(x)) || (new Date(y.last_msg_at || y.created_at) - new Date(x.last_msg_at || x.created_at)));
-  if (!ord.length) return semNada('chat', 'Nenhuma conversa privada', 'Abra um grupo, toque em um participante e chame para conversar. A conversa só abre se a pessoa aceitar.', `<button onclick="S.comTab='grupos';render()">Ver meus grupos</button>`);
+  if (!ord.length) return semNada('chat', 'Nenhuma conversa privada', 'Abra um grupo, toque em um participante e chame para conversar. A conversa só abre se a pessoa aceitar.', `<button onclick="go('atividades')">Ver minhas atividades</button>`);
   return ord.map(t => { const p = dmOutro(t) || {}, nome = esc(p.name || 'Usuário');
     if (dmPend(t)) return `<div class="card"><div class="conv">${avatarEl(p, 'pav')}<div><h3>${nome}</h3><div class="meta">Quer conversar com você em privado.</div></div></div>
       <div class="row" style="margin-top:12px"><button class="sec" onclick="responderConversa('${t.id}',false,this)">Recusar</button><button onclick="responderConversa('${t.id}',true,this)">Aceitar</button></div></div>`;
@@ -1485,7 +1495,7 @@ async function loadDmMsgs() {
 }
 const dmVisto = id => sb.rpc('dm_visto', {conversa: id}).then(() => loadDms()).then(refreshDmBadge);
 async function abrirConversa(id) {
-  fechaCanal(); fechaDm(); S.verP = null; S.group = null; S.edit = null; S.tab = 'comunidade'; S.comTab = 'conversas'; S.dm = id; S.dmMsgs = []; S.chatLonge = false;
+  fechaCanal(); fechaDm(); S.verP = null; S.group = null; S.edit = null; S.tab = 'conversas'; S.dm = id; S.dmMsgs = []; S.chatLonge = false;
   await loadDmMsgs(); render(); renderDm(); window.scrollTo(0, 0); dmVisto(id);
   S.dmCanal = sb.channel('dm-' + id).on('postgres_changes', {event: 'INSERT', schema: 'public', table: 'dm_messages', filter: 'thread_id=eq.' + id},
     async () => { await loadDmMsgs(); renderDm(true); dmVisto(id); }).subscribe();
@@ -1494,9 +1504,9 @@ const dmChatHtml = () => msgsHtml(S.dmMsgs, false);
 function renderDm(nova) { pintaChat('dmchat', dmChatHtml(), nova); }
 function telaConversa() {
   const t = S.dms.find(x => x.id === S.dm);
-  if (!t || t.status !== 'aceita') return `<div class="wrap">${semNada('chat', 'Conversa indisponível', 'Esta conversa não existe mais ou ainda não foi aceita.', `<button onclick="go('comunidade')">Voltar para Conversas</button>`)}</div>`;
+  if (!t || t.status !== 'aceita') return `<div class="wrap">${semNada('chat', 'Conversa indisponível', 'Esta conversa não existe mais ou ainda não foi aceita.', `<button onclick="go('conversas')">Voltar para Conversas</button>`)}</div>`;
   const p = dmOutro(t) || {}, uid = dmOutroId(t);
-  return `<div class="wrap"><button class="voltar" onclick="go('comunidade')">${ic('back', 18)} Conversas</button>
+  return `<div class="wrap"><button class="voltar" onclick="go('conversas')">${ic('back', 18)} Conversas</button>
   <div class="dmhead">${avatarEl(p, 'pav')}<h2>${esc(p.name || 'Usuário')}</h2>
     <details class="menu inl"><summary aria-label="Mais opções">${ic('more')}</summary><div class="menu-l"><button onclick="verPessoa('${uid}')">Ver perfil</button><button onclick="denunciaDm('${t.id}','${uid}')">Denunciar conversa</button><button class="per" onclick="bloquear('${uid}')">Bloquear</button></div></details></div>
   <p class="meta" style="margin-top:0">Conversa privada entre vocês dois. Nunca envie senhas, códigos ou dados bancários. Se algo incomodar, denuncie ou bloqueie no menu.</p>
@@ -1640,7 +1650,7 @@ async function confirmaEvento(id) {
   $('presmodal')?.remove(); await loadActs(); render(); toast('Evento confirmado! O grupo foi avisado. ✅');
 }
 async function orgMudar(id) { // abre o grupo na parte de adiar/cancelar
-  $('presmodal')?.remove(); S.tab = 'comunidade'; S.edit = null; await abrirGrupo(id);
+  $('presmodal')?.remove(); S.tab = 'atividades'; S.edit = null; await abrirGrupo(id);
   setTimeout(() => [...document.querySelectorAll('h3.sec-t')].find(h => /Mudança de planos/.test(h.textContent))?.scrollIntoView({behavior: 'smooth', block: 'start'}), 150);
 }
 const orgBotoes = a => `<div class="row" style="margin-top:10px"><button onclick="confirmaEvento('${a.id}')" ${S.presEnv ? 'disabled' : ''}>✅ Confirmar evento</button>
@@ -2045,7 +2055,7 @@ async function abreNotificacao(id, actId) {
   await loadNotifs(); fechaNotif(); refreshSino();
   S.edit = null;
   if (S.acts.some(a => a.id === actId)) await abreAtividade(actId);
-  else { S.tab = 'comunidade'; fechaCanal(); fechaDm(); S.group = null; S.dm = null; S.comTab = 'conversas'; await loadDms(); render(); } // aviso de conversa privada
+  else { S.tab = 'conversas'; fechaCanal(); fechaDm(); S.group = null; S.dm = null; await loadDms(); render(); } // aviso de conversa privada
 }
 
 // ---------- App instalável ----------
@@ -2117,12 +2127,12 @@ function pushDicaHtml() { // convite na tela Início, até a pessoa ativar ou di
     <span class="meta">Ative as notificações para receber o lembrete na véspera e as mensagens do grupo.</span>
     <div style="display:flex;gap:14px;margin-top:8px"><button class="link" style="color:var(--lima);text-decoration:none;font-weight:700" onclick="${ehIOS && !instalado() ? "go('perfil')" : 'ativaPush()'}">${ehIOS && !instalado() ? 'Ver como ativar' : 'Ativar'}</button><button class="link" onclick="lsSet('bj_push_dica',1);render()">Agora não</button></div></div></div>`;
 }
-// Aviso de atividade: quem está no grupo vai para o grupo; quem não está vê o card no Explorar
+// Aviso de atividade: quem está no grupo vai para o grupo; quem não está vê o card no Início
 async function abreAtividade(id) {
   const a = S.acts.find(x => x.id === id); if (!a) return;
-  if (a.interests.some(i => i.user_id === S.user.id)) { S.tab = 'comunidade'; return abrirGrupo(id); }
+  if (a.interests.some(i => i.user_id === S.user.id)) { S.tab = 'atividades'; return abrirGrupo(id); }
   fechaCanal(); fechaDm(); S.group = null; S.dm = null;
-  Object.assign(S.f, {city: '', cat: '', dif: '', pub: ''}); S.tab = 'explorar'; render();
+  Object.assign(S.f, {city: '', cat: '', dif: '', pub: ''}); S.tab = 'inicio'; render();
   setTimeout(() => { const c = $('at-' + id); if (c) { c.scrollIntoView({behavior: 'smooth', block: 'center'}); c.classList.add('brilha'); setTimeout(() => c.classList.remove('brilha'), 2600); } }, 120);
 }
 async function avisaNovas(v) {
@@ -2171,9 +2181,9 @@ async function abreLink(u) {
     history.replaceState(null, '', location.pathname);
     if (!S.user) return;
     if (g && S.acts.some(a => a.id === g)) { S.edit = null; await abreAtividade(g); }
-    else if (dm) { S.tab = 'comunidade'; S.edit = null; await abrirConversa(dm); }
+    else if (dm) { S.tab = 'conversas'; S.edit = null; await abrirConversa(dm); }
     else if (q.get('ativar')) { lsSet('bj_push_conv', 0); setTimeout(() => convitePush('email'), 600); }
-    else if (q.get('aba') === 'conversas') { S.tab = 'comunidade'; S.comTab = 'conversas'; S.group = null; S.dm = null; await loadDms(); render(); }
+    else if (q.get('aba') === 'conversas') { S.tab = 'conversas'; S.group = null; S.dm = null; await loadDms(); render(); }
   } catch (e) {}
 }
 if ('serviceWorker' in navigator) navigator.serviceWorker.addEventListener('message', e => { if (e.data?.abrir) abreLink(e.data.abrir); });
@@ -2540,7 +2550,7 @@ function galeraHtml() {
 }
 
 // ---------- Render ----------
-const ABAS = [['inicio','Início','home'],['explorar','Explorar','compass'],['criar','Criar','plus'],['comunidade','Comunidade','users'],['perfil','Perfil','user']];
+const ABAS = [['inicio','Início','home'],['atividades','Atividades','cal'],['criar','Criar','plus'],['conversas','Conversas','chat'],['perfil','Perfil','user']];
 function render() {
   const dl = `<datalist id="cidades">${CIDADES.map(c => `<option value="${c}">`).join('')}</datalist>`;
   if (S.user === undefined) { $('app').innerHTML = `<div class="splash" role="status" aria-label="Carregando">${logo(72)}<b>Bora Junto</b></div>`; return; }
@@ -2549,8 +2559,9 @@ function render() {
   if (S.avEdit) { $('app').innerHTML = telaAvatar(); return; }
   if (S.tour != null) { $('app').innerHTML = telaTour(); return; }
   setTimeout(checaPresenca, 0);
-  const tela = {inicio:telaInicio, explorar:telaExplorar, criar:telaCriar, comunidade:telaComunidade, perfil:telaPerfil}[S.tab]();
-  $('app').innerHTML = `<main>${tela}</main>` + dl + `<nav aria-label="Navegação principal">${ABAS.map(([k,n,i]) => k === 'criar' ? `<button class="mais" onclick="go('criar')"><span>${ic(i, 26)}</span>${n}</button>` : `<button class="${S.tab===k?'on':''}" ${S.tab===k?'aria-current="page"':''} onclick="go('${k}')">${ic(i, 22)}${n}${k === 'comunidade' ? `<i id="dmN" class="nb" style="display:${dmAvisos() ? 'inline-grid' : 'none'}">${dmAvisos()}</i>` : ''}</button>`).join('')}</nav>` + sinoHtml() + modalHtml() + pessoaHtml();
+  if (S.tab === 'explorar') S.tab = 'inicio'; if (S.tab === 'comunidade') S.tab = 'atividades'; // nomes antigos das abas
+  const tela = {inicio:telaInicio, atividades:telaAtividades, criar:telaCriar, conversas:telaConversas, perfil:telaPerfil}[S.tab]();
+  $('app').innerHTML = `<main>${tela}</main>` + dl + `<nav aria-label="Navegação principal">${ABAS.map(([k,n,i]) => k === 'criar' ? `<button class="mais" onclick="go('criar')"><span>${ic(i, 26)}</span>${n}</button>` : `<button class="${S.tab===k?'on':''}" ${S.tab===k?'aria-current="page"':''} onclick="go('${k}')">${ic(i, 22)}${n}${k === 'conversas' ? `<i id="dmN" class="nb" style="display:${dmAvisos() ? 'inline-grid' : 'none'}">${dmAvisos()}</i>` : k === 'atividades' && pendencias() ? `<i class="nb">${pendencias()}</i>` : ''}</button>`).join('')}</nav>` + sinoHtml() + modalHtml() + pessoaHtml();
 }
 // Fecha os menus "⋯" ao tocar fora deles
 document.addEventListener('click', e => document.querySelectorAll('details.menu[open]').forEach(d => { if (!d.contains(e.target)) d.open = false; }));
