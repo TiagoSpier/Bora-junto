@@ -513,6 +513,7 @@ const LUGARES = [
 ];
 const UFS = {AC:'Acre',AL:'Alagoas',AP:'Amapá',AM:'Amazonas',BA:'Bahia',CE:'Ceará',DF:'Distrito Federal',ES:'Espírito Santo',GO:'Goiás',MA:'Maranhão',MT:'Mato Grosso',MS:'Mato Grosso do Sul',MG:'Minas Gerais',PA:'Pará',PB:'Paraíba',PR:'Paraná',PE:'Pernambuco',PI:'Piauí',RJ:'Rio de Janeiro',RN:'Rio Grande do Norte',RS:'Rio Grande do Sul',RO:'Rondônia',RR:'Roraima',SC:'Santa Catarina',SP:'São Paulo',SE:'Sergipe',TO:'Tocantins'};
 const ufDe = a => a.estado || 'RS';
+const climaKey = a => a.city + '|' + ufDe(a) + '|' + a.event_date;
 const cidadeTxt = a => esc(a.city) + (ufDe(a) !== 'RS' ? ' · ' + ufDe(a) : '') + (S.f.perto && S.dist?.[a.id] != null ? ` <span class="dist">· ${distTxt(S.dist[a.id])}</span>` : '');
 const CIDADES = ['Gramado','Canela','São Francisco de Paula','Cambará do Sul','Nova Petrópolis','Igrejinha','Três Coroas','Picada Café','Farroupilha','Caxias do Sul'];
 const S = {seg:[],user:undefined,profile:null,tab:'inicio',acts:[],f:{city:'',cat:'',dif:'',pub:'',perto:false},msg:null,authMode:'login',edit:null,group:null,msgs:[],opts:[],canal:null,rep:null,blocks:[],notifs:[],notifCanal:null,fotos:[],urls:{},urlsAt:0,destaques:[]};
@@ -736,7 +737,7 @@ function climaElegivel(a) {
   return 'ok';
 }
 async function buscaClima(a) {
-  const key = a.city + '|' + ufDe(a) + '|' + a.event_date;
+  const key = climaKey(a);
   if (S.clima[key]) return S.clima[key];
   try {
     const geo = await geoCidade(a.city, ufDe(a)); if (!geo) return (S.clima[key] = {erro: 'Cidade não encontrada para a previsão.'});
@@ -758,7 +759,7 @@ function climaBox(a, compacto) {
     if (compacto) return '';
     return `<p class="meta" style="margin:0">${el === 'sem-data' ? 'Defina a data para ver a previsão do tempo.' : el === 'longe' ? 'A previsão aparece quando faltar até 16 dias para a atividade.' : 'Esta atividade já passou.'}</p>`;
   }
-  const c = S.clima[a.city + '|' + a.event_date];
+  const c = S.clima[climaKey(a)];
   if (!c) buscaClima(a).then(r => { const e = $(id); if (e) e.innerHTML = climaTxt(r, compacto); });
   return `<span id="${id}">${c ? climaTxt(c, compacto) : '<span class="meta">Carregando previsão…</span>'}</span>`;
 }
@@ -1086,10 +1087,11 @@ function telaGrupo() {
   const a = S.acts.find(x => x.id === S.group);
   if (!a) return `<div class="wrap">${semNada('users', 'Grupo não encontrado', 'Esta atividade pode ter sido removida.', `<button onclick="go('comunidade')">Voltar para Grupos</button>`)}</div>`;
   const dono = a.creator_id === S.user.id;
-  const ops = S.opts.length ? S.opts.map(o => { const eu = o.date_votes.some(v => v.user_id === S.user.id);
-    return `<div class="opc"><span><b>${fd(o.option_date)}</b><br><span class="meta">${o.date_votes.length === 1 ? '1 voto' : o.date_votes.length + ' votos'}</span></span>
+  const opsF = S.opts.filter(o => o.option_date >= hoje()); // datas que já passaram saem da votação
+  const ops = opsF.length ? opsF.map(o => { const eu = o.date_votes.some(v => v.user_id === S.user.id), atual = a.date_mode === 'definida' && a.event_date === o.option_date;
+    return `<div class="opc"><span><b>${fd(o.option_date)}</b> <span class="meta">${new Date(o.option_date + 'T12:00').toLocaleDateString('pt-BR', {weekday: 'short'})}</span><br><span class="meta">${o.date_votes.length === 1 ? '1 voto' : o.date_votes.length + ' votos'}</span>${atual ? '<br><span style="color:var(--lima);font-size:.8rem;font-weight:700">✓ Data escolhida</span>' : ''}</span>
     <button class="${eu ? 'sec' : ''}" onclick="votar('${o.id}',${eu})">${eu ? 'Tirar voto' : 'Votar'}</button>
-    ${dono ? `<button class="sec" onclick="definirData('${o.option_date}')">Definir</button>` : ''}</div>`; }).join('') : '<p class="meta" style="margin-top:0">Ninguém sugeriu data ainda.</p>';
+    ${dono && !atual ? `<button class="sec" onclick="definirData('${o.option_date}')">Definir</button>` : ''}</div>`; }).join('') : '<p class="meta" style="margin-top:0">Nenhuma data sugerida para os próximos dias.</p>';
   return `<div class="wrap"><button class="voltar" onclick="go('comunidade')">${ic('back', 18)} Grupos</button>
   <div class="gcapa c-${a.category}" ${capaAttr(a)}><span class="tag">${CATS[a.category] || 'Atividade'}</span>${badge(a)}</div>
   <h2>${esc(a.title)}</h2>
@@ -1241,6 +1243,8 @@ async function criar(e) {
   const falha = m => { solta(); btn.textContent = rotulo; say(m, true); };
   const modo = $('dm').value;
   if (modo === 'definida' && !$('ed').value) return falha('Escolha o dia da atividade.');
+  const edAntes = S.edit && S.acts.find(x => x.id === S.edit)?.event_date;
+  if (modo === 'definida' && $('ed').value < hoje() && $('ed').value !== edAntes) return falha('Escolha hoje ou uma data futura.');
   const campos = {title: $('t').value.trim(), description: $('d').value.trim(), category: $('c').value, difficulty: $('df').value,
     city: $('ci').value.trim(), meeting_point: $('mp').value.trim() || null, max_people: parseInt($('mx').value) || null, date_mode: modo, event_date: modo === 'definida' ? $('ed').value : null};
   if (!campos.title || !campos.city) return falha('Preencha o título e a cidade.');
@@ -1341,6 +1345,7 @@ async function enviar() {
 }
 async function propor() {
   const d = $('nd').value; if (!d) return toast('Escolha uma data.', true);
+  if (d < hoje()) return toast('Escolha hoje ou uma data futura.', true);
   const {error} = await sb.from('date_options').insert({activity_id: S.group, proposed_by: S.user.id, option_date: d});
   if (error) return toast(error.code === '23505' ? 'Essa data já foi sugerida.' : 'Erro: ' + pt(error.message), true);
   await loadOpts(); render(); renderChat();
@@ -1352,10 +1357,14 @@ async function votar(id, jaTem) {
   await loadOpts(); render(); renderChat();
 }
 async function definirData(d) {
-  if (!await confirma('Definir ' + fd(d) + ' como a data da atividade?', 'Definir data')) return;
+  if (!d || d < hoje()) return toast('Escolha hoje ou uma data futura.', true);
+  const a = S.acts.find(x => x.id === S.group);
+  if (a?.date_mode === 'definida' && a.event_date === d) return toast('Essa já é a data da atividade.');
+  const sem = new Date(d + 'T12:00').toLocaleDateString('pt-BR', {weekday: 'long'});
+  if (!await confirma(`Definir ${sem}, ${fd(d)}, como a data da atividade? O grupo vai ser avisado.`, 'Definir data')) return;
   const {error} = await sb.from('activities').update({date_mode: 'definida', event_date: d}).eq('id', S.group);
   if (error) return toast('Erro: ' + pt(error.message), true);
-  await loadActs(); render(); renderChat();
+  await loadActs(); render(); renderChat(); toast('Data definida: ' + sem + ', ' + fd(d) + '.');
 }
 
 function definirDireto() {
@@ -1762,7 +1771,7 @@ function statusFaixa(a) {
   return '';
 }
 function motivoSugerido(a) {
-  const c = a.event_date && S.clima[a.city + '|' + a.event_date];
+  const c = a.event_date && S.clima[climaKey(a)];
   if (!c || c.erro) return '';
   if ((c.chuva ?? 0) >= 60) return 'Previsão de chuva para o dia';
   if (c.vento >= 50) return 'Previsão de vento forte para o dia';
