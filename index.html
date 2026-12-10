@@ -854,7 +854,7 @@ function telaInicio() {
   const novas = S.acts.filter(ativa).slice(0, 6);
   return `<div class="hero"><div class="marca">Bora Junto</div><h1>${nome ? 'Olá, ' + esc(nome) + '.' : 'Bora pra natureza?'}</h1><p>Atividades ao ar livre na Serra Gaúcha, com data marcada ou a combinar com o grupo.</p></div>
   <div class="wrap" style="padding-top:8px">
-  ${pushDicaHtml()}<div class="cats">${Object.entries(CATS).map(([k, n]) => `<button class="cat c-${k}" onclick="S.f.cat='${k}';go('explorar')">${n}</button>`).join('')}</div>
+  ${presencaInicioHtml()}${pushDicaHtml()}<div class="cats">${Object.entries(CATS).map(([k, n]) => `<button class="cat c-${k}" onclick="S.f.cat='${k}';go('explorar')">${n}</button>`).join('')}</div>
   ${veraoHtml()}
   ${galeraHtml()}
   ${comoFuncionaHtml()}
@@ -1093,7 +1093,7 @@ function telaGrupo() {
   <h2>${esc(a.title)}</h2>
   <div class="info"><span>${ic('pin', 16)}${cidadeTxt(a)}</span><span>${ic('cal', 16)}${dataTxt(a)}</span><span>${ic('users', 16)}${a.interests.length}${a.max_people ? '/' + a.max_people : ''} participante(s)</span>${pubTag(a)}</div>
   ${a.meeting_point ? `<div class="meta" style="margin-top:6px">Encontro: ${esc(a.meeting_point)}</div>` : ''}
-  ${statusFaixa(a)}
+  ${statusFaixa(a)}${presencaGrupoHtml(a)}
   <div class="meta" style="margin-top:6px">${mapaLink(a)}</div>
   ${temPerc(a) ? `<h3 class="sec-t">Percurso</h3>${percursoHtml(a)}` : ''}${a.rota?.length ? '' : mapaEmbed(a)}
   ${participantesHtml(a)}
@@ -1320,7 +1320,7 @@ async function loadOpts() {
 function renderChat(nova) { pintaChat('chat', chatHtml(), nova); renderDm(nova); }
 async function abrirGrupo(id) {
   fechaCanal(); fechaDm(); S.dm = null; S.verP = null; S.nota = null; S.group = id; S.msgs = []; S.opts = []; S.chatLonge = false;
-  S.seg = []; S.fotos = []; await Promise.all([loadMsgs(), loadOpts(), loadParts(S.acts.find(a => a.id === id)), loadSeg(id), loadFotos(id), loadLixo(id)]);
+  S.seg = []; S.fotos = []; await Promise.all([loadMsgs(), loadOpts(), loadParts(S.acts.find(a => a.id === id)), loadSeg(id), loadFotos(id), loadLixo(id), loadPresG(id)]);
   segEnviaFila();
   render(); renderChat();
   S.canal = sb.channel('chat-' + id).on('postgres_changes', {event:'INSERT', schema:'public', table:'messages', filter:'activity_id=eq.' + id},
@@ -1535,6 +1535,67 @@ async function desbloquear(uid) {
 // ---------- Avaliações ----------
 const hoje = () => new Date().toLocaleDateString('en-CA'); // AAAA-MM-DD
 const passou = a => a.date_mode === 'definida' && a.event_date && a.event_date <= hoje();
+// ---------- Confirmação de presença (Vou / Não vou) ----------
+// Abre 3 dias antes da data. Prazo: véspera às 20h. Depois do prazo, quem não respondeu aparece como "não vai"
+// e o app pede a resposta antes de continuar. As regras e os avisos ficam no banco (presenca.sql).
+Object.assign(S, {minhasPres: {}, presG: [], presOff: false, presEnv: false});
+const diasAte = d => Math.round((new Date(d + 'T12:00') - new Date(hoje() + 'T12:00')) / 864e5);
+const presPrazo = a => { const d = new Date(a.event_date + 'T20:00:00'); d.setDate(d.getDate() - 1); return d; };
+const presVenceu = a => new Date() > presPrazo(a);
+const presAberta = a => !S.presOff && a.event_date && !['cancelado', 'adiado'].includes(a.status) && diasAte(a.event_date) >= 0 && diasAte(a.event_date) <= 3;
+const presDevo = a => presAberta(a) && a.creator_id !== S.user.id && a.interests.some(i => i.user_id === S.user.id);
+const presPendentes = () => S.acts.filter(a => presDevo(a) && !S.minhasPres[a.id]);
+async function loadMinhasPres() {
+  const {data, error} = await sb.from('presencas').select('activity_id, resposta').eq('user_id', S.user.id);
+  S.presOff = !!error; S.minhasPres = Object.fromEntries((data || []).map(p => [p.activity_id, p.resposta]));
+}
+async function loadPresG(id) {
+  const {data, error} = await sb.from('presencas').select('user_id, resposta').eq('activity_id', id);
+  S.presG = error ? [] : (data || []);
+}
+async function responderPres(id, resp) {
+  S.presEnv = true; render();
+  const {error} = await sb.rpc('presenca_responder', {atividade: id, resp});
+  S.presEnv = false;
+  if (error) { render(); return toast('Não foi possível responder: ' + pt(error.message), true); }
+  S.minhasPres[id] = resp; $('presmodal')?.remove();
+  if (S.group === id) await loadPresG(id);
+  render(); toast(resp === 'vou' ? 'Presença confirmada! Até lá 🙌' : 'Tudo bem! O grupo vai saber que você não vai.');
+}
+const presBotoes = (a, atual) => `<div class="row" style="margin-top:10px">
+  <button class="${atual === 'vou' ? '' : 'sec'}" onclick="responderPres('${a.id}','vou')" ${S.presEnv ? 'disabled' : ''}>✅ Vou</button>
+  <button class="${atual === 'nao_vou' ? '' : 'sec'}" style="${atual === 'nao_vou' ? 'background:var(--erro);color:#fff' : ''}" onclick="responderPres('${a.id}','nao_vou')" ${S.presEnv ? 'disabled' : ''}>❌ Não vou</button></div>`;
+const prazoTxt = a => { const d = presPrazo(a); return (diasAte(a.event_date) === 1 ? 'hoje' : d.toLocaleDateString('pt-BR', {weekday: 'long'})) + ' às 20h'; };
+function presencaGrupoHtml(a) {
+  if (!presAberta(a)) return '';
+  const membros = a.interests.map(i => i.user_id).filter(u => u !== a.creator_id && !bloqueado(u));
+  const r = Object.fromEntries(S.presG.map(p => [p.user_id, p.resposta])), venceu = presVenceu(a);
+  const vao = [a.creator_id, ...membros.filter(u => r[u] === 'vou')], nao = membros.filter(u => r[u] === 'nao_vou'), sem = membros.filter(u => !r[u]);
+  const nome = u => esc(u === S.user.id ? 'Você' : (S.parts[u]?.name || 'Alguém'));
+  const lista = (us, t) => us.length ? `<div class="meta" style="margin-top:10px"><b>${t} (${us.length})</b><br>${us.map(nome).join(', ')}</div>` : '';
+  const souDono = a.creator_id === S.user.id, minha = S.minhasPres[a.id];
+  const topo = souDono ? '<p class="meta" style="margin:0">Você organiza: sua presença já conta. Acompanhe quem confirmou.</p>'
+    : `<p class="meta" style="margin:0">${minha ? `Sua resposta: <b>${minha === 'vou' ? 'Vou ✅' : 'Não vou ❌'}</b>. Dá para mudar até o dia.` : venceu ? '<b style="color:var(--erro)">O prazo passou e você aparece como "não vai".</b> Responda agora:' : `Você vai? Responda até <b>${prazoTxt(a)}</b>. Quem não responder aparece como "não vai".`}</p>${presBotoes(a, minha)}`;
+  return `<h3 class="sec-t">Confirmação de presença</h3><div class="card">${topo}
+    ${lista(vao, '✅ Vão')}${lista(venceu ? [...nao, ...sem] : nao, venceu ? '❌ Não vão (inclui quem não respondeu)' : '❌ Não vão')}${venceu ? '' : lista(sem, '⏳ Ainda não responderam')}</div>`;
+}
+function presencaInicioHtml() {
+  const p = presPendentes(); if (!p.length) return '';
+  return p.map(a => `<div class="card selo" style="margin:4px 0 12px;display:block;border-color:var(--lima)"><b>📋 Você vai em "${esc(a.title)}"?</b>
+    <span class="meta">${fd(a.event_date)} · ${esc(a.city)}. Responda até ${prazoTxt(a)}.</span>${presBotoes(a, null)}</div>`).join('');
+}
+// Depois do prazo, o app pede a resposta antes de continuar
+function checaPresenca() {
+  if (!S.user || S.tour != null || S.avEdit || $('presmodal')) return;
+  const a = presPendentes().find(presVenceu); if (!a) return;
+  const d = document.createElement('div');
+  d.id = 'presmodal'; d.className = 'modal'; d.setAttribute('role', 'dialog'); d.setAttribute('aria-modal', 'true'); d.setAttribute('aria-label', 'Confirmação de presença');
+  d.innerHTML = `<div class="card folha"><b style="font-size:1.1rem">📋 Você vai em "${esc(a.title)}"?</b>
+    <p class="meta">${fd(a.event_date)} · ${esc(a.city)}. O prazo para confirmar terminou. Responda para continuar usando o app: o grupo precisa saber quem vai.</p>
+    ${presBotoes(a, null)}</div>`;
+  document.body.append(d);
+}
+
 // ---------- Cancelar / adiar (ex.: tempo ruim) ----------
 function statusFaixa(a) {
   if (a.status === 'cancelado') return `<div class="stb"><b>Atividade cancelada</b>${a.status_motivo ? esc(a.status_motivo) : 'O organizador cancelou esta atividade.'}</div>`;
@@ -2251,6 +2312,7 @@ function render() {
   if (S.recovery) { $('app').innerHTML = telaNovaSenha(); return; }
   if (S.avEdit) { $('app').innerHTML = telaAvatar(); return; }
   if (S.tour != null) { $('app').innerHTML = telaTour(); return; }
+  setTimeout(checaPresenca, 0);
   const tela = {inicio:telaInicio, explorar:telaExplorar, criar:telaCriar, comunidade:telaComunidade, perfil:telaPerfil}[S.tab]();
   $('app').innerHTML = `<main>${tela}</main>` + dl + `<nav aria-label="Navegação principal">${ABAS.map(([k,n,i]) => k === 'criar' ? `<button class="mais" onclick="go('criar')"><span>${ic(i, 26)}</span>${n}</button>` : `<button class="${S.tab===k?'on':''}" ${S.tab===k?'aria-current="page"':''} onclick="go('${k}')">${ic(i, 22)}${n}${k === 'comunidade' ? `<i id="dmN" class="nb" style="display:${dmAvisos() ? 'inline-grid' : 'none'}">${dmAvisos()}</i>` : ''}</button>`).join('')}</nav>` + sinoHtml() + modalHtml() + pessoaHtml();
 }
@@ -2265,7 +2327,7 @@ sb.auth.onAuthStateChange((_ev, session) => {
   // setTimeout evita travar o Supabase ao fazer consultas dentro deste evento
   setTimeout(async () => {
     try {
-      if (S.user) { await loadProfile(); await loadBlocks(); await loadNotifs(); assinaNotif(); loadPontos(); await loadActs(); await loadDms(); assinaDm(); await loadDestaques(); await pushEstado(); badgeIcone(); if (location.search) setTimeout(() => abreLink(location.href), 50); if (S.tour == null && !lsGet('bj_tour_' + S.user.id, 0)) S.tour = 0; } else { S.tour = null; S.profile = null; S.acts = []; S.notifs = []; S.dms = []; S.dm = null; S.parts = {}; fechaDm(); if (S.dmtCanal) { sb.removeChannel(S.dmtCanal); S.dmtCanal = null; } if (S.notifCanal) { sb.removeChannel(S.notifCanal); S.notifCanal = null; } }
+      if (S.user) { await loadProfile(); await loadBlocks(); await loadNotifs(); assinaNotif(); loadPontos(); await loadActs(); await loadDms(); assinaDm(); await loadDestaques(); await loadMinhasPres(); await pushEstado(); badgeIcone(); if (location.search) setTimeout(() => abreLink(location.href), 50); if (S.tour == null && !lsGet('bj_tour_' + S.user.id, 0)) S.tour = 0; } else { S.tour = null; S.profile = null; S.acts = []; S.notifs = []; S.dms = []; S.dm = null; S.parts = {}; fechaDm(); if (S.dmtCanal) { sb.removeChannel(S.dmtCanal); S.dmtCanal = null; } if (S.notifCanal) { sb.removeChannel(S.notifCanal); S.notifCanal = null; } }
     } catch (e) { toast('Erro ao carregar: ' + pt(e.message), true); }
     render();
   }, 0);
