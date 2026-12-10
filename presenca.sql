@@ -75,10 +75,13 @@ notify pgrst, 'reload schema';
 -- (e o app pede a resposta ao organizador antes de continuar).
 alter table activities add column if not exists org_confirmado_em timestamptz;
 
--- Se a data mudar, a confirmação antiga não vale mais
-create or replace function org_confirma_reset() returns trigger language plpgsql as $$
+-- Se a data mudar, as confirmações antigas (do organizador e dos participantes) não valem mais
+create or replace function org_confirma_reset() returns trigger language plpgsql security definer set search_path = public as $$
 begin
-  if new.event_date is distinct from old.event_date then new.org_confirmado_em := null; end if;
+  if new.event_date is distinct from old.event_date then
+    new.org_confirmado_em := null;
+    delete from presencas where activity_id = new.id and compareceu is null; -- nova data: todos confirmam de novo
+  end if;
   return new;
 end $$;
 drop trigger if exists activities_org_reset on activities;

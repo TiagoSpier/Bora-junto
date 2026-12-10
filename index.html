@@ -1105,12 +1105,7 @@ function telaGrupo() {
   ${dono ? statusOrganizador(a) : ''}
   ${levarHtml(a)}
   ${a.status === 'cancelado' ? '' : segurancaHtml(a)}
-  <h3 class="sec-t">Datas</h3><div class="card">${ops}
-  <div class="row" style="margin-top:8px"><input id="nd" type="date" min="${hoje()}" aria-label="Sugerir uma data"><button class="sec" onclick="propor()">Sugerir data</button></div>
-  ${dono ? `<div style="border-top:1px solid var(--linha);margin-top:14px;padding-top:12px"><b>Você organiza: defina a data quando quiser</b>
-  <p class="meta" style="margin:4px 0 8px">Não precisa esperar os votos. ${a.date_mode === 'definida' && a.event_date ? 'Data atual: ' + fd(a.event_date) + '.' : 'Hoje a data está “a combinar”.'}</p>
-  <div class="row"><input id="ddono" type="date" min="${hoje()}" value="${a.date_mode === 'definida' && a.event_date ? a.event_date : ''}" aria-label="Data da atividade"><button onclick="definirDireto()">Definir data</button></div>
-  <p class="meta" style="margin-bottom:0">Ou toque em “Definir” numa das datas sugeridas acima.</p></div>` : ''}</div>
+  ${datasHtml(a, dono, ops)}
   ${avaliacaoHtml(a)}${lixoHtml(a)}${albumHtml(a)}<h3 class="sec-t">Chat do grupo</h3>
   <div class="chatbox"><div class="chat-h"><span class="ci">${ic('chat', 20)}</span><div><b>${esc(a.title)}</b><span class="meta">${a.interests.length === 1 ? '1 participante' : a.interests.length + ' participantes'} · só quem está no grupo vê</span></div></div>
   <div id="chat" class="chat" aria-live="polite" onscroll="chatRolou(this)">${chatHtml()}</div>${btnNovas('chat')}
@@ -1342,6 +1337,21 @@ async function enviar() {
   const {error} = await sb.from('messages').insert({activity_id: S.group, user_id: S.user.id, content: v});
   if (error) { S.msgs = S.msgs.filter(m => !m.pend); renderChat(); el.value = v; el.nextElementSibling.disabled = false; return toast('Não foi possível enviar: ' + pt(error.message), true); }
   await loadMsgs(); renderChat();
+}
+// Datas: com a data definida pelo organizador, a votação some (volta se a atividade for adiada)
+function datasHtml(a, dono, ops) {
+  const campoDono = `<div class="row"><input id="ddono" type="date" min="${hoje()}" value="${a.date_mode === 'definida' && a.event_date ? a.event_date : ''}" aria-label="Data da atividade"><button onclick="definirDireto()">Definir data</button></div>`;
+  if (a.date_mode === 'definida' && a.event_date) {
+    const sem = new Date(a.event_date + 'T12:00').toLocaleDateString('pt-BR', {weekday: 'long', day: 'numeric', month: 'long', year: 'numeric'});
+    return `<h3 class="sec-t">Data</h3><div class="card"><b style="font-size:1.05rem">📅 ${sem.charAt(0).toUpperCase() + sem.slice(1)}</b>
+      <p class="meta" style="margin:4px 0 0">${dono ? 'Você definiu a data. A votação foi encerrada.' : 'Data definida pelo organizador.'}</p>
+      ${dono ? `<details class="perc" style="margin-top:12px"><summary>Mudar a data</summary><p class="meta" style="margin:8px 0">O grupo é avisado da nova data e quem confirmou presença precisa confirmar de novo.</p>${campoDono}</details>` : ''}</div>`;
+  }
+  return `<h3 class="sec-t">Datas</h3><div class="card"><p class="meta" style="margin-top:0">A data está a combinar: sugira e vote nas opções.</p>${ops}
+  <div class="row" style="margin-top:8px"><input id="nd" type="date" min="${hoje()}" aria-label="Sugerir uma data"><button class="sec" onclick="propor()">Sugerir data</button></div>
+  ${dono ? `<div style="border-top:1px solid var(--linha);margin-top:14px;padding-top:12px"><b>Você organiza: defina a data quando quiser</b>
+  <p class="meta" style="margin:4px 0 8px">Não precisa esperar os votos. Ao definir, a votação é encerrada.</p>${campoDono}
+  <p class="meta" style="margin-bottom:0">Ou toque em “Definir” numa das datas sugeridas acima.</p></div>` : ''}</div>`;
 }
 async function propor() {
   const d = $('nd').value; if (!d) return toast('Escolha uma data.', true);
