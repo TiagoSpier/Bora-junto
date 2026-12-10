@@ -2125,6 +2125,14 @@ function instalarHtml() {
 }
 async function instalarApp() { const e = S.instalar; S.instalar = null; render(); if (e) e.prompt(); }
 if ('serviceWorker' in navigator) navigator.serviceWorker.register('sw.js').catch(() => {});
+// Atualiza sozinho: ao voltar para o app, procura versão nova e recarrega quando ela assumir
+if ('serviceWorker' in navigator) {
+  const tinha = !!navigator.serviceWorker.controller; let recarregou = false;
+  navigator.serviceWorker.addEventListener('controllerchange', () => { if (!tinha || recarregou) return; recarregou = true; location.reload(); });
+  const procura = () => navigator.serviceWorker.getRegistration().then(r => r?.update()).catch(() => {});
+  document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible') procura(); });
+  setInterval(procura, 30 * 60 * 1000);
+}
 
 // ---------- Notificações no celular (push) ----------
 const VAPID_PUB = 'BOM5tYpYdzDXk8sRTB8SEZDtjoZy6Qzm-g-n7y1DdagOYErsBoMZADPrsr5DfUiTry8F6DP6h5QPdL_87Mx0F_I';
