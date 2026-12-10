@@ -205,3 +205,48 @@ select cron.unschedule('bora-junto-pos-evento') where exists (select 1 from cron
 select cron.schedule('bora-junto-pos-evento', '0 13 * * *', 'select public.presenca_pos_evento()');
 
 notify pgrst, 'reload schema';
+
+-- ---------- 4. Organizador remove alguém do grupo ----------
+-- Remover libera a vaga (a fila anda). "Não deixar entrar de novo" impede voltar ao grupo e à fila desta atividade.
+create table if not exists grupo_removidos (
+  activity_id uuid not null references activities(id) on delete cascade,
+  user_id uuid not null references profiles(id) on delete cascade,
+  created_at timestamptz not null default now(),
+  primary key (activity_id, user_id)
+);
+alter table grupo_removidos enable row level security;
+revoke all on grupo_removidos from anon, authenticated;
+
+create or replace function grupo_remover(atividade uuid, pessoa uuid, motivo text, impedir boolean) returns void
+language plpgsql security definer set search_path = public as $$
+declare a activities;
+begin
+  select * into a from activities where id = atividade;
+  if a.creator_id is distinct from auth.uid() then raise exception 'Só quem organiza pode remover alguém.'; end if;
+  if pessoa = a.creator_id then raise exception 'Você não pode remover a si mesmo.'; end if;
+  if not exists (select 1 from interests where activity_id = atividade and user_id = pessoa) then raise exception 'Esta pessoa não está no grupo.'; end if;
+  if impedir then insert into grupo_removidos (activity_id, user_id) values (atividade, pessoa) on conflict do nothing; end if;
+  delete from lista_espera where activity_id = atividade and user_id = pessoa;
+  delete from presencas where activity_id = atividade and user_id = pessoa and compareceu is null;
+  delete from interests where activity_id = atividade and user_id = pessoa; -- dispara a fila
+  insert into notifications (user_id, activity_id, type, text)
+    values (pessoa, null, 'aviso', 'O organizador removeu você do grupo "' || a.title || '"' ||
+      coalesce('. Motivo: ' || nullif(trim(motivo), ''), '') || '.');
+end $$;
+revoke all on function grupo_remover(uuid, uuid, text, boolean) from public, anon;
+grant execute on function grupo_remover(uuid, uuid, text, boolean) to authenticated;
+
+-- Quem foi impedido não volta (nem pelo botão, nem pela fila)
+create or replace function grupo_confere_removido() returns trigger
+language plpgsql security definer set search_path = public as $$
+begin
+  if exists (select 1 from grupo_removidos where activity_id = new.activity_id and user_id = new.user_id) then
+    raise exception 'REMOVIDO'; end if;
+  return new;
+end $$;
+drop trigger if exists interests_removido on interests;
+create trigger interests_removido before insert on interests for each row execute function grupo_confere_removido();
+drop trigger if exists espera_removido on lista_espera;
+create trigger espera_removido before insert on lista_espera for each row execute function grupo_confere_removido();
+
+notify pgrst, 'reload schema';

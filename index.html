@@ -608,7 +608,7 @@ function pt(m) {
     ['same as the old','A nova senha precisa ser diferente da antiga.'],['rate limit','Muitas tentativas. Aguarde alguns minutos e tente de novo.'],
     ['For security purposes','Muitas tentativas. Aguarde um minuto e tente de novo.'],['Failed to fetch','Sem conexão com a internet. Tente de novo.'],
     ['NetworkError','Sem conexão com a internet. Tente de novo.'],['row-level security','Você não tem permissão para fazer isso.'],
-    ['duplicate key','Isso já existe.'],['LOTADO','Esta atividade está lotada.'],['EVENTO_CANCELADO','Esta atividade foi cancelada pelo organizador.'],['JWT expired','Sua sessão expirou. Entre de novo.'],['VOLTA_PASSADA','O horário de volta precisa ser no futuro.'],['VOLTA_LONGE','O horário de volta pode ser no máximo 7 dias à frente.'],['seg_','O alerta de segurança ainda não foi ativado no banco de dados.'],['GENERO_TRAVADO','Seu gênero já foi salvo. Para alterar, fale com o suporte.'],['GENERO_FALTA','Informe seu gênero no perfil para isso.'],['SO_MULHERES','Este grupo é só para mulheres.'],['SO_HOMENS','Este grupo é só para homens.'],['PUBLICO_CRIADOR','Você só pode restringir o grupo para o seu próprio gênero.'],['PUBLICO_MEMBROS','Já tem gente no grupo que não se encaixa nessa restrição.'],['genero','O filtro de gênero ainda não foi ativado no banco de dados.'],['publico','O filtro de gênero ainda não foi ativado no banco de dados.'],['ALBUM_LIMITE','Você já enviou 10 fotos nesta atividade.'],['ALBUM_FECHADO','O envio de fotos deste álbum está fechado.'],['ALBUM_SEM_DATA','O álbum abre quando a data da atividade for definida.'],['Bucket not found','O álbum de fotos ainda não foi ativado no banco de dados.'],['album_','O álbum de fotos ainda não foi ativado no banco de dados.']];
+    ['duplicate key','Isso já existe.'],['LOTADO','Esta atividade está lotada.'],['REMOVIDO','O organizador removeu você deste grupo.'],['EVENTO_CANCELADO','Esta atividade foi cancelada pelo organizador.'],['JWT expired','Sua sessão expirou. Entre de novo.'],['VOLTA_PASSADA','O horário de volta precisa ser no futuro.'],['VOLTA_LONGE','O horário de volta pode ser no máximo 7 dias à frente.'],['seg_','O alerta de segurança ainda não foi ativado no banco de dados.'],['GENERO_TRAVADO','Seu gênero já foi salvo. Para alterar, fale com o suporte.'],['GENERO_FALTA','Informe seu gênero no perfil para isso.'],['SO_MULHERES','Este grupo é só para mulheres.'],['SO_HOMENS','Este grupo é só para homens.'],['PUBLICO_CRIADOR','Você só pode restringir o grupo para o seu próprio gênero.'],['PUBLICO_MEMBROS','Já tem gente no grupo que não se encaixa nessa restrição.'],['genero','O filtro de gênero ainda não foi ativado no banco de dados.'],['publico','O filtro de gênero ainda não foi ativado no banco de dados.'],['ALBUM_LIMITE','Você já enviou 10 fotos nesta atividade.'],['ALBUM_FECHADO','O envio de fotos deste álbum está fechado.'],['ALBUM_SEM_DATA','O álbum abre quando a data da atividade for definida.'],['Bucket not found','O álbum de fotos ainda não foi ativado no banco de dados.'],['album_','O álbum de fotos ainda não foi ativado no banco de dados.']];
   for (const [k, v] of t) if (m.includes(k)) return v;
   return 'Algo deu errado. Tente de novo. (' + m + ')';
 }
@@ -1389,6 +1389,8 @@ function pessoaHtml() {
   const rs = S.acts.filter(a => a.creator_id === uid).flatMap(a => a.reviews || []);
   const nota = rs.length ? `<p class="meta"><span class="st">★</span> ${(rs.reduce((x, r) => x + r.rating, 0) / rs.length).toFixed(1).replace('.', ',')} nas atividades que organizou (${rs.length})</p>` : '';
   let acao = '';
+  const gA = S.acts.find(x => x.id === S.group);
+  const podeRemover = !eu && gA && gA.creator_id === S.user.id && gA.interests.some(i => i.user_id === uid);
   if (eu) acao = `<button class="full" onclick="go('perfil')">Editar meu perfil</button>`;
   else if (S.dmOff) acao = '';
   else if (!t || (t.status === 'recusada' && t.user_b === S.user.id)) acao = `<button class="full" onclick="pedirConversa('${uid}',this)">${ic('chat', 18)} Chamar para conversa privada</button><p class="meta">A conversa só abre se a pessoa aceitar.</p>`;
@@ -1396,6 +1398,7 @@ function pessoaHtml() {
   else if (t.status === 'pendente' && t.user_b === S.user.id) acao = `<p class="meta">${esc(p.name || 'Esta pessoa')} quer conversar com você em privado.</p><div class="row"><button class="sec" onclick="responderConversa('${t.id}',false,this)">Recusar</button><button onclick="responderConversa('${t.id}',true,this)">Aceitar</button></div>`;
   else if (t.status === 'pendente') acao = '<button class="full sec" disabled>Pedido enviado, aguardando resposta</button>';
   else acao = '<p class="meta">Conversa privada indisponível com esta pessoa.</p>';
+  if (podeRemover) acao += `<button class="link" style="display:block;margin:14px auto 0;color:var(--erro)" onclick="removerDoGrupo('${uid}')">Remover do grupo</button>`;
   return `<div class="modal" role="dialog" aria-modal="true" aria-label="Perfil do participante" onclick="if(event.target===this)fechaPessoa()"><div class="card pcard">
   ${avatarEl(p, 'pav g')}<h3>${esc(p.name || 'Sem nome')}</h3>${p.city ? `<div class="meta">${ic('pin', 14)} ${esc(p.city)}</div>` : ''}${nota}${histHtml(uid)}
   ${p.bio ? `<p>${esc(p.bio)}</p>` : ''}${(p.interests || []).length ? `<div class="chips">${p.interests.map(x => `<span class="chip">${esc(x)}</span>`).join('')}</div>` : ''}
@@ -1724,6 +1727,30 @@ function filaHtml(a) {
       : '<p class="meta" style="margin:12px 0 0">Atividade lotada e ninguém na fila por enquanto. Se alguém entrar na fila, você recebe um aviso.</p>'}
     <div class="row" style="margin-top:12px"><button class="sec" onclick="abrirVagas('${a.id}',1,this)">+1 vaga</button>${n > 1 ? `<button onclick="abrirVagas('${a.id}',${n},this)">Abrir ${n} vagas (toda a fila)</button>` : n === 1 ? '' : `<button class="sec" onclick="abrirVagas('${a.id}',5,this)">+5 vagas</button>`}</div>
     <p class="meta" style="margin:8px 0 0">Também dá para mudar o limite em "Editar atividade". Diminuir o limite não tira ninguém do grupo.</p></div>`;
+}
+
+// ---------- Organizador remove alguém do grupo ----------
+function removerDoGrupo(uid) {
+  const a = S.acts.find(x => x.id === S.group), p = S.parts[uid] || {}; if (!a) return;
+  const d = document.createElement('div');
+  d.className = 'modal'; d.style.zIndex = 30; d.setAttribute('role', 'dialog'); d.setAttribute('aria-modal', 'true'); d.setAttribute('aria-label', 'Remover do grupo');
+  d.innerHTML = `<div class="card folha"><b style="font-size:1.05rem">Remover ${esc(p.name || 'esta pessoa')} do grupo?</b>
+    <p class="meta" style="margin:6px 0 0">A pessoa sai do grupo e do chat, recebe um aviso e a vaga vai para o próximo da lista de espera.</p>
+    <label for="rmot">Motivo (opcional, a pessoa vai ver)</label><input id="rmot" maxlength="140" placeholder="Ex.: entrou por engano, vagas eram para amigos">
+    <label style="display:flex;gap:10px;align-items:center;margin-top:12px;font-weight:500"><input type="checkbox" id="rimp" style="width:auto;min-height:0"> Não deixar entrar de novo nesta atividade</label>
+    <p class="meta" style="margin:4px 0 0">Se foi só um engano, deixe desmarcado: a pessoa poderá voltar se quiser.</p>
+    <div class="row" style="margin-top:14px"><button class="sec" data-x="1">Voltar</button><button data-ok="1" style="background:var(--erro);color:#fff">Remover</button></div></div>`;
+  d.onclick = async e => {
+    if (e.target === d || e.target.dataset.x) return d.remove();
+    if (!e.target.dataset.ok) return;
+    const solta = trava(e.target);
+    const {error} = await sb.rpc('grupo_remover', {atividade: a.id, pessoa: uid, motivo: $('rmot').value.trim() || null, impedir: $('rimp').checked});
+    if (error) { solta(); return toast(/grupo_remover/.test(error.message) ? 'Essa opção ainda está sendo ativada. Tente de novo mais tarde.' : 'Não foi possível remover: ' + pt(error.message), true); }
+    d.remove(); S.verP = null;
+    await loadActs(); await Promise.all([loadParts(S.acts.find(x => x.id === a.id)), loadFila(a.id), loadPresG(a.id)]); render(); renderChat();
+    toast(`${p.name || 'A pessoa'} foi removida do grupo.`);
+  };
+  document.body.append(d); $('rmot').focus();
 }
 
 // ---------- Cancelar / adiar (ex.: tempo ruim) ----------
