@@ -2098,7 +2098,7 @@ function convitePush(motivo) {
   const d = document.createElement('div');
   d.id = 'pushconv'; d.className = 'modal'; d.style.zIndex = 30; d.setAttribute('role', 'dialog'); d.setAttribute('aria-modal', 'true'); d.setAttribute('aria-label', 'Ativar notificações');
   d.innerHTML = `<div class="card folha" style="text-align:center"><div style="font-size:2.2rem">🔔</div>
-    <b style="font-size:1.1rem">${motivo === 'criar' ? 'Quer saber quando alguém entrar na sua atividade?' : 'Quer receber os avisos deste grupo no celular?'}</b>
+    <b style="font-size:1.1rem">${motivo === 'criar' ? 'Quer saber quando alguém entrar na sua atividade?' : motivo === 'email' ? 'Ative as notificações do Bora Junto' : 'Quer receber os avisos deste grupo no celular?'}</b>
     <p class="meta">Lembrete na véspera, mudança de data ou cancelamento, mensagens e confirmação de presença, mesmo com o app fechado. Dá para desligar quando quiser no Perfil.</p>
     ${iosSemApp ? comoIOS + '<button class="full sec" data-x="1" style="margin-top:12px">Entendi</button>'
       : '<button class="full" data-ok="1">Ativar notificações</button><button class="link" data-x="1" style="display:block;margin:10px auto 0">Agora não</button>'}</div>`;
@@ -2127,6 +2127,7 @@ async function abreLink(u) {
     if (!S.user) return;
     if (g && S.acts.some(a => a.id === g)) { S.edit = null; await abreAtividade(g); }
     else if (dm) { S.tab = 'comunidade'; S.edit = null; await abrirConversa(dm); }
+    else if (q.get('ativar')) { lsSet('bj_push_conv', 0); setTimeout(() => convitePush('email'), 600); }
     else if (q.get('aba') === 'conversas') { S.tab = 'comunidade'; S.comTab = 'conversas'; S.group = null; S.dm = null; await loadDms(); render(); }
   } catch (e) {}
 }
