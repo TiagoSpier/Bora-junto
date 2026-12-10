@@ -1272,6 +1272,7 @@ async function criar(e) {
       await sb.from('interests').insert({activity_id: data.id, user_id: S.user.id}); // o criador entra no grupo
     }
     S.rotaNova = undefined; await loadActs(); go('explorar'); toast(editando ? 'Alterações salvas.' : 'Atividade publicada!');
+    if (!editando) setTimeout(() => convitePush('criar'), 900);
   } catch (err) { falha('Erro: ' + pt(err.message)); }
 }
 function editar(id) { S.rotaNova = undefined; S.edit = id; S.tab = 'criar'; S.msg = null; render(); window.scrollTo(0,0); }
@@ -1292,6 +1293,7 @@ async function toggleInteresse(id, jaTem, btn) {
   const q = sb.from('interests');
   const {error} = jaTem ? await q.delete().match({activity_id:id, user_id:S.user.id}) : await q.insert({activity_id:id, user_id:S.user.id});
   if (error) { solta(); return say('Erro: ' + pt(error.message), true); }
+  if (!jaTem) setTimeout(() => convitePush('grupo'), 900);
   await loadActs(); render(); toast(jaTem ? 'Você saiu do grupo.' : 'Você entrou no grupo! Abra em Comunidade para conversar.');
 }
 async function salvaPerfil(e) {
@@ -2035,7 +2037,7 @@ async function ativaPush() {
     const j = sub.toJSON();
     const {error} = await sb.from('push_subs').upsert({endpoint: j.endpoint, user_id: S.user.id, p256dh: j.keys.p256dh, auth: j.keys.auth});
     if (error) { await sub.unsubscribe(); throw error; }
-    S.pushOn = true; lsSet('bj_push_dica', 1);
+    S.pushOn = true; lsSet('bj_push_dica', 1); lsSet('bj_push_off_' + S.user.id, 0);
     toast('Notificações ativadas! Você vai receber os avisos no celular. 🔔');
   } catch (e) { toast(pt(e.message), true); }
   S.pushOcupado = false; render();
@@ -2044,7 +2046,7 @@ async function desativaPush() {
   S.pushOcupado = true; render();
   try { const reg = await navigator.serviceWorker.ready, sub = await reg.pushManager.getSubscription();
     if (sub) { await sb.from('push_subs').delete().eq('endpoint', sub.endpoint); await sub.unsubscribe(); } } catch (e) {}
-  S.pushOn = false; S.pushOcupado = false; render(); toast('Notificações desativadas neste celular.');
+  lsSet('bj_push_off_' + S.user.id, 1); S.pushOn = false; S.pushOcupado = false; render(); toast('Notificações desativadas neste celular.');
 }
 async function pushMsgs(v) {
   const {error} = await sb.from('profiles').update({push_msgs: v}).eq('id', S.user.id);
@@ -2086,6 +2088,37 @@ async function avisaNovas(v) {
 const novasHtml = () => `<label for="avn" style="margin-top:14px">Avisar quando criarem uma atividade nova</label>
   <select id="avn" onchange="avisaNovas(this.value)">${[['todas', 'Todas as atividades'], ['cidade', 'Só da minha cidade' + (S.profile?.city ? ' (' + esc(S.profile.city) + ')' : '')], ['nenhuma', 'Não avisar']].map(([k, n]) => `<option value="${k}" ${(S.profile?.avisa_novas || 'todas') === k ? 'selected' : ''}>${n}</option>`).join('')}</select>
   <p class="meta" style="margin:6px 0 0">Cancelamentos e adiamentos das atividades em que você está sempre são avisados.</p>`;
+// Convite para ativar, na hora em que faz sentido (entrou num grupo ou criou uma atividade).
+// O celular só deixa enviar depois que a pessoa toca em "Permitir", então o pedido precisa vir de um toque dela.
+function convitePush(motivo) {
+  if (S.pushOn || $('pushconv')) return;
+  const iosSemApp = ehIOS && !instalado();
+  if (!iosSemApp && (!pushSuportado() || Notification.permission === 'denied')) return;
+  if (Date.now() - lsGet('bj_push_conv', 0) < 3 * 864e5) return; // depois de "Agora não", espera 3 dias
+  const d = document.createElement('div');
+  d.id = 'pushconv'; d.className = 'modal'; d.style.zIndex = 30; d.setAttribute('role', 'dialog'); d.setAttribute('aria-modal', 'true'); d.setAttribute('aria-label', 'Ativar notificações');
+  d.innerHTML = `<div class="card folha" style="text-align:center"><div style="font-size:2.2rem">🔔</div>
+    <b style="font-size:1.1rem">${motivo === 'criar' ? 'Quer saber quando alguém entrar na sua atividade?' : 'Quer receber os avisos deste grupo no celular?'}</b>
+    <p class="meta">Lembrete na véspera, mudança de data ou cancelamento, mensagens e confirmação de presença, mesmo com o app fechado. Dá para desligar quando quiser no Perfil.</p>
+    ${iosSemApp ? comoIOS + '<button class="full sec" data-x="1" style="margin-top:12px">Entendi</button>'
+      : '<button class="full" data-ok="1">Ativar notificações</button><button class="link" data-x="1" style="display:block;margin:10px auto 0">Agora não</button>'}</div>`;
+  d.onclick = e => {
+    if (e.target.dataset.ok) { d.remove(); ativaPush(); return; } // toque direto da pessoa: o celular mostra o "Permitir"
+    if (e.target === d || e.target.dataset.x) { d.remove(); lsSet('bj_push_conv', Date.now()); }
+  };
+  document.body.append(d);
+}
+// Já permitiu antes (outro login, reinstalou)? Liga de novo sem perguntar.
+async function pushAutoReativa() {
+  if (!pushSuportado() || Notification.permission !== 'granted' || S.pushOn || !S.user) return;
+  try {
+    const reg = await navigator.serviceWorker.ready;
+    const sub = (await reg.pushManager.getSubscription()) || await reg.pushManager.subscribe({userVisibleOnly: true, applicationServerKey: b64u(VAPID_PUB)});
+    const j = sub.toJSON();
+    const {error} = await sb.from('push_subs').upsert({endpoint: j.endpoint, user_id: S.user.id, p256dh: j.keys.p256dh, auth: j.keys.auth});
+    if (!error) S.pushOn = true;
+  } catch (e) {}
+}
 // Abre o grupo ou a conversa de uma notificação tocada
 async function abreLink(u) {
   try {
@@ -2484,7 +2517,7 @@ sb.auth.onAuthStateChange((_ev, session) => {
   // setTimeout evita travar o Supabase ao fazer consultas dentro deste evento
   setTimeout(async () => {
     try {
-      if (S.user) { await loadProfile(); await loadBlocks(); await loadNotifs(); assinaNotif(); loadPontos(); await loadActs(); await loadDms(); assinaDm(); await loadDestaques(); await loadMinhasPres(); loadHist(S.user.id); await pushEstado(); badgeIcone(); if (location.search) setTimeout(() => abreLink(location.href), 50); if (S.tour == null && !lsGet('bj_tour_' + S.user.id, 0)) S.tour = 0; } else { S.tour = null; S.profile = null; S.acts = []; S.notifs = []; S.dms = []; S.dm = null; S.parts = {}; fechaDm(); if (S.dmtCanal) { sb.removeChannel(S.dmtCanal); S.dmtCanal = null; } if (S.notifCanal) { sb.removeChannel(S.notifCanal); S.notifCanal = null; } }
+      if (S.user) { await loadProfile(); await loadBlocks(); await loadNotifs(); assinaNotif(); loadPontos(); await loadActs(); await loadDms(); assinaDm(); await loadDestaques(); await loadMinhasPres(); loadHist(S.user.id); await pushEstado(); if (!S.pushOn && !lsGet('bj_push_off_' + S.user.id, 0)) await pushAutoReativa(); badgeIcone(); if (location.search) setTimeout(() => abreLink(location.href), 50); if (S.tour == null && !lsGet('bj_tour_' + S.user.id, 0)) S.tour = 0; } else { S.tour = null; S.profile = null; S.acts = []; S.notifs = []; S.dms = []; S.dm = null; S.parts = {}; fechaDm(); if (S.dmtCanal) { sb.removeChannel(S.dmtCanal); S.dmtCanal = null; } if (S.notifCanal) { sb.removeChannel(S.notifCanal); S.notifCanal = null; } }
     } catch (e) { toast('Erro ao carregar: ' + pt(e.message), true); }
     render();
   }, 0);
