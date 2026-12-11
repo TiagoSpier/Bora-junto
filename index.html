@@ -194,6 +194,8 @@ body.off #offbar{display:block}
 .bolha time{float:right;font-size:.68rem;opacity:.62;margin:7px 0 -3px 12px;white-space:nowrap}
 .mo{background:none;color:var(--mudo);width:30px;height:30px;min-height:0;padding:0;border-radius:50%;display:grid;place-items:center;align-self:center;opacity:.55;flex:0 0 30px}
 .mo:hover,.mo:focus-visible{opacity:1;background:var(--card2)}
+.bolha.editando{outline:2px solid var(--lima);outline-offset:2px}
+.editbar{display:flex;align-items:center;gap:8px;padding:8px 12px;border-top:1px solid var(--linha);background:var(--card2);color:var(--lima);font-size:.88rem}.editbar span{flex:1;color:var(--texto,inherit)}.editbar .link{margin:0}
 .cdia{text-align:center;margin:16px 0 6px;position:sticky;top:0;z-index:1}
 .cdia span{display:inline-block;background:var(--card2);border:1px solid var(--linha);color:var(--mudo);font-size:.72rem;font-weight:600;padding:3px 11px;border-radius:99px}
 .chat .vazio{height:100%;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:8px}
@@ -561,6 +563,7 @@ const IC = {
   more: '<circle cx="5" cy="12" r="1.3"/><circle cx="12" cy="12" r="1.3"/><circle cx="19" cy="12" r="1.3"/>',
   back: '<path d="m15 5-7 7 7 7"/>',
   send: '<path d="M4 12 20 4l-5 16-3.5-6.5z"/>',
+  edit: '<path d="M4 20h4L19 9l-4-4L4 16z"/><path d="m13.5 6.5 4 4"/>',
   search: '<circle cx="11" cy="11" r="6.5"/><path d="m16 16 4.5 4.5"/>',
   map: '<path d="m9 4-6 2.5v13L9 17l6 2.5 6-2.5V4l-6 2.5z"/><path d="M9 4v13M15 6.5v13"/>',
   cam: '<path d="M4 8h3l1.5-2.5h7L17 8h3v11H4z"/><circle cx="12" cy="13" r="3.2"/>',
@@ -1077,7 +1080,9 @@ function msgsHtml(list, grupo) {
     const av = grupo && !eu ? (junta ? '<span class="bav-esp"></span>' : avatarEl(p, 'pav bav')) : '';
     const nome = grupo && !eu && !junta ? `<b class="bn" style="color:${corNome(m.user_id)}">${esc(p.name || 'Alguém')}</b>` : '';
     const op = grupo && !eu ? `<button class="mo" onclick="opcoesMsg('${m.id}','${m.user_id}')" aria-label="Opções da mensagem">${ic('more', 16)}</button>` : '';
-    return `${novoDia ? `<div class="cdia"><span>${d}</span></div>` : ''}<div class="lin ${eu ? 'eu' : ''} ${junta ? 'junta' : ''}">${av}<div class="bolha ${eu ? 'eu' : ''} ${m.pend ? 'pend' : ''}">${nome}<span class="txt">${esc(m.content)}</span><time>${m.pend ? 'enviando…' : horaCurta(m.created_at)}</time></div>${op}</div>`;
+    const meu = grupo && eu && !m.pend ? `<button class="mo" onclick="opcoesMinhaMsg('${m.id}')" aria-label="Editar mensagem">${ic('more', 16)}</button>` : '';
+    const ed = grupo && eu && S.editMsg === m.id;
+    return `${novoDia ? `<div class="cdia"><span>${d}</span></div>` : ''}<div class="lin ${eu ? 'eu' : ''} ${junta ? 'junta' : ''}">${av}${meu}<div class="bolha ${eu ? 'eu' : ''} ${m.pend ? 'pend' : ''} ${ed ? 'editando' : ''}">${nome}<span class="txt">${esc(m.content)}</span><time>${m.pend ? 'enviando…' : (m.edited_at ? 'editada · ' : '') + horaCurta(m.created_at)}</time></div>${op}</div>`;
   }).join('');
 }
 const chatHtml = () => msgsHtml(S.msgs, true);
@@ -1095,7 +1100,33 @@ function pintaChat(id, html, nova) {
 }
 function desceChat(id) { const c = $(id); if (!c) return; S.chatLonge = false; c.scrollTo({top: c.scrollHeight, behavior: 'smooth'}); const b = c.parentElement.querySelector('.novas'); if (b) b.hidden = true; }
 const btnNovas = id => `<button class="novas" hidden onclick="desceChat('${id}')">Novas mensagens ${ic('down', 14)}</button>`;
-const compositor = (id, fn, rotulo) => `<div class="envia"><input id="${id}" maxlength="1000" placeholder="Escreva uma mensagem…" aria-label="${rotulo}" autocomplete="off" enterkeyhint="send" oninput="this.nextElementSibling.disabled=!this.value.trim()" onkeydown="if(event.key==='Enter'){event.preventDefault();${fn}()}"><button onclick="${fn}()" aria-label="Enviar mensagem" disabled>${ic('send')}</button></div>`;
+const compositor = (id, fn, rotulo) => `${id === 'cm' && S.editMsg ? `<div class="editbar">${ic('edit', 16)}<span><b>Editando mensagem</b></span><button class="link" onclick="cancelaEdicao()">Cancelar</button></div>` : ''}<div class="envia"><input id="${id}" maxlength="1000" placeholder="Escreva uma mensagem…" aria-label="${rotulo}" autocomplete="off" enterkeyhint="send" oninput="this.nextElementSibling.disabled=!this.value.trim()" onkeydown="if(event.key==='Enter'){event.preventDefault();${fn}()}else if(event.key==='Escape'&&S.editMsg)cancelaEdicao()"><button onclick="${fn}()" aria-label="Enviar mensagem" disabled>${ic('send')}</button></div>`;
+// Editar a própria mensagem no chat do grupo
+function opcoesMinhaMsg(id) {
+  const d = document.createElement('div');
+  d.className = 'modal'; d.setAttribute('role', 'dialog'); d.setAttribute('aria-modal', 'true');
+  d.innerHTML = `<div class="card folha"><b>Sua mensagem</b><button class="sec full" data-a="ed">${ic('edit', 16)} Editar mensagem</button><button class="link" style="display:block;margin:10px auto 0" data-a="x">Cancelar</button></div>`;
+  d.onclick = e => { const a = e.target.closest('[data-a]')?.dataset.a; if (!a && e.target !== d) return; d.remove(); if (a === 'ed') editarMsg(id); };
+  document.body.append(d);
+}
+function editarMsg(id) {
+  const m = S.msgs.find(x => x.id === id); if (!m || m.user_id !== S.user.id) return;
+  S.editMsg = id; render(); renderChat();
+  const el = $('cm'); if (!el) return;
+  el.value = m.content; el.nextElementSibling.disabled = false; el.focus(); el.setSelectionRange(el.value.length, el.value.length);
+}
+function cancelaEdicao() {
+  S.editMsg = null; render(); renderChat();
+}
+async function salvaEdicao(id, v) {
+  const m = S.msgs.find(x => x.id === id); S.editMsg = null;
+  if (!m || v === m.content) { render(); renderChat(); return; }
+  const antes = {content: m.content, edited_at: m.edited_at};
+  m.content = v; m.edited_at = new Date().toISOString(); render(); renderChat();
+  const {error} = await sb.rpc('editar_mensagem', {msg: id, novo: v});
+  if (error) { Object.assign(m, antes); renderChat(); return toast('Não foi possível editar: ' + pt(error.message), true); }
+  await loadMsgs(); renderChat();
+}
 function opcoesMsg(id, uid) {
   const d = document.createElement('div');
   d.className = 'modal'; d.setAttribute('role', 'dialog'); d.setAttribute('aria-modal', 'true');
@@ -1391,7 +1422,7 @@ async function salvaPerfil(e) {
   if (error) return say('Erro ao salvar: ' + pt(error.message), true);
   await loadProfile(); say('Perfil salvo.');
 }
-function go(t) { S.rotaNova = undefined; S.sugSel = null; S.sugCat = ''; fechaFoto(); fechaCanal(); fechaDm(); S.tab = t; S.edit = null; S.group = null; S.dm = null; S.verP = null; S.msg = null; render(); window.scrollTo(0,0); }
+function go(t) { S.editMsg = null; S.rotaNova = undefined; S.sugSel = null; S.sugCat = ''; fechaFoto(); fechaCanal(); fechaDm(); S.tab = t; S.edit = null; S.group = null; S.dm = null; S.verP = null; S.msg = null; render(); window.scrollTo(0,0); }
 
 // ---------- Grupo: chat e votação ----------
 function fechaCanal() { if (S.canal) { sb.removeChannel(S.canal); S.canal = null; } }
@@ -1406,15 +1437,18 @@ async function loadOpts() {
 function renderChat(nova) { pintaChat('chat', chatHtml(), nova); renderDm(nova); }
 async function abrirGrupo(id) {
   S.descAberta = false;
-  fechaCanal(); fechaDm(); S.dm = null; S.verP = null; S.nota = null; S.group = id; S.msgs = []; S.opts = []; S.chatLonge = false;
+  fechaCanal(); fechaDm(); S.dm = null; S.verP = null; S.nota = null; S.group = id; S.msgs = []; S.opts = []; S.chatLonge = false; S.editMsg = null;
   S.seg = []; S.fotos = []; await Promise.all([loadMsgs(), loadOpts(), loadParts(S.acts.find(a => a.id === id)), loadSeg(id), loadFotos(id), loadLixo(id), loadPresG(id), loadFila(id)]);
   segEnviaFila();
   render(); renderChat();
   S.canal = sb.channel('chat-' + id).on('postgres_changes', {event:'INSERT', schema:'public', table:'messages', filter:'activity_id=eq.' + id},
-    async () => { await loadMsgs(); renderChat(true); }).subscribe();
+    async () => { await loadMsgs(); renderChat(true); })
+    .on('postgres_changes', {event:'UPDATE', schema:'public', table:'messages', filter:'activity_id=eq.' + id},
+    async () => { await loadMsgs(); renderChat(); }).subscribe();
 }
 async function enviar() {
   const el = $('cm'), v = el.value.trim(); if (!v) return;
+  if (S.editMsg) return salvaEdicao(S.editMsg, v);
   el.value = ''; el.nextElementSibling.disabled = true; el.focus();
   S.msgs.push({id: 'tmp', user_id: S.user.id, content: v, created_at: new Date().toISOString(), pend: true}); // aparece na hora, como "enviando…"
   S.chatLonge = false; renderChat();
