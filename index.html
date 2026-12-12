@@ -236,6 +236,15 @@ body.off #offbar{display:block}
 .gdesc .gd-t{display:flex;align-items:center;gap:6px;color:var(--lima);font-weight:800;font-size:.8rem;letter-spacing:.08em;text-transform:uppercase}.gdesc .gd-t span{color:var(--mudo);font-weight:600;text-transform:none;letter-spacing:0}
 .gdesc p{margin:8px 0 0;font-size:1.05rem;line-height:1.55;white-space:pre-line}.gdesc p.curta{display:-webkit-box;-webkit-line-clamp:5;-webkit-box-orient:vertical;overflow:hidden}.gdesc .link{margin-top:6px}
 .gdesc.vazia{display:flex;align-items:center;gap:12px;border-style:dashed;border-left-style:solid}.gdesc.vazia span{display:grid;gap:2px}.gdesc.vazia small{color:var(--mudo)}
+.seg{margin:0 0 12px;display:inline-flex;background:var(--card2);border:1px solid var(--linha);border-radius:99px;padding:3px;gap:2px}.seg button{background:none;color:var(--mudo);min-height:0;padding:6px 12px;border-radius:99px;font-size:.85rem;font-weight:700;display:inline-flex;align-items:center;gap:4px}.seg button.on{background:var(--lima);color:#0b0f0c}
+.mapag{isolation:isolate;z-index:0;height:min(62vh,520px);border-radius:var(--r);overflow:hidden;border:1px solid var(--linha);margin-top:10px;background:#dfe6da;position:relative}
+.pmapa{isolation:isolate;z-index:0;height:240px;border-radius:12px;overflow:hidden;border:1px solid var(--linha);background:#dfe6da}
+.mapa-leg{display:flex;flex-wrap:wrap;gap:12px;margin-top:10px;font-size:.8rem;color:var(--mudo)}.mapa-leg span{display:flex;align-items:center;gap:6px}.mapa-leg i{width:14px;height:14px;border-radius:50%;display:inline-block}
+.pin-r{background:var(--lima);border:2px solid #0b0f0c}.pin-s{background:#fff;border:2px solid #2f7d1c}.pin-a{background:#fff;border:2px dashed #888}
+.pin{display:grid;place-items:center;width:34px;height:34px;border-radius:50% 50% 50% 0;transform:rotate(-45deg);font-size:16px;box-shadow:0 3px 8px rgba(0,0,0,.35)}.pin>*{transform:rotate(45deg)}
+.pin.r{background:#8fe05a;border:2px solid #0b0f0c}.pin.s{background:#fff;border:2px solid #2f7d1c}.pin.aprox{opacity:.8;border-style:dashed}
+.mapa-vazio{position:absolute;left:50%;top:12px;transform:translateX(-50%);z-index:500;background:#fff;color:#222;padding:6px 12px;border-radius:99px;font-size:.85rem;margin:0}
+.leaflet-popup-content{margin:12px 14px}.mpop{display:grid;gap:4px;color:#1b231d;font:14px/1.35 system-ui,sans-serif;min-width:190px}.mpop small{color:#5b6a5e;font-weight:700;text-transform:uppercase;font-size:.68rem;letter-spacing:.05em}.mpop b{font-size:1rem}.mpop span{display:flex;align-items:center;gap:4px;color:#3d4a40;font-size:.85rem}.mpop em{color:#a0611b;font-size:.78rem}.mpop button{margin-top:6px;background:#8fe05a;color:#0b0f0c;border:0;border-radius:99px;padding:8px 12px;font-weight:800;min-height:0;cursor:pointer}.mpop a{text-align:center;color:#2f7d1c;font-weight:700;font-size:.85rem}
 details.filtros{margin:2px 0 6px}details.filtros summary{cursor:pointer;list-style:none;color:var(--lima);font-weight:700;font-size:.9rem;padding:6px 0}details.filtros summary::-webkit-details-marker{display:none}
 .pend{display:flex;align-items:center;gap:12px;width:100%;text-align:left;background:var(--card);border:1px solid var(--lima);border-radius:var(--r);padding:12px 14px;margin:4px 0 14px;color:inherit}.pend span{flex:1;display:grid;gap:2px}.pend small{color:var(--mudo);font-weight:400}
 details.perc{background:var(--card);border:1px solid var(--linha);border-radius:var(--r);padding:12px 14px;margin-top:16px}
@@ -889,15 +898,15 @@ function telaInicio() {
   ${pendInicioHtml()}${pushDicaHtml()}
   ${destaqueHtml()}
   ${veraoHtml()}
-  <div id="roles" class="cab"><h2>Rolês da galera</h2></div>
+  <div id="roles" class="cab"><h2>Rolês da galera</h2></div><div class="seg" role="group" aria-label="Ver como"><button class="${S.verMapa ? '' : 'on'}" aria-pressed="${!S.verMapa}" onclick="S.verMapa=false;render();irRoles()">Lista</button><button class="${S.verMapa ? 'on' : ''}" aria-pressed="${!!S.verMapa}" onclick="S.verMapa=true;render();irRoles()">${ic('map', 15)} Mapa</button></div>
   <div class="busca">${ic('search', 18)}<input id="fc" type="search" list="cidades" value="${esc(f.city)}" placeholder="Buscar por cidade ou estado" aria-label="Buscar por cidade ou estado" oninput="S.f.city=this.value;filtra()"></div>
   <button class="pill perto ${f.perto ? 'on' : ''}" aria-pressed="${!!f.perto}" onclick="pertoDeMim()" ${S.pertoLoad ? 'disabled' : ''}>${ic('pin', 16)} ${S.pertoLoad ? 'Buscando sua localização...' : f.perto ? 'Perto de mim · mais próximas primeiro' : 'Perto de mim'}</button>
   <div class="pills" role="group" aria-label="Categoria">${chip('cat', '', 'Todas')}${Object.entries(CATS).map(([k, n]) => chip('cat', k, n)).join('')}</div>
   <details class="filtros" ${extras ? 'open' : ''}><summary>Mais filtros${extras ? ' · ativos' : ''}</summary>
   <div class="pills" role="group" aria-label="Dificuldade">${chip('dif', '', 'Qualquer nível')}${Object.entries(DIFS).map(([k, n]) => chip('dif', k, n)).join('')}</div>
   <div class="pills" role="group" aria-label="Quem pode participar">${chip('pub', '', 'Qualquer grupo')}${Object.entries(PUBS).filter(([k]) => k !== 'todos').map(([k, n]) => chip('pub', k, n)).join('')}</div></details>
-  <p id="cont" class="meta cont">${contTxt(r.length)}</p>
-  <div id="res">${lista(r, semResultado())}</div>
+  ${S.verMapa ? mapaGeralHtml() : `<p id="cont" class="meta cont">${contTxt(r.length)}</p>
+  <div id="res">${lista(r, semResultado())}</div>`}
   ${galeraHtml()}
   ${comoFuncionaHtml()}</div>`;
 }
@@ -961,7 +970,8 @@ const contTxt = n => !n ? 'Nenhuma atividade encontrada' : n === 1 ? '1 atividad
 const semResultado = () => (S.f.city || S.f.cat || S.f.dif || S.f.pub)
   ? semNada('search', 'Nada encontrado com esses filtros', 'Tente outra cidade, categoria ou nível.', `<button class="sec" onclick="S.f={city:'',cat:'',dif:'',pub:'',perto:S.f.perto};render();irRoles()">Limpar filtros</button>`)
   : semNada('tree', 'Nenhuma atividade por enquanto', 'Que tal criar a primeira?', `<button onclick="go('criar')">Criar atividade</button>`);
-function filtra() { const r = filtrar(); $('res').innerHTML = lista(r, semResultado()); $('cont').textContent = contTxt(r.length); }
+function filtra() {
+  if (S.verMapa) { clearTimeout(S.mapaT); S.mapaT = setTimeout(() => { const el = $('mapag'); if (el) { delete el.dataset.ok; desenhaMapaGeral(); } }, 350); return; } const r = filtrar(); $('res').innerHTML = lista(r, semResultado()); $('cont').textContent = contTxt(r.length); }
 const VERAO_CATS = ['trilha','cachoeira','camping','passeio'];
 function veraoHtml() {
   const lugares = LUGARES.map((l, i) => [l, i]).filter(([l]) => l.v);
@@ -969,7 +979,7 @@ function veraoHtml() {
   lugares.sort((a, b) => !!b[0].topo - !!a[0].topo || a[2] - b[2] || VERAO_CATS.indexOf(a[0].c) - VERAO_CATS.indexOf(b[0].c));
   const ab = S.verao != null ? LUGARES[S.verao] : null;
   const qtd = ab ? S.acts.filter(a => ativa(a) && a.city === ab.ci && a.category === ab.c).length : 0;
-  return `<div id="veraow"><div class="cab"><h2>☀️ Verão na Serra</h2></div>
+  return `<div id="veraow"><div class="cab"><h2>☀️ Verão na Serra</h2><button class="link" onclick="S.verMapa=true;render();irRoles()">${ic('map', 15)} Ver no mapa</button></div>
   <p class="meta verao-sub">Não sabe aonde ir? Escolha um lugar e chame a galera.</p>
   <div class="verao">${lugares.map(([l, i]) => `<button class="cat c-${l.c} ${S.verao === i ? 'on' : ''}" aria-pressed="${S.verao === i}" onclick="abreVerao(${i})">${l.fotos?.length ? `<span class="fts">${l.fotos.map((f, j) => `<i class="${j ? '' : 'on'}" style="background-image:url('${esc(f)}')"></i>`).join('')}</span>` : ''}${esc(l.t)}<small>${esc(l.ci)} · ${DIFS[l.d]}</small></button>`).join('')}</div>
   ${ab ? `<div class="lugar">${ab.fotos?.length ? `<div class="galeria">${ab.fotos.map(f => `<img src="${esc(f)}" alt="${esc(ab.t)}" loading="lazy">`).join('')}</div>` : ''}<h3>${esc(ab.t)}</h3><div class="meta">${CATS[ab.c]} · ${esc(ab.ci)} · ${DIFS[ab.d]}</div>
@@ -995,6 +1005,7 @@ function usaLugar(i) {
   const l = LUGARES[i]; S.sugSel = i;
   $('t').value = l.t; $('c').value = l.c; $('df').value = l.d; $('ci').value = l.ci; $('mp').value = l.mp; if ($('uf')) $('uf').value = 'RS';
   document.querySelectorAll('.sug button').forEach(b => b.classList.toggle('on', b.id === 'sg' + i));
+  if (LUGAR_LL[l.t]) pontoMarca(LUGAR_LL[l.t], 'Ponto de partida do lugar sugerido. Toque no mapa para ajustar.');
   $('t').focus({preventScroll: true});
 }
 function telaCriar() {
@@ -1009,6 +1020,7 @@ function telaCriar() {
   <div class="row"><div style="flex:2"><label for="ci">Cidade</label><input id="ci" list="cidades" required value="${esc(a.city)}" placeholder="Ex.: Canela"></div>
   <div style="flex:1"><label for="uf">Estado</label><select id="uf">${Object.keys(UFS).map(k => `<option value="${k}" ${(a.estado || 'RS') === k ? 'selected' : ''}>${k}</option>`).join('')}</select></div></div>
   <label for="mp">Ponto de encontro (opcional)</label><input id="mp" maxlength="120" value="${esc(a.meeting_point)}" placeholder="Ex.: Estacionamento do Parque do Caracol">
+  ${pontoForm(a)}
   ${percursoForm(a)}
   <label for="mx">Máximo de participantes (opcional)</label><input id="mx" type="number" min="2" max="200" inputmode="numeric" value="${a.max_people || ''}" placeholder="Deixe vazio para sem limite">
   <label for="pu">Quem pode participar</label><select id="pu">${opts(PUBS, a.publico || 'todos')}</select>
@@ -1343,6 +1355,10 @@ async function criar(e) {
     city: $('ci').value.trim(), meeting_point: $('mp').value.trim() || null, max_people: parseInt($('mx').value) || null, date_mode: modo, event_date: modo === 'definida' ? $('ed').value : null};
   if (!campos.title || !campos.city) return falha('Preencha o título e a cidade.');
   Object.assign(campos, percursoCampos());
+  if (S.acts.some(x => 'lat' in x)) { // banco com ponto de partida
+    const pt = S.pontoNovo !== undefined ? S.pontoNovo : (!S.edit && S.rotaNova?.length ? [S.rotaNova[0][0], S.rotaNova[0][1]] : undefined);
+    if (pt !== undefined) { campos.lat = pt ? pt[0] : null; campos.lng = pt ? pt[1] : null; }
+  }
   campos.estado = $('uf').value;
   if (campos.estado === 'RS' && !S.acts.some(x => 'estado' in x)) delete campos.estado; // banco ainda sem o campo: não quebra
   const temDestaque = S.acts.some(x => 'destaque' in x); // banco ainda sem o destaque: não quebra
@@ -1384,11 +1400,11 @@ async function criar(e) {
       if (error) return falha('Erro ao publicar: ' + pt(error.message));
       await sb.from('interests').insert({activity_id: data.id, user_id: S.user.id}); // o criador entra no grupo
     }
-    S.rotaNova = undefined; await loadActs(); go('atividades'); toast(editando ? 'Alterações salvas.' : 'Atividade publicada!');
+    S.rotaNova = undefined; S.pontoNovo = undefined; await loadActs(); go('atividades'); toast(editando ? 'Alterações salvas.' : 'Atividade publicada!');
     if (!editando) setTimeout(() => convitePush('criar'), 900);
   } catch (err) { falha('Erro: ' + pt(err.message)); }
 }
-function editar(id) { S.rotaNova = undefined; S.edit = id; S.tab = 'criar'; S.msg = null; render(); window.scrollTo(0,0); }
+function editar(id) { S.pontoNovo = undefined; S.rotaNova = undefined; S.edit = id; S.tab = 'criar'; S.msg = null; render(); window.scrollTo(0,0); }
 async function excluir(id) {
   if (!await confirma('Excluir esta atividade? O grupo de interessados também será removido.', 'Excluir', true)) return;
   const {data, error} = await sb.from('activities').delete().eq('id', id).select();
@@ -1422,7 +1438,7 @@ async function salvaPerfil(e) {
   if (error) return say('Erro ao salvar: ' + pt(error.message), true);
   await loadProfile(); say('Perfil salvo.');
 }
-function go(t) { S.editMsg = null; S.rotaNova = undefined; S.sugSel = null; S.sugCat = ''; fechaFoto(); fechaCanal(); fechaDm(); S.tab = t; S.edit = null; S.group = null; S.dm = null; S.verP = null; S.msg = null; render(); window.scrollTo(0,0); }
+function go(t) { S.editMsg = null; S.pontoNovo = undefined; S.rotaNova = undefined; S.sugSel = null; S.sugCat = ''; fechaFoto(); fechaCanal(); fechaDm(); S.tab = t; S.edit = null; S.group = null; S.dm = null; S.verP = null; S.msg = null; render(); window.scrollTo(0,0); }
 
 // ---------- Grupo: chat e votação ----------
 function fechaCanal() { if (S.canal) { sb.removeChannel(S.canal); S.canal = null; } }
@@ -2367,6 +2383,7 @@ async function leGpx(inp) {
     pts = simplifica(pts).map(p => [+p[0].toFixed(5), +p[1].toFixed(5), p[2] == null || !isFinite(p[2]) ? null : Math.round(p[2])]);
     if (semAlt) { box.innerHTML = '<div class="gpxok">Buscando a altimetria do percurso...</div>'; try { await altitudesApi(pts); Object.assign(st, estatRota(pts), {km: st.km}); } catch (e) {} }
     S.rotaNova = pts;
+    if (S.pontoNovo === undefined || S.pontoNovo === null) pontoMarca([pts[0][0], pts[0][1]], 'Ponto de partida tirado do começo do GPX.');
     const put = (id, v) => { if (v != null && $(id)) $(id).value = v; };
     put('rk', st.km); put('rs', st.sub); put('ra', st.max); if (!$('rd').value) put('rd', st.horas); if (st.tipo && !$('rt').value) put('rt', st.tipo);
     box.innerHTML = gpxResumo(pts);
@@ -2467,6 +2484,129 @@ async function desenhaMapas() {
   }
 }
 new MutationObserver(() => { if (document.querySelector('.rmapa:not([data-ok])')) desenhaMapas(); }).observe(document.body, {childList: true, subtree: true});
+
+// ---------- Mapa geral: rolês da galera + lugares sugeridos ----------
+// Coordenadas conferidas do ponto de partida. Lugares fora desta lista aparecem no centro da cidade como "local aproximado".
+const LUGAR_LL = {
+  'Cascata Estrada do Moreira': [-29.43276, -50.87018],
+  'Trilha do Vértice no Cânion Itaimbezinho': [-29.175, -50.0917],
+  'Trilha do Cotovelo no Itaimbezinho': [-29.175, -50.0917],
+  'Cânion Fortaleza e Pedra do Segredo': [-29.0647, -49.9814],
+  'Escadaria da Cascata do Caracol': [-29.3111, -50.8544],
+  'Trilhas da Floresta Nacional (FLONA)': [-29.4229, -50.3864],
+  'Cascata do Salto Ventoso': [-29.285, -51.4119]
+};
+const norm = s => (s || '').trim().toLowerCase();
+const CAT_EMO = {trilha: '🥾', cachoeira: '💧', camping: '⛺', passeio: '🌄', viagem: '🧭'};
+function mapaGeralHtml() {
+  return `<div class="mapa-leg"><span><i class="pin-r"></i>Rolês da galera</span><span><i class="pin-s"></i>Lugares sugeridos</span><span><i class="pin-a"></i>Local aproximado</span></div>
+  <div id="mapag" class="mapag" role="region" aria-label="Mapa dos rolês e lugares sugeridos"><p class="meta" style="padding:16px">Carregando o mapa...</p></div>
+  <p class="meta" style="font-size:.76rem;margin:6px 0 0">Toque num alfinete para ver detalhes. Os filtros acima também valem para o mapa.</p>`;
+}
+// Ponto de partida: marcado pelo organizador > começo do GPX > centro da cidade (aproximado)
+async function pontoAtiv(a) {
+  if (a.lat != null && a.lng != null) return {ll: [a.lat, a.lng]};
+  if (a.rota?.length) return {ll: [a.rota[0][0], a.rota[0][1]]};
+  try { const g = await geoCidade(a.city, ufDe(a)); if (g) return {ll: [g.latitude, g.longitude], aprox: true}; } catch (e) {}
+  return null;
+}
+async function pontoLugar(l) {
+  if (LUGAR_LL[l.t]) return {ll: LUGAR_LL[l.t]};
+  try { const g = await geoCidade(l.ci, 'RS'); if (g) return {ll: [g.latitude, g.longitude], aprox: true}; } catch (e) {}
+  return null;
+}
+const POP = {maxWidth: 250, autoPanPadding: [16, 16]};
+const pinIcon = (cat, tipo, aprox) => L.divIcon({className: '', iconSize: [34, 34], iconAnchor: [17, 34], popupAnchor: [0, -30],
+  html: `<span class="pin ${tipo}${aprox ? ' aprox' : ''}"><b>${CAT_EMO[cat] || '📍'}</b></span>`});
+async function desenhaMapaGeral() {
+  const el = $('mapag'); if (!el || el.dataset.ok) return;
+  el.dataset.ok = '1';
+  try { await carregaLeaflet(); } catch (e) { el.innerHTML = '<p class="meta" style="padding:16px">Não foi possível carregar o mapa agora.</p>'; return; }
+  const f = S.f, roles = filtrar();
+  const lugares = LUGARES.map((l, i) => [l, i]).filter(([l]) => (!f.cat || l.c === f.cat) && (!f.dif || l.d === f.dif) &&
+    (!f.city || norm(l.ci).includes(norm(f.city))));
+  const [pr, pl] = await Promise.all([Promise.all(roles.map(pontoAtiv)), Promise.all(lugares.map(([l]) => pontoLugar(l)))]);
+  if (!el.isConnected) return;
+  el.innerHTML = '';
+  if (S.mapaG) { try { S.mapaG.remove(); } catch (e) {} }
+  const m = S.mapaG = L.map(el, {scrollWheelZoom: false, tap: true});
+  L.tileLayer('https://{s}.tile.opentopomap.org/{z}/{x}/{y}.png', {maxZoom: 17, attribution: '© OpenStreetMap · OpenTopoMap'}).addTo(m);
+  const usados = {}, pts = [];
+  const lugar = ll => { const k = ll[0].toFixed(3) + ',' + ll[1].toFixed(3), n = usados[k] = (usados[k] || 0) + 1; if (n === 1) return ll;
+    const ang = n * 2.4, r = 0.004 * Math.sqrt(n); return [ll[0] + r * Math.sin(ang), ll[1] + r * Math.cos(ang)]; }; // separa alfinetes no mesmo ponto
+  const rotas = L.layerGroup();
+  roles.forEach((a, i) => {
+    const p = pr[i]; if (!p) return;
+    const ll = lugar(p.ll); pts.push(ll);
+    const quando = a.date_mode === 'definida' && a.event_date ? new Date(a.event_date + 'T12:00').toLocaleDateString('pt-BR', {weekday: 'short', day: '2-digit', month: '2-digit'}) : 'Data a combinar';
+    const eu = a.interests.some(x => x.user_id === S.user.id);
+    L.marker(ll, {icon: pinIcon(a.category, 'r', p.aprox), title: a.title}).addTo(m).bindPopup(`<div class="mpop"><small>${CATS[a.category] || ''} · ${DIFS[a.difficulty] || ''}</small><b>${esc(a.title)}</b>
+      <span>${ic('pin', 13)} ${esc(a.city)} · ${esc(quando)}</span><span>${ocup(a)} ${ocup(a) === 1 ? 'pessoa' : 'pessoas'} no grupo</span>
+      ${p.aprox ? '<em>Local aproximado: centro da cidade</em>' : ''}<button onclick="abreAtividade('${a.id}')">${eu ? 'Abrir grupo' : 'Ver rolê'}</button></div>`, POP);
+    if (a.rota?.length) L.polyline(a.rota.map(q => [q[0], q[1]]), {color: '#2f7d1c', weight: 4, opacity: .85}).addTo(rotas);
+  });
+  lugares.forEach(([l, i], k) => {
+    const p = pl[k]; if (!p) return;
+    const ll = lugar(p.ll); pts.push(ll);
+    const chegar = p.aprox ? (l.mapa || 'https://www.google.com/maps/search/?api=1&query=' + encodeURIComponent([l.mp, l.ci, 'RS, Brasil'].join(', ')))
+      : `https://www.google.com/maps/dir/?api=1&destination=${p.ll[0]},${p.ll[1]}`;
+    L.marker(ll, {icon: pinIcon(l.c, 's', p.aprox), title: l.t}).addTo(m).bindPopup(`<div class="mpop"><small>Sugestão · ${CATS[l.c] || ''} · ${DIFS[l.d] || ''}</small><b>${esc(l.t)}</b>
+      <span>${ic('pin', 13)} ${esc(l.ci)}${l.mp ? ' · ' + esc(l.mp) : ''}</span>${l.v ? `<span>💡 ${esc(l.v)}</span>` : ''}
+      ${p.aprox ? '<em>Local aproximado: centro da cidade</em>' : ''}<button onclick="criarNoLugar(${i})">Bora fazer essa!</button><a href="${esc(chegar)}" target="_blank" rel="noopener">Como chegar</a></div>`, POP);
+  });
+  const mostraRotas = () => m.getZoom() >= 12 ? rotas.addTo(m) : rotas.remove();
+  m.on('zoomend', mostraRotas);
+  if (S.eu) { L.circleMarker(S.eu, {radius: 8, color: '#fff', weight: 3, fillColor: '#2f7cf6', fillOpacity: 1}).addTo(m).bindTooltip('Você está aqui'); pts.push(S.eu); }
+  if (pts.length) m.fitBounds(L.latLngBounds(pts), {padding: [28, 28], maxZoom: 13}); else m.setView([-29.3, -50.6], 9);
+  mostraRotas();
+  if (!roles.length && !lugares.length) el.insertAdjacentHTML('beforeend', '<p class="mapa-vazio">Nada encontrado com esses filtros.</p>');
+}
+new MutationObserver(() => { if (document.querySelector('#mapag:not([data-ok])')) desenhaMapaGeral(); if (document.querySelector('#pmapa:not([data-ok])')) desenhaPontoMapa(); }).observe(document.body, {childList: true, subtree: true});
+
+// ---------- Criar/Editar: marcar o ponto de partida no mapa ----------
+// S.pontoNovo: undefined = não mexeu; null = removeu; [lat, lng] = novo ponto
+function pontoForm(a) {
+  return `<label>Ponto de partida no mapa (opcional)</label>
+  <div id="pmapa" class="pmapa" role="application" aria-label="Mapa para marcar o ponto de partida"></div>
+  <div class="row" style="margin-top:8px"><button type="button" class="sec" onclick="pontoMeu()">${ic('pin', 16)} Usar minha localização</button><button type="button" class="link" onclick="pontoTira()">Remover ponto</button></div>
+  <p id="pinfo" class="meta" style="margin:6px 0 0">${a.lat != null ? 'Ponto marcado. Toque no mapa para mudar.' : 'Toque no mapa onde a trilha começa. Assim o rolê aparece no lugar certo no mapa do Início.'}</p>`;
+}
+function pontoAtual() {
+  const a = S.acts.find(x => x.id === S.edit) || {};
+  if (S.pontoNovo !== undefined) return S.pontoNovo;
+  if (a.lat != null) return [a.lat, a.lng];
+  if (S.rotaNova?.length) return [S.rotaNova[0][0], S.rotaNova[0][1]];
+  if (S.rotaNova === undefined && a.rota?.length) return [a.rota[0][0], a.rota[0][1]];
+  return null;
+}
+function pontoMarca(ll, msg) {
+  S.pontoNovo = ll;
+  const m = S.pmapa; if (m) { if (S.pmark) { S.pmark.remove(); S.pmark = null; } if (ll) { S.pmark = L.marker(ll, {icon: pinIcon('', 'r')}).addTo(m); m.setView(ll, Math.max(m.getZoom(), 13)); } }
+  if ($('pinfo')) $('pinfo').textContent = msg || (ll ? 'Ponto marcado. Toque no mapa para mudar.' : 'Sem ponto marcado. O rolê aparece no centro da cidade.');
+}
+async function desenhaPontoMapa() {
+  const el = $('pmapa'); if (!el || el.dataset.ok) return;
+  el.dataset.ok = '1';
+  try { await carregaLeaflet(); } catch (e) { el.innerHTML = '<p class="meta" style="padding:12px">Não foi possível carregar o mapa agora.</p>'; return; }
+  if (!el.isConnected) return;
+  const m = S.pmapa = L.map(el, {scrollWheelZoom: false}); S.pmark = null;
+  L.tileLayer('https://{s}.tile.opentopomap.org/{z}/{x}/{y}.png', {maxZoom: 17, attribution: '© OpenStreetMap · OpenTopoMap'}).addTo(m);
+  const ll = pontoAtual();
+  if (ll) { S.pmark = L.marker(ll, {icon: pinIcon('', 'r')}).addTo(m); m.setView(ll, 13); }
+  else {
+    m.setView([-29.3, -50.6], 9);
+    const ci = $('ci')?.value.trim();
+    if (ci) geoCidade(ci, $('uf')?.value || 'RS').then(g => { if (g && !S.pmark) m.setView([g.latitude, g.longitude], 12); }).catch(() => {});
+  }
+  m.on('click', e => pontoMarca([+e.latlng.lat.toFixed(6), +e.latlng.lng.toFixed(6)]));
+}
+function pontoMeu() {
+  if (!navigator.geolocation) return toast('Seu aparelho não informa a localização.', true);
+  if ($('pinfo')) $('pinfo').textContent = 'Buscando sua localização...';
+  navigator.geolocation.getCurrentPosition(p => pontoMarca([+p.coords.latitude.toFixed(6), +p.coords.longitude.toFixed(6)]),
+    () => { if ($('pinfo')) $('pinfo').textContent = 'Não foi possível pegar sua localização. Toque no mapa para marcar.'; }, {enableHighAccuracy: true, timeout: 15000});
+}
+function pontoTira() { pontoMarca(null); }
 
 // ---------- Lixo zero: foto do lixo recolhido vale pontos ----------
 // Do dia da atividade até 7 dias depois, cada participante envia UMA foto do lixo que trouxe de volta (10 pontos).
