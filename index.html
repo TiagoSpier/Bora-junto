@@ -244,6 +244,10 @@ body.off #offbar{display:block}
 .pin{display:grid;place-items:center;width:34px;height:34px;border-radius:50% 50% 50% 0;transform:rotate(-45deg);font-size:16px;box-shadow:0 3px 8px rgba(0,0,0,.35)}.pin>*{transform:rotate(45deg)}
 .pin.r{background:#8fe05a;border:2px solid #0b0f0c}.pin.s{background:#fff;border:2px solid #2f7d1c}.pin.aprox{opacity:.8;border-style:dashed}
 .mapa-vazio{position:absolute;left:50%;top:12px;transform:translateX(-50%);z-index:500;background:#fff;color:#222;padding:6px 12px;border-radius:99px;font-size:.85rem;margin:0}
+.mapa-suave .leaflet-tile-pane{filter:grayscale(.9) sepia(.08) contrast(.88) brightness(1.06)}
+.mapa-suave{background:#eceee9}
+.mest{display:flex;background:rgba(255,255,255,.94);border-radius:99px;padding:3px;box-shadow:0 2px 8px rgba(0,0,0,.25);gap:2px}.mest button{background:none;border:0;min-height:0;padding:5px 10px;border-radius:99px;font:700 12px/1 system-ui,sans-serif;color:#4b574e;cursor:pointer;width:auto}.mest button.on{background:#1b231d;color:#8fe05a}
+.leaflet-control-attribution{font-size:9px!important;background:rgba(255,255,255,.7)!important}
 .leaflet-popup-content{margin:12px 14px}.mpop{display:grid;gap:4px;color:#1b231d;font:14px/1.35 system-ui,sans-serif;min-width:190px}.mpop small{color:#5b6a5e;font-weight:700;text-transform:uppercase;font-size:.68rem;letter-spacing:.05em}.mpop b{font-size:1rem}.mpop span{display:flex;align-items:center;gap:4px;color:#3d4a40;font-size:.85rem}.mpop em{color:#a0611b;font-size:.78rem}.mpop button{margin-top:6px;background:#8fe05a;color:#0b0f0c;border:0;border-radius:99px;padding:8px 12px;font-weight:800;min-height:0;cursor:pointer}.mpop a{text-align:center;color:#2f7d1c;font-weight:700;font-size:.85rem}
 details.filtros{margin:2px 0 6px}details.filtros summary{cursor:pointer;list-style:none;color:var(--lima);font-weight:700;font-size:.9rem;padding:6px 0}details.filtros summary::-webkit-details-marker{display:none}
 .pend{display:flex;align-items:center;gap:12px;width:100%;text-align:left;background:var(--card);border:1px solid var(--lima);border-radius:var(--r);padding:12px 14px;margin:4px 0 14px;color:inherit}.pend span{flex:1;display:grid;gap:2px}.pend small{color:var(--mudo);font-weight:400}
@@ -2476,6 +2480,7 @@ async function desenhaMapas() {
     const a = S.acts.find(x => x.id === el.dataset.id); if (!a?.rota?.length || !el.isConnected) continue;
     const m = L.map(el, {scrollWheelZoom: false, attributionControl: true});
     L.tileLayer('https://{s}.tile.opentopomap.org/{z}/{x}/{y}.png', {maxZoom: 17, attribution: '© OpenStreetMap · OpenTopoMap'}).addTo(m);
+    estiloMapa(m);
     const ll = a.rota.map(p => [p[0], p[1]]);
     const linha = L.polyline(ll, {color: '#2f7d1c', weight: 4, opacity: .9}).addTo(m);
     L.circleMarker(ll[0], {radius: 7, color: '#fff', weight: 2, fillColor: '#3fa62a', fillOpacity: 1}).addTo(m).bindTooltip('Início');
@@ -2516,6 +2521,17 @@ async function pontoLugar(l) {
   return null;
 }
 const POP = {maxWidth: 250, autoPanPadding: [16, 16]};
+// Estilo do mapa: "suave" (sem tanta cor, padrão) ou "relevo" (colorido). Fica guardado no aparelho.
+const mapaEstilo = () => { try { return localStorage.getItem('bj-mapa') || 'suave'; } catch (e) { return 'suave'; } };
+function estiloMapa(m) {
+  const el = m.getContainer(), aplica = v => { el.classList.toggle('mapa-suave', v === 'suave'); el.querySelectorAll('.mest button').forEach(b => b.classList.toggle('on', b.dataset.v === v)); };
+  const C = L.Control.extend({options: {position: 'topright'}, onAdd() {
+    const d = L.DomUtil.create('div', 'mest'); d.innerHTML = '<button type="button" data-v="suave">Suave</button><button type="button" data-v="relevo">Relevo</button>';
+    L.DomEvent.disableClickPropagation(d);
+    d.onclick = e => { const v = e.target.dataset?.v; if (!v) return; try { localStorage.setItem('bj-mapa', v); } catch (x) {} document.querySelectorAll('.mapag,.pmapa,.rmapa').forEach(x => x.classList.toggle('mapa-suave', v === 'suave')); document.querySelectorAll('.mest button').forEach(b => b.classList.toggle('on', b.dataset.v === v)); };
+    return d; }});
+  new C().addTo(m); aplica(mapaEstilo());
+}
 const pinIcon = (cat, tipo, aprox) => L.divIcon({className: '', iconSize: [34, 34], iconAnchor: [17, 34], popupAnchor: [0, -30],
   html: `<span class="pin ${tipo}${aprox ? ' aprox' : ''}"><b>${CAT_EMO[cat] || '📍'}</b></span>`});
 async function desenhaMapaGeral() {
@@ -2531,6 +2547,7 @@ async function desenhaMapaGeral() {
   if (S.mapaG) { try { S.mapaG.remove(); } catch (e) {} }
   const m = S.mapaG = L.map(el, {scrollWheelZoom: false, tap: true});
   L.tileLayer('https://{s}.tile.opentopomap.org/{z}/{x}/{y}.png', {maxZoom: 17, attribution: '© OpenStreetMap · OpenTopoMap'}).addTo(m);
+  estiloMapa(m);
   const usados = {}, pts = [];
   const lugar = ll => { const k = ll[0].toFixed(3) + ',' + ll[1].toFixed(3), n = usados[k] = (usados[k] || 0) + 1; if (n === 1) return ll;
     const ang = n * 2.4, r = 0.004 * Math.sqrt(n); return [ll[0] + r * Math.sin(ang), ll[1] + r * Math.cos(ang)]; }; // separa alfinetes no mesmo ponto
@@ -2591,6 +2608,7 @@ async function desenhaPontoMapa() {
   if (!el.isConnected) return;
   const m = S.pmapa = L.map(el, {scrollWheelZoom: false}); S.pmark = null;
   L.tileLayer('https://{s}.tile.opentopomap.org/{z}/{x}/{y}.png', {maxZoom: 17, attribution: '© OpenStreetMap · OpenTopoMap'}).addTo(m);
+  estiloMapa(m);
   const ll = pontoAtual();
   if (ll) { S.pmark = L.marker(ll, {icon: pinIcon('', 'r')}).addTo(m); m.setView(ll, 13); }
   else {
