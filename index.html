@@ -306,6 +306,10 @@ details.perc summary::after{content:"＋";margin-left:auto;color:var(--lima)}det
 .litem label{flex:1;display:flex;align-items:center;gap:10px;margin:0;font-weight:500;color:var(--texto);cursor:pointer}
 .litem input{width:20px;height:20px;min-height:0;flex:0 0 auto;accent-color:var(--lima)}
 .litem input:checked+span{color:var(--mudo);text-decoration:line-through}
+.ltag{display:block;font-size:.72rem;color:var(--lima);font-weight:700;text-decoration:none}.litem input:checked+span .ltag{color:var(--mudo)}
+.lx{background:none;border:0;color:var(--mudo);min-height:0;width:32px;height:32px;padding:0;display:grid;place-items:center;border-radius:50%}.lx:hover{background:var(--card2);color:var(--texto)}
+.ladd{display:flex;gap:8px;margin-top:12px}.ladd input{flex:1}.ladd button{width:48px;flex:0 0 48px;padding:0;display:grid;place-items:center}
+.lops{display:grid;gap:6px;margin-top:8px}.lops label{display:flex;align-items:center;gap:8px;margin:0;font-weight:500;font-size:.88rem;color:var(--mudo)}.lops input{width:18px;height:18px;min-height:0;accent-color:var(--lima)}
 .litem a{color:var(--lima);font-weight:600;font-size:.85rem;text-decoration:none;border:1px solid var(--lima);border-radius:99px;padding:4px 12px;white-space:nowrap}
 .vertodos{display:block;text-align:center;margin-top:12px;background:var(--lima);color:var(--on-lima);font-weight:700;border-radius:13px;padding:12px 16px;text-decoration:none}
 .levar .aviso{font-size:.78rem;margin:8px 0 0}
@@ -1158,21 +1162,97 @@ function itensLevar(a) {
 const listaDe = a => LISTAS_ML[a.category] || LISTAS_ML.geral || '';
 const linkLevar = (i, a) => i.l || (a && listaDe(a)) || `https://lista.mercadolivre.com.br/${encodeURIComponent(i.b.trim().replace(/\s+/g, '-'))}`;
 function levarMarcados(id) { try { return JSON.parse(localStorage.getItem('bj_levar_' + id) || '[]'); } catch (e) { return []; } }
-function marcaLevar(id, idx, ok) {
-  const m = new Set(levarMarcados(id)); ok ? m.add(idx) : m.delete(idx);
-  try { localStorage.setItem('bj_levar_' + id, JSON.stringify([...m])); } catch (e) {}
-  const lista = itensLevar(S.acts.find(x => x.id === id) || {});
-  const c = $('levarN'); if (c) c.textContent = `${m.size} de ${lista.length} separados`;
+function marcaLevar(id, chave, ok) {
+  const a = S.acts.find(x => x.id === id) || {};
+  if (S.ck && S.ck.id === id) {
+    ok ? S.ck.marcas.add(chave) : S.ck.marcas.delete(chave);
+    (ok ? sb.from('checklist_marcas').upsert({activity_id: id, chave}) : sb.from('checklist_marcas').delete().eq('activity_id', id).eq('chave', chave)).then(({error}) => { if (error) toast('Não foi possível salvar a marcação.', true); });
+    salvaStatusCk(a);
+  } else {
+    const m = new Set(levarMarcados(id)); ok ? m.add(+chave) : m.delete(+chave);
+    try { localStorage.setItem('bj_levar_' + id, JSON.stringify([...m])); } catch (e) {}
+  }
+  const l = ckLista(a), c = $('levarN'); if (c) c.textContent = `${ckFeitos(a, l)} de ${l.length} separados`;
 }
+// Checklist personalizado: itens padrão + do organizador + meus + "sempre levar", marcações salvas na conta.
+// Se o banco ainda não tiver as tabelas, funciona como antes (marcações só neste aparelho).
+async function loadChecklist(id) {
+  S.ck = null;
+  try {
+    const [it, mk, sp] = await Promise.all([
+      sb.from('checklist_itens').select('id,user_id,texto,do_grupo,created_at').eq('activity_id', id).order('created_at'),
+      sb.from('checklist_marcas').select('chave').eq('activity_id', id).eq('user_id', S.user.id),
+      sb.from('checklist_sempre').select('id,texto').eq('user_id', S.user.id).order('created_at')]);
+    if (it.error || mk.error || sp.error) return;
+    S.ck = {id, itens: it.data || [], marcas: new Set((mk.data || []).map(x => x.chave)), sempre: sp.data || []};
+    const loc = levarMarcados(id), a = S.acts.find(x => x.id === id); // traz as marcações antigas, que ficavam só no aparelho
+    if (loc.length && !S.ck.marcas.size && a) {
+      const pad = itensLevar(a), ch = loc.map(k => pad[k] && 'p:' + pad[k].n).filter(Boolean);
+      ch.forEach(c => S.ck.marcas.add(c));
+      if (ch.length) sb.from('checklist_marcas').upsert(ch.map(c => ({activity_id: id, chave: c}))).then(() => {});
+    }
+  } catch (e) { S.ck = null; }
+}
+function ckLista(a) {
+  const pad = itensLevar(a).map((i, k) => ({chave: S.ck ? 'p:' + i.n : String(k), n: i.n, link: linkLevar(i, a)}));
+  if (!S.ck || S.ck.id !== a.id) return pad;
+  const dono = a.creator_id === S.user.id;
+  const org = S.ck.itens.filter(i => i.do_grupo).map(i => ({chave: 'i:' + i.id, n: i.texto, tag: 'Pedido pelo organizador', del: dono ? `apagaItemCk('${i.id}')` : ''}));
+  const meus = S.ck.itens.filter(i => !i.do_grupo && i.user_id === S.user.id).map(i => ({chave: 'i:' + i.id, n: i.texto, tag: 'Meu item', del: `apagaItemCk('${i.id}')`}));
+  const sempre = S.ck.sempre.map(i => ({chave: 's:' + i.id, n: i.texto, tag: 'Sempre levo', del: `apagaSempre('${i.id}')`}));
+  return [...org, ...pad, ...meus, ...sempre];
+}
+const ckFeitos = (a, lista) => lista.filter(i => S.ck && S.ck.id === a.id ? S.ck.marcas.has(i.chave) : levarMarcados(a.id).includes(+i.chave)).length;
 function levarHtml(a) {
-  const itens = itensLevar(a); if (!itens.length) return '';
-  const m = levarMarcados(a.id);
-  return `<h3 class="sec-t">O que levar</h3><details class="card levar" ${m.length < itens.length ? 'open' : ''}>
-  <summary><span>Checklist para ${esc((CATS[a.category] || 'a atividade').toLowerCase())}</span><span id="levarN" class="meta">${m.length} de ${itens.length} separados</span></summary>
-  ${itens.map((i, k) => `<div class="litem"><label><input type="checkbox" ${m.includes(k) ? 'checked' : ''} onchange="marcaLevar('${a.id}',${k},this.checked)"><span>${esc(i.n)}</span></label>
-  <a href="${esc(linkLevar(i, a))}" target="_blank" rel="sponsored noopener">Ver</a></div>`).join('')}
+  const lista = ckLista(a); if (!lista.length) return '';
+  const feitos = ckFeitos(a, lista), conta = S.ck && S.ck.id === a.id, dono = a.creator_id === S.user.id;
+  const aberto = S.ckAberto ?? feitos < lista.length;
+  return `<div id="levarw"><h3 class="sec-t">O que levar</h3><details class="card levar" ${aberto ? 'open' : ''} ontoggle="S.ckAberto=this.open">
+  <summary><span>Seu checklist</span><span id="levarN" class="meta">${feitos} de ${lista.length} separados</span></summary>
+  ${lista.map(i => { const ok = conta ? S.ck.marcas.has(i.chave) : levarMarcados(a.id).includes(+i.chave);
+    return `<div class="litem"><label><input type="checkbox" ${ok ? 'checked' : ''} onchange="marcaLevar('${a.id}','${esc(i.chave).replace(/'/g, '&#39;')}',this.checked)"><span>${esc(i.n)}${i.tag ? `<small class="ltag">${i.tag}</small>` : ''}</span></label>
+    ${i.link ? `<a href="${esc(i.link)}" target="_blank" rel="sponsored noopener">Ver</a>` : ''}${i.del ? `<button class="lx" onclick="${i.del}" aria-label="Remover ${esc(i.n)}">${ic('x', 15)}</button>` : ''}</div>`; }).join('')}
+  ${conta ? `<form class="ladd" onsubmit="addItemCk(event,'${a.id}')"><input id="cknovo" maxlength="80" placeholder="Adicionar item (ex.: remédio, carregador)" aria-label="Adicionar item ao checklist" autocomplete="off">
+    <button aria-label="Adicionar">${ic('plus', 18)}</button></form>
+    <div class="lops"><label><input id="cksempre" type="checkbox"> Sempre levar (aparece nos próximos rolês)</label>${dono ? `<label><input id="ckgrupo" type="checkbox" onchange="if(this.checked)$('cksempre').checked=false"> Pedir para todo o grupo</label>` : ''}</div>` : ''}
   ${listaDe(a) ? `<a class="vertodos" href="${esc(listaDe(a))}" target="_blank" rel="sponsored noopener">Ver todos os itens no Mercado Livre</a>` : ''}
-  <p class="meta aviso">Marque o que já separou (fica salvo só neste aparelho). Alguns links são de afiliado: o Bora Junto pode ganhar uma comissão, sem custo extra para você.</p></details>`;
+  <p class="meta aviso">${conta ? 'Fica salvo na sua conta. Na véspera você recebe um lembrete com o que falta.' : 'Marque o que já separou (fica salvo só neste aparelho).'} Alguns links são de afiliado: o Bora Junto pode ganhar uma comissão, sem custo extra para você.</p></details></div>`;
+}
+function pintaLevar() {
+  const a = S.acts.find(x => x.id === S.group), w = $('levarw'); if (!a || !w) return;
+  const foco = document.activeElement?.id; w.outerHTML = levarHtml(a); if (foco === 'cknovo') $('cknovo')?.focus();
+  salvaStatusCk(a);
+}
+function salvaStatusCk(a) {
+  if (!S.ck || S.ck.id !== a.id) return;
+  clearTimeout(S.ckT); S.ckT = setTimeout(() => { const l = ckLista(a);
+    sb.from('checklist_status').upsert({activity_id: a.id, total: l.length, feitos: ckFeitos(a, l), atualizado: new Date().toISOString()}).then(() => {}); }, 800);
+}
+async function addItemCk(e, id) {
+  e.preventDefault();
+  const el = $('cknovo'), v = el.value.trim().slice(0, 80); if (!v) return;
+  const grupo = !!$('ckgrupo')?.checked, sempre = !grupo && $('cksempre')?.checked;
+  el.value = '';
+  const {data, error} = sempre ? await sb.from('checklist_sempre').insert({texto: v}).select('id,texto').single()
+    : await sb.from('checklist_itens').insert({activity_id: id, texto: v, do_grupo: grupo}).select('id,user_id,texto,do_grupo,created_at').single();
+  if (error) { el.value = v; return toast(/duplicate|unique/i.test(error.message) ? 'Esse item já está na sua lista de sempre levar.' : 'Não foi possível adicionar: ' + pt(error.message), true); }
+  if (sempre) S.ck.sempre.push(data); else S.ck.itens.push(data);
+  if (grupo) toast('Item pedido para todo o grupo.');
+  pintaLevar();
+}
+async function apagaItemCk(itemId) {
+  const {error} = await sb.from('checklist_itens').delete().eq('id', itemId);
+  if (error) return toast('Não foi possível remover: ' + pt(error.message), true);
+  S.ck.itens = S.ck.itens.filter(i => i.id !== itemId); S.ck.marcas.delete('i:' + itemId);
+  sb.from('checklist_marcas').delete().eq('activity_id', S.ck.id).eq('chave', 'i:' + itemId).then(() => {});
+  pintaLevar();
+}
+async function apagaSempre(itemId) {
+  if (!confirm('Tirar este item da sua lista de "sempre levar"? Ele sai dos próximos rolês também.')) return;
+  const {error} = await sb.from('checklist_sempre').delete().eq('id', itemId);
+  if (error) return toast('Não foi possível remover: ' + pt(error.message), true);
+  S.ck.sempre = S.ck.sempre.filter(i => i.id !== itemId); S.ck.marcas.delete('s:' + itemId);
+  pintaLevar();
 }
 function telaGrupo() {
   const a = S.acts.find(x => x.id === S.group);
@@ -1456,7 +1536,7 @@ function renderChat(nova) { pintaChat('chat', chatHtml(), nova); renderDm(nova);
 async function abrirGrupo(id) {
   S.descAberta = false;
   fechaCanal(); fechaDm(); S.dm = null; S.verP = null; S.nota = null; S.group = id; S.msgs = []; S.opts = []; S.chatLonge = false; S.editMsg = null;
-  S.seg = []; S.fotos = []; await Promise.all([loadMsgs(), loadOpts(), loadParts(S.acts.find(a => a.id === id)), loadSeg(id), loadFotos(id), loadLixo(id), loadPresG(id), loadFila(id)]);
+  S.seg = []; S.fotos = []; S.ckAberto = undefined; await Promise.all([loadChecklist(id), loadMsgs(), loadOpts(), loadParts(S.acts.find(a => a.id === id)), loadSeg(id), loadFotos(id), loadLixo(id), loadPresG(id), loadFila(id)]);
   segEnviaFila();
   render(); renderChat();
   S.canal = sb.channel('chat-' + id).on('postgres_changes', {event:'INSERT', schema:'public', table:'messages', filter:'activity_id=eq.' + id},
