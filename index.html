@@ -229,6 +229,14 @@ body.off #offbar{display:block}
 .dest b{font-size:1.25rem;line-height:1.2}.dest small{display:flex;align-items:center;gap:4px;opacity:.9;font-weight:500;text-transform:capitalize}
 .d-tag{position:absolute;top:12px;left:12px;background:var(--lima);color:#0b0f0c;font-weight:800;font-size:.8rem;padding:4px 10px;border-radius:99px}
 .d-pe{display:flex;justify-content:space-between;align-items:center;width:100%;margin-top:6px;font-size:.88rem}.d-bt{display:flex;align-items:center;gap:4px;color:var(--lima);font-weight:800}
+.foi-tag{background:#fff!important;color:#0b0f0c!important}
+.foiview{position:fixed;inset:0;z-index:60;background:rgba(5,8,6,.985);display:flex;flex-direction:column;align-items:center;justify-content:center;outline:0}
+.foiview img{max-width:100%;max-height:calc(100% - 160px);object-fit:contain;border-radius:10px;user-select:none}
+.fv-top{position:absolute;top:0;left:0;right:0;display:flex;justify-content:space-between;align-items:flex-start;padding:14px 14px 0 18px;color:#fff}.fv-top span{display:grid;gap:2px}.fv-top small{color:#b9c2bb}
+.fv-x,.fv-n{background:rgba(255,255,255,.12);border:0;color:#fff;width:44px;height:44px;min-height:0;padding:0;border-radius:50%;display:grid;place-items:center}
+.fv-n{position:absolute;top:50%;transform:translateY(-50%)}.fv-ant{left:10px}.fv-prox{right:10px}
+.fv-pe{position:absolute;bottom:0;left:0;right:0;display:grid;justify-items:center;gap:12px;padding:0 18px 22px}.fv-pe button{width:auto;padding:0 22px}
+.fv-pts{display:flex;gap:6px;flex-wrap:wrap;justify-content:center;max-width:90%}.fv-pts i{width:7px;height:7px;border-radius:50%;background:rgba(255,255,255,.3)}.fv-pts i.on{background:var(--lima)}
 .dform{background:var(--card);border:1px solid var(--linha);border-radius:var(--r);padding:12px 14px;margin-top:16px}
 .dchk{display:flex;gap:10px;align-items:flex-start;margin:0;font-weight:400}.dchk input{width:auto;min-height:0;margin-top:4px}.dchk span{display:grid;gap:2px}.dchk small{color:var(--mudo)}
 .dthumbs{display:flex;gap:6px;flex-wrap:wrap;margin-top:8px}.dthumbs i{width:64px;height:64px;border-radius:10px;background:var(--card2) center/cover}
@@ -903,6 +911,7 @@ function telaInicio() {
   <div class="wrap" style="padding-top:8px">
   ${pendInicioHtml()}${pushDicaHtml()}
   ${destaqueHtml()}
+  ${comoFoiHtml()}
   ${veraoHtml()}
   <div id="roles" class="cab"><h2>Rolês da galera</h2></div><div class="seg" role="group" aria-label="Ver como"><button class="${S.verMapa ? '' : 'on'}" aria-pressed="${!S.verMapa}" onclick="S.verMapa=false;render();irRoles()">Lista</button><button class="${S.verMapa ? 'on' : ''}" aria-pressed="${!!S.verMapa}" onclick="S.verMapa=true;render();irRoles()">${ic('map', 15)} Mapa</button></div>
   <div class="busca">${ic('search', 18)}<input id="fc" type="search" list="cidades" value="${esc(f.city)}" placeholder="Buscar por cidade ou estado" aria-label="Buscar por cidade ou estado" oninput="S.f.city=this.value;filtra()"></div>
@@ -1248,7 +1257,7 @@ async function apagaItemCk(itemId) {
   pintaLevar();
 }
 async function apagaSempre(itemId) {
-  if (!confirm('Tirar este item da sua lista de "sempre levar"? Ele sai dos próximos rolês também.')) return;
+  if (!await confirma('Tirar este item da sua lista de "sempre levar"? Ele sai dos próximos rolês também.', 'Tirar', true)) return;
   const {error} = await sb.from('checklist_sempre').delete().eq('id', itemId);
   if (error) return toast('Não foi possível remover: ' + pt(error.message), true);
   S.ck.sempre = S.ck.sempre.filter(i => i.id !== itemId); S.ck.marcas.delete('s:' + itemId);
@@ -2822,9 +2831,10 @@ async function loadFotos(id) {
   try { await assinaUrls(S.fotos.map(f => f.path)); } catch (e) {}
 }
 async function loadDestaques() {
-  const {data, error} = await sb.rpc('album_destaques');
-  S.destaques = error ? [] : (data || []);
-  try { await assinaUrls(S.destaques.map(f => f.path)); } catch (e) {}
+  const [d, c] = await Promise.all([sb.rpc('album_destaques'), sb.rpc('album_como_foi')]);
+  S.destaques = d.error ? [] : (d.data || []);
+  S.comoFoi = c.error ? [] : (c.data || []);
+  try { await assinaUrls([...S.destaques, ...S.comoFoi].map(f => f.path)); } catch (e) {}
 }
 const curtiu = f => f.album_curtidas.some(c => c.user_id === S.user.id);
 function albumCard(a) {
@@ -2916,10 +2926,44 @@ function denunciaFoto(id, uid) {
   fechaFoto(); S.rep = {tipo: 'mensagem', id, user: uid, foto: true}; render(); renderChat();
 }
 function galeraHtml() {
-  const ds = S.destaques; if (!ds.length) return '';
+  const ds = S.destaques; if (!ds.length || (S.comoFoi || []).length) return '';
   return `<div class="cab"><h2>Fotos da galera</h2></div><div class="galera">${ds.map(d => `<button class="gfoto" style="background-image:linear-gradient(0deg,rgba(11,15,12,.85),rgba(11,15,12,0) 55%),url('${esc(S.urls[d.path] || '')}')" onclick="abreFoto('${d.foto_id}','galera')">
   <b>${esc(d.titulo)}</b><small>${esc(d.cidade)} · ♥ ${d.curtidas}</small></button>`).join('')}</div>`;
 }
+
+// ---------- Como foi: rolês que já aconteceram, com as fotos passando ----------
+function comoFoiGrupos() {
+  const g = new Map();
+  (S.comoFoi || []).forEach(f => { if (!S.urls[f.path]) return; if (!g.has(f.activity_id)) g.set(f.activity_id, {id: f.activity_id, titulo: f.titulo, cidade: f.cidade, data: f.event_date, fotos: []}); g.get(f.activity_id).fotos.push(f); });
+  return [...g.values()];
+}
+function comoFoiHtml() {
+  const gs = comoFoiGrupos(); if (!gs.length) return '';
+  return `<div class="cab"><h2>📸 Como foi</h2></div><div class="dests${gs.length === 1 ? ' um' : ''}">${gs.map(g => {
+    const dia = new Date(g.data + 'T12:00').toLocaleDateString('pt-BR', {day: '2-digit', month: '2-digit'});
+    return `<button class="dest foi" onclick="abreComoFoi('${g.id}',0)" aria-label="Ver as ${g.fotos.length} fotos de ${esc(g.titulo)}"><span class="fts">${g.fotos.slice(0, 10).map((f, j) => `<i class="${j ? '' : 'on'}" style="background-image:url('${esc(S.urls[f.path])}')"></i>`).join('')}</span>
+      <span class="d-tag foi-tag">Aconteceu · ${dia}</span>
+      <b>${esc(g.titulo)}</b><small>${ic('pin', 14)} ${esc(g.cidade)}</small>
+      <span class="d-pe"><span>${g.fotos.length} ${g.fotos.length === 1 ? 'foto' : 'fotos'}</span><span class="d-bt">Ver fotos ${ic('fwd', 16)}</span></span></button>`;
+  }).join('')}</div>`;
+}
+// Visualizador: passa as fotos do rolê (setas, arrastar ou teclado)
+function abreComoFoi(id, k) {
+  const g = comoFoiGrupos().find(x => x.id === id); if (!g) return;
+  S.foiVer = {id, k: (k + g.fotos.length) % g.fotos.length};
+  $('foiview')?.remove();
+  const f = g.fotos[S.foiVer.k], a = S.acts.find(x => x.id === id), eu = a?.interests.some(i => i.user_id === S.user.id);
+  document.body.insertAdjacentHTML('beforeend', `<div id="foiview" class="foiview" role="dialog" aria-modal="true" aria-label="Fotos de ${esc(g.titulo)}" tabindex="-1"
+    onkeydown="if(event.key==='Escape')fechaComoFoi();if(event.key==='ArrowRight')abreComoFoi('${id}',${S.foiVer.k + 1});if(event.key==='ArrowLeft')abreComoFoi('${id}',${S.foiVer.k - 1})"
+    ontouchstart="S.foiX=event.touches[0].clientX" ontouchend="const d=event.changedTouches[0].clientX-S.foiX;if(Math.abs(d)>50)abreComoFoi('${id}',${S.foiVer.k}+(d<0?1:-1))">
+    <div class="fv-top"><span><b>${esc(g.titulo)}</b><small>${S.foiVer.k + 1} de ${g.fotos.length}${f.curtidas ? ' · ♥ ' + f.curtidas : ''}</small></span><button class="fv-x" onclick="fechaComoFoi()" aria-label="Fechar">${ic('x', 22)}</button></div>
+    <img src="${esc(S.urls[f.path])}" alt="Foto ${S.foiVer.k + 1} de ${esc(g.titulo)}">
+    ${g.fotos.length > 1 ? `<button class="fv-n fv-ant" onclick="abreComoFoi('${id}',${S.foiVer.k - 1})" aria-label="Foto anterior">${ic('back', 22)}</button><button class="fv-n fv-prox" onclick="abreComoFoi('${id}',${S.foiVer.k + 1})" aria-label="Próxima foto">${ic('fwd', 22)}</button>` : ''}
+    <div class="fv-pe"><span class="fv-pts">${g.fotos.map((_, j) => `<i class="${j === S.foiVer.k ? 'on' : ''}"></i>`).join('')}</span>
+    ${eu ? `<button class="sec" onclick="fechaComoFoi();abreAtividade('${id}')">Abrir o grupo</button>` : `<button onclick="fechaComoFoi();irRoles()">Quero ir no próximo!</button>`}</div></div>`);
+  $('foiview').focus();
+}
+function fechaComoFoi() { $('foiview')?.remove(); S.foiVer = null; }
 
 // ---------- Render ----------
 const ABAS = [['inicio','Início','home'],['atividades','Atividades','cal'],['criar','Criar','plus'],['conversas','Conversas','chat'],['perfil','Perfil','user']];
