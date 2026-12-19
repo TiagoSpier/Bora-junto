@@ -231,6 +231,9 @@ body.off #offbar{display:block}
 .d-pe{display:flex;justify-content:space-between;align-items:center;width:100%;margin-top:6px;font-size:.88rem}.d-bt{display:flex;align-items:center;gap:4px;color:var(--lima);font-weight:800}
 .foi-tag{background:#fff!important;color:#0b0f0c!important}
 .foiview{position:fixed;inset:0;z-index:60;background:rgba(5,8,6,.985);display:flex;flex-direction:column;align-items:center;justify-content:center;outline:0}
+.foiview video{max-width:100%;max-height:calc(100% - 160px);border-radius:10px;background:#000}
+.foto.vid .play{position:absolute;inset:0;display:grid;place-items:center;font-size:1.6rem;color:#fff;text-shadow:0 2px 8px rgba(0,0,0,.6)}
+.fview video{width:100%;max-height:70vh;border-radius:12px;background:#000}
 .foiview img{max-width:100%;max-height:calc(100% - 160px);object-fit:contain;border-radius:10px;user-select:none}
 .fv-top{position:absolute;top:0;left:0;right:0;display:flex;justify-content:space-between;align-items:flex-start;padding:14px 14px 0 18px;color:#fff}.fv-top span{display:grid;gap:2px}.fv-top small{color:#b9c2bb}
 .fv-x,.fv-n{background:rgba(255,255,255,.12);border:0;color:#fff;width:44px;height:44px;min-height:0;padding:0;border-radius:50%;display:grid;place-items:center}
@@ -2828,13 +2831,13 @@ async function loadFotos(id) {
   const {data, error} = await sb.from('album_fotos').select('*, album_curtidas(user_id), profiles!user_id(name)').eq('activity_id', id).order('created_at');
   S.albumOff = !!error; S.albumErr = error ? (error.code || '') + ' ' + error.message : ''; // se o banco ainda não tem as tabelas, a seção mostra um aviso
   S.fotos = error ? [] : (data || []);
-  try { await assinaUrls(S.fotos.map(f => f.path)); } catch (e) {}
+  try { await assinaUrls(S.fotos.flatMap(f => f.capa ? [f.path, f.capa] : [f.path])); } catch (e) {}
 }
 async function loadDestaques() {
   const [d, c] = await Promise.all([sb.rpc('album_destaques'), sb.rpc('album_como_foi')]);
   S.destaques = d.error ? [] : (d.data || []);
   S.comoFoi = c.error ? [] : (c.data || []);
-  try { await assinaUrls([...S.destaques, ...S.comoFoi].map(f => f.path)); } catch (e) {}
+  try { await assinaUrls([...S.destaques, ...S.comoFoi].flatMap(f => f.capa ? [f.path, f.capa] : [f.path])); } catch (e) {}
 }
 const curtiu = f => f.album_curtidas.some(c => c.user_id === S.user.id);
 function albumCard(a) {
@@ -2844,41 +2847,95 @@ function albumCard(a) {
   const status = {
     sem_data: 'O álbum abre no dia da atividade, assim que a data for definida.',
     antes: `O álbum abre no dia da atividade (${fd(a.event_date)}) e fica aberto por ${ALBUM_DIAS} dias.`,
-    aberto: `Envie até ${ALBUM_MAX} fotos até ${fim}. Você enviou ${minhas} de ${ALBUM_MAX}.`,
+    aberto: `Envie até ${ALBUM_MAX} fotos ou vídeos (até ${VIDEO_MAX_S} s) até ${fim}. Você enviou ${minhas} de ${ALBUM_MAX}.`,
     fechado: `O envio de fotos encerrou em ${fim}.`
   }[j];
   const envio = j === 'aberto' && resta > 0
-    ? `<label class="envfoto ${S.albumEnv ? 'ocupado' : ''}">${S.albumEnv ? esc(S.albumEnv) : ic('img', 18) + ' Adicionar fotos'}<input type="file" accept="image/*" multiple onchange="enviaFotos(this)"></label>` : '';
+    ? `<label class="envfoto ${S.albumEnv ? 'ocupado' : ''}">${S.albumEnv ? esc(S.albumEnv) : ic('img', 18) + ' Adicionar fotos ou vídeos'}<input type="file" accept="image/*,video/*" multiple onchange="enviaFotos(this)"></label>` : '';
   const vis = S.fotos.filter(f => !bloqueado(f.user_id));
   const grade = vis.length ? `<div class="fotos">${vis.map(f => { const n = f.album_curtidas.length, eu = curtiu(f);
-    return `<button class="foto" style="background-image:url('${esc(S.urls[f.path] || '')}')" onclick="abreFoto('${f.id}')" aria-label="Abrir foto de ${esc(f.profiles?.name || 'alguém')}">${n ? `<span class="cur ${eu ? 'on' : ''}">♥ ${n}</span>` : ''}</button>`; }).join('')}</div>`
+    const vid = f.tipo === 'video';
+    return `<button class="foto${vid ? ' vid' : ''}" style="background-image:url('${esc(S.urls[vid ? f.capa : f.path] || '')}')" onclick="abreFoto('${f.id}')" aria-label="Abrir ${vid ? 'vídeo' : 'foto'} de ${esc(f.profiles?.name || 'alguém')}">${vid ? '<span class="play">▶</span>' : ''}${n ? `<span class="cur ${eu ? 'on' : ''}">♥ ${n}</span>` : ''}</button>`; }).join('')}</div>`
     : `<p class="meta" style="margin:10px 0 0">${j === 'aberto' ? 'Nenhuma foto ainda. Seja a primeira pessoa a compartilhar!' : 'Nenhuma foto neste álbum.'}</p>`;
   return `<div class="card" id="album"><p class="meta" style="margin:0">${status}</p>${envio}${grade}
-  <p class="meta" style="margin:12px 0 0;font-size:.78rem">Só quem está no grupo vê este álbum. Depois da atividade, as 3 fotos mais curtidas podem aparecer em “Fotos da galera” para outras pessoas. Nas suas fotos, você pode impedir isso.</p></div>`;
+  <p class="meta" style="margin:12px 0 0;font-size:.78rem">Depois da atividade, as fotos e vídeos aparecem em “Como foi” no Início para a galera ver. Nos seus, você pode impedir isso.</p></div>`;
 }
 const albumHtml = a => `<h3 class="sec-t">Fotos do grupo</h3>${albumCard(a)}`;
 function albumRender() { const c = $('album'), a = S.acts.find(x => x.id === S.group); if (c && a) c.outerHTML = albumCard(a); }
+// ---------- Vídeos no álbum: até 60 s; vídeos grandes ou .mov são convertidos para um mp4 leve no próprio aparelho ----------
+const VIDEO_MAX_S = 60, VIDEO_MAX_MB = 45;
+function metaVideo(url) {
+  return new Promise((ok, no) => { const v = document.createElement('video'); v.preload = 'metadata'; v.muted = true; v.playsInline = true;
+    v.onloadedmetadata = () => ok(v); v.onerror = () => no(new Error('Não consegui abrir este vídeo.')); v.src = url; });
+}
+async function capaVideo(url) {
+  const v = await metaVideo(url);
+  await new Promise(r => { v.onseeked = r; v.currentTime = Math.min(0.6, (v.duration || 1) / 2); setTimeout(r, 3000); });
+  const esc = Math.min(1, 900 / Math.max(v.videoWidth, v.videoHeight)), cv = document.createElement('canvas');
+  cv.width = Math.round(v.videoWidth * esc); cv.height = Math.round(v.videoHeight * esc);
+  cv.getContext('2d').drawImage(v, 0, 0, cv.width, cv.height);
+  return await new Promise(r => cv.toBlob(r, 'image/jpeg', 0.82));
+}
+async function comprimeVideo(url, prog) {
+  const v = await metaVideo(url); v.muted = false;
+  const esc = Math.min(1, 1280 / Math.max(v.videoWidth, v.videoHeight)), w = Math.round(v.videoWidth * esc / 2) * 2, h = Math.round(v.videoHeight * esc / 2) * 2;
+  const cv = document.createElement('canvas'); cv.width = w; cv.height = h; const cx = cv.getContext('2d');
+  const stream = cv.captureStream(30);
+  let ac = null;
+  try { ac = new (window.AudioContext || window.webkitAudioContext)(); const dst = ac.createMediaStreamDestination(); ac.createMediaElementSource(v).connect(dst); dst.stream.getAudioTracks().forEach(t => stream.addTrack(t)); } catch (e) {}
+  const mime = ['video/mp4;codecs=avc1', 'video/mp4', 'video/webm;codecs=vp9', 'video/webm'].find(m => window.MediaRecorder && MediaRecorder.isTypeSupported(m));
+  if (!mime) throw new Error('Este aparelho não consegue preparar o vídeo. Tente um vídeo menor que ' + VIDEO_MAX_MB + ' MB.');
+  const rec = new MediaRecorder(stream, {mimeType: mime, videoBitsPerSecond: 2500000, audioBitsPerSecond: 96000}), partes = [];
+  rec.ondataavailable = e => e.data.size && partes.push(e.data);
+  const fim = new Promise(r => rec.onstop = r);
+  rec.start(1000); await v.play();
+  await new Promise(r => { const passo = () => { if (v.ended) return r(); cx.drawImage(v, 0, 0, w, h); prog(v.currentTime / v.duration); (v.requestVideoFrameCallback ? v.requestVideoFrameCallback(passo) : requestAnimationFrame(passo)); }; v.onended = r; passo(); });
+  rec.stop(); await fim; try { ac?.close(); } catch (e) {}
+  return new Blob(partes, {type: mime.split(';')[0]});
+}
 async function enviaFotos(inp) {
   const a = S.acts.find(x => x.id === S.group); if (!a) return;
-  let files = [...inp.files].filter(f => f.type.startsWith('image/')); inp.value = '';
+  let files = [...inp.files].filter(f => f.type.startsWith('image/') || f.type.startsWith('video/')); inp.value = '';
   const resta = ALBUM_MAX - S.fotos.filter(f => f.user_id === S.user.id).length;
   if (!files.length || resta <= 0) return;
-  if (files.length > resta) { toast(`Você pode enviar só mais ${resta} foto(s). Vou enviar as ${resta} primeiras.`); files = files.slice(0, resta); }
+  if (files.length > resta) { toast(`Você pode enviar só mais ${resta}. Vou enviar os ${resta} primeiros.`); files = files.slice(0, resta); }
   let ok = 0;
   for (const [k, f] of files.entries()) {
-    S.albumEnv = files.length > 1 ? `Enviando ${k + 1} de ${files.length}...` : 'Enviando...'; albumRender();
+    const n = files.length > 1 ? ` ${k + 1} de ${files.length}` : '';
+    S.albumEnv = `Enviando${n}...`; albumRender();
+    const base = `${a.id}/${S.user.id}/${Date.now()}-${Math.random().toString(36).slice(2, 8)}`, subidos = [];
     try {
-      const blob = await redimensiona(f, 1600);
-      const path = `${a.id}/${S.user.id}/${Date.now()}-${Math.random().toString(36).slice(2, 8)}.jpg`;
-      const {error: e1} = await sb.storage.from('album').upload(path, blob, {contentType: 'image/jpeg'});
-      if (e1) throw e1;
-      const {error: e2} = await sb.from('album_fotos').insert({activity_id: a.id, user_id: S.user.id, path});
-      if (e2) { await sb.storage.from('album').remove([path]); throw e2; }
+      let reg;
+      if (f.type.startsWith('video/')) {
+        const url = URL.createObjectURL(f);
+        try {
+          const v = await metaVideo(url);
+          if (v.duration > VIDEO_MAX_S + 1) throw new Error(`O vídeo tem ${Math.round(v.duration)} s. O máximo é ${VIDEO_MAX_S} segundos: corte no celular e envie de novo.`);
+          let blob = f, tipo = f.type;
+          if (f.size > VIDEO_MAX_MB * 1048576 || !/^video\/(mp4|webm)$/.test(f.type)) {
+            blob = await comprimeVideo(url, p => { S.albumEnv = `Preparando o vídeo${n}... ${Math.round(p * 100)}% (deixe a tela aberta)`; albumRender(); });
+            tipo = blob.type;
+            if (blob.size > 50 * 1048576) throw new Error('O vídeo ficou grande demais. Tente um trecho mais curto.');
+          }
+          S.albumEnv = `Enviando o vídeo${n}...`; albumRender();
+          const capa = await capaVideo(url);
+          const path = base + (tipo === 'video/webm' ? '.webm' : '.mp4'), pcapa = base + '-capa.jpg';
+          let r = await sb.storage.from('album').upload(path, blob, {contentType: tipo}); if (r.error) throw r.error; subidos.push(path);
+          r = await sb.storage.from('album').upload(pcapa, capa, {contentType: 'image/jpeg'}); if (r.error) throw r.error; subidos.push(pcapa);
+          reg = {activity_id: a.id, user_id: S.user.id, path, tipo: 'video', capa: pcapa};
+        } finally { URL.revokeObjectURL(url); }
+      } else {
+        const blob = await redimensiona(f, 1600), path = base + '.jpg';
+        const r = await sb.storage.from('album').upload(path, blob, {contentType: 'image/jpeg'}); if (r.error) throw r.error; subidos.push(path);
+        reg = {activity_id: a.id, user_id: S.user.id, path};
+      }
+      const {error: e2} = await sb.from('album_fotos').insert(reg);
+      if (e2) throw e2;
       ok++;
-    } catch (e) { toast('Não foi possível enviar: ' + pt(e.message), true); break; }
+    } catch (e) { if (subidos.length) await sb.storage.from('album').remove(subidos); toast('Não foi possível enviar: ' + pt(e.message), true); break; }
   }
   S.albumEnv = null; await loadFotos(a.id); albumRender();
-  if (ok) toast(ok === 1 ? 'Foto adicionada ao álbum.' : ok + ' fotos adicionadas ao álbum.');
+  if (ok) toast(ok === 1 ? 'Adicionado ao álbum.' : ok + ' itens adicionados ao álbum.');
 }
 function fotoModal(id, fonte) {
   if (fonte === 'galera') {
@@ -2891,10 +2948,10 @@ function fotoModal(id, fonte) {
   const f = S.fotos.find(x => x.id === id), a = S.acts.find(x => x.id === S.group); if (!f || !a) return '';
   const minha = f.user_id === S.user.id, pode = minha || a.creator_id === S.user.id, eu = curtiu(f), n = f.album_curtidas.length;
   return `<div class="modal fview" id="fview" role="dialog" aria-modal="true" aria-label="Foto" onclick="if(event.target===this)fechaFoto()"><div class="card">
-  <img src="${esc(S.urls[f.path] || '')}" alt="Foto enviada por ${esc(f.profiles?.name || 'alguém')}">
-  <div class="facoes"><div><b>${minha ? 'Sua foto' : esc(f.profiles?.name || 'Alguém')}</b><div class="meta">${horaMsg(f.created_at)}</div></div>
+  ${f.tipo === 'video' ? `<video src="${esc(S.urls[f.path] || '')}" poster="${esc(S.urls[f.capa] || '')}" controls playsinline autoplay preload="metadata"></video>` : `<img src="${esc(S.urls[f.path] || '')}" alt="Foto enviada por ${esc(f.profiles?.name || 'alguém')}">`}
+  <div class="facoes"><div><b>${minha ? (f.tipo === 'video' ? 'Seu vídeo' : 'Sua foto') : esc(f.profiles?.name || 'Alguém')}</b><div class="meta">${horaMsg(f.created_at)}</div></div>
   <button class="coracao ${eu ? 'on' : ''}" onclick="curtir('${f.id}')" aria-pressed="${eu}" aria-label="${eu ? 'Descurtir' : 'Curtir'}">${eu ? '♥' : '♡'} ${n}</button></div>
-  ${minha ? `<label class="aceite"><input type="checkbox" ${f.so_grupo ? 'checked' : ''} onchange="soGrupo('${f.id}',this.checked)"><span>Não mostrar fora do grupo (nunca aparece em “Fotos da galera”)</span></label>` : ''}
+  ${minha ? `<label class="aceite"><input type="checkbox" ${f.so_grupo ? 'checked' : ''} onchange="soGrupo('${f.id}',this.checked)"><span>Não mostrar fora do grupo (não aparece em “Como foi” nem em “Fotos da galera”)</span></label>` : ''}
   <div class="row" style="margin-top:10px">${pode ? `<button class="sec" onclick="apagaFoto('${f.id}')">Apagar</button>` : `<button class="sec" onclick="denunciaFoto('${f.id}','${f.user_id}')">Denunciar</button>`}<button onclick="fechaFoto()">Fechar</button></div></div></div>`;
 }
 function abreFoto(id, fonte) { fechaFoto(); S.fotoVer = {id, fonte}; document.body.insertAdjacentHTML('beforeend', fotoModal(id, fonte)); }
@@ -2934,17 +2991,22 @@ function galeraHtml() {
 // ---------- Como foi: rolês que já aconteceram, com as fotos passando ----------
 function comoFoiGrupos() {
   const g = new Map();
-  (S.comoFoi || []).forEach(f => { if (!S.urls[f.path]) return; if (!g.has(f.activity_id)) g.set(f.activity_id, {id: f.activity_id, titulo: f.titulo, cidade: f.cidade, data: f.event_date, fotos: []}); g.get(f.activity_id).fotos.push(f); });
+  (S.comoFoi || []).forEach(f => { if (!S.urls[f.path] || (f.tipo === 'video' && !S.urls[f.capa])) return; if (!g.has(f.activity_id)) g.set(f.activity_id, {id: f.activity_id, titulo: f.titulo, cidade: f.cidade, data: f.event_date, fotos: []}); g.get(f.activity_id).fotos.push(f); });
   return [...g.values()];
+}
+function contaFoi(fs) {
+  const v = fs.filter(f => f.tipo === 'video').length, f = fs.length - v, p = [];
+  if (f) p.push(f + (f === 1 ? ' foto' : ' fotos')); if (v) p.push(v + (v === 1 ? ' vídeo' : ' vídeos'));
+  return p.join(' e ');
 }
 function comoFoiHtml() {
   const gs = comoFoiGrupos(); if (!gs.length) return '';
   return `<div class="cab"><h2>📸 Como foi</h2></div><div class="dests${gs.length === 1 ? ' um' : ''}">${gs.map(g => {
     const dia = new Date(g.data + 'T12:00').toLocaleDateString('pt-BR', {day: '2-digit', month: '2-digit'});
-    return `<button class="dest foi" onclick="abreComoFoi('${g.id}',0)" aria-label="Ver as ${g.fotos.length} fotos de ${esc(g.titulo)}"><span class="fts">${g.fotos.slice(0, 10).map((f, j) => `<i class="${j ? '' : 'on'}" style="background-image:url('${esc(S.urls[f.path])}')"></i>`).join('')}</span>
+    return `<button class="dest foi" onclick="abreComoFoi('${g.id}',0)" aria-label="Ver ${contaFoi(g.fotos)} de ${esc(g.titulo)}"><span class="fts">${g.fotos.slice(0, 10).map((f, j) => `<i class="${j ? '' : 'on'}" style="background-image:url('${esc(S.urls[f.tipo === 'video' ? f.capa : f.path])}')"></i>`).join('')}</span>
       <span class="d-tag foi-tag">Aconteceu · ${dia}</span>
       <b>${esc(g.titulo)}</b><small>${ic('pin', 14)} ${esc(g.cidade)}</small>
-      <span class="d-pe"><span>${g.fotos.length} ${g.fotos.length === 1 ? 'foto' : 'fotos'}</span><span class="d-bt">Ver fotos ${ic('fwd', 16)}</span></span></button>`;
+      <span class="d-pe"><span>${contaFoi(g.fotos)}</span><span class="d-bt">Ver ${ic('fwd', 16)}</span></span></button>`;
   }).join('')}</div>`;
 }
 // Visualizador: passa as fotos do rolê (setas, arrastar ou teclado)
@@ -2957,7 +3019,7 @@ function abreComoFoi(id, k) {
     onkeydown="if(event.key==='Escape')fechaComoFoi();if(event.key==='ArrowRight')abreComoFoi('${id}',${S.foiVer.k + 1});if(event.key==='ArrowLeft')abreComoFoi('${id}',${S.foiVer.k - 1})"
     ontouchstart="S.foiX=event.touches[0].clientX" ontouchend="const d=event.changedTouches[0].clientX-S.foiX;if(Math.abs(d)>50)abreComoFoi('${id}',${S.foiVer.k}+(d<0?1:-1))">
     <div class="fv-top"><span><b>${esc(g.titulo)}</b><small>${S.foiVer.k + 1} de ${g.fotos.length}${f.curtidas ? ' · ♥ ' + f.curtidas : ''}</small></span><button class="fv-x" onclick="fechaComoFoi()" aria-label="Fechar">${ic('x', 22)}</button></div>
-    <img src="${esc(S.urls[f.path])}" alt="Foto ${S.foiVer.k + 1} de ${esc(g.titulo)}">
+    ${f.tipo === 'video' ? `<video src="${esc(S.urls[f.path])}" poster="${esc(S.urls[f.capa] || '')}" controls playsinline autoplay></video>` : `<img src="${esc(S.urls[f.path])}" alt="Foto ${S.foiVer.k + 1} de ${esc(g.titulo)}">`}
     ${g.fotos.length > 1 ? `<button class="fv-n fv-ant" onclick="abreComoFoi('${id}',${S.foiVer.k - 1})" aria-label="Foto anterior">${ic('back', 22)}</button><button class="fv-n fv-prox" onclick="abreComoFoi('${id}',${S.foiVer.k + 1})" aria-label="Próxima foto">${ic('fwd', 22)}</button>` : ''}
     <div class="fv-pe"><span class="fv-pts">${g.fotos.map((_, j) => `<i class="${j === S.foiVer.k ? 'on' : ''}"></i>`).join('')}</span>
     ${eu ? `<button class="sec" onclick="fechaComoFoi();abreAtividade('${id}')">Abrir o grupo</button>` : `<button onclick="fechaComoFoi();irRoles()">Quero ir no próximo!</button>`}</div></div>`);
