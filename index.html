@@ -240,6 +240,7 @@ body.off #offbar{display:block}
 .fv-n{position:absolute;top:50%;transform:translateY(-50%)}.fv-ant{left:10px}.fv-prox{right:10px}
 .fv-pe{position:absolute;bottom:0;left:0;right:0;display:grid;justify-items:center;gap:12px;padding:0 18px 22px}.fv-pe button{width:auto;padding:0 22px}
 .fv-pts{display:flex;gap:6px;flex-wrap:wrap;justify-content:center;max-width:90%}.fv-pts i{width:7px;height:7px;border-radius:50%;background:rgba(255,255,255,.3)}.fv-pts i.on{background:var(--lima)}
+.convfoi{display:grid;gap:6px;margin-top:14px;padding:12px 14px;border:1px dashed var(--lima);border-radius:12px;background:rgba(143,224,90,.06)}.convfoi b{display:flex;align-items:center;gap:6px}.convfoi .row{margin-top:4px}.convfoi .btn{display:inline-flex;align-items:center;justify-content:center;text-decoration:none}
 .dform{background:var(--card);border:1px solid var(--linha);border-radius:var(--r);padding:12px 14px;margin-top:16px}
 .dchk{display:flex;gap:10px;align-items:flex-start;margin:0;font-weight:400}.dchk input{width:auto;min-height:0;margin-top:4px}.dchk span{display:grid;gap:2px}.dchk small{color:var(--mudo)}
 .dthumbs{display:flex;gap:6px;flex-wrap:wrap;margin-top:8px}.dthumbs i{width:64px;height:64px;border-radius:10px;background:var(--card2) center/cover}
@@ -2355,6 +2356,7 @@ function pushDicaHtml() { // convite na tela Início, até a pessoa ativar ou di
 async function abreAtividade(id) {
   const a = S.acts.find(x => x.id === id); if (!a) return;
   if (a.interests.some(i => i.user_id === S.user.id)) { S.tab = 'atividades'; return abrirGrupo(id); }
+  if (!ativa(a) && a.status !== 'cancelado') return conviteFoi(a); // rolê que já passou: quem foi entra para postar as fotos
   fechaCanal(); fechaDm(); S.group = null; S.dm = null;
   Object.assign(S.f, {city: '', cat: '', dif: '', pub: ''}); S.tab = 'inicio'; render();
   setTimeout(() => { const c = $('at-' + id); if (c) { c.scrollIntoView({behavior: 'smooth', block: 'center'}); c.classList.add('brilha'); setTimeout(() => c.classList.remove('brilha'), 2600); } }, 120);
@@ -2398,6 +2400,39 @@ async function pushAutoReativa() {
     if (!error) S.pushOn = true;
   } catch (e) {}
 }
+// ---------- Convite para quem foi no rolê entrar depois e postar fotos e vídeos ----------
+const linkGrupo = id => location.origin + location.pathname + '?g=' + id;
+function conviteFoi(a) {
+  $('convfoi')?.remove();
+  const j = albumJanela(a), dia = a.event_date ? fd(a.event_date) : '';
+  const d = document.createElement('div');
+  d.id = 'convfoi'; d.className = 'modal'; d.setAttribute('role', 'dialog'); d.setAttribute('aria-modal', 'true');
+  d.innerHTML = j === 'aberto'
+    ? `<div class="card folha"><b style="font-size:1.15rem">Você foi no rolê?</b><p class="meta" style="margin:6px 0 0">“${esc(a.title)}”${dia ? ' · ' + dia : ''}</p>
+      <p style="margin:10px 0 0">Entre no grupo para postar suas fotos e vídeos. Elas aparecem em “Como foi” para a galera ver.</p>
+      <button class="full" style="margin-top:14px" data-a="ok">Eu fui! Entrar no grupo</button><button class="link" style="display:block;margin:10px auto 0" data-a="x">Agora não</button></div>`
+    : `<div class="card folha"><b>Este rolê já aconteceu</b><p class="meta" style="margin:6px 0 0">“${esc(a.title)}”${dia ? ' · ' + dia : ''}. O álbum de fotos já fechou.</p><button class="full" style="margin-top:14px" data-a="x">Ver os próximos rolês</button></div>`;
+  d.onclick = async e => { const ac = e.target.closest('[data-a]')?.dataset.a; if (!ac && e.target !== d) return; d.remove();
+    if (ac === 'ok') await entraQuemFoi(a.id); else irRoles(); };
+  document.body.append(d);
+}
+async function entraQuemFoi(id) {
+  const {error} = await sb.from('interests').insert({activity_id: id, user_id: S.user.id});
+  if (error && !/duplicate key/.test(error.message)) return toast('Não foi possível entrar: ' + pt(error.message), true);
+  await loadActs(); S.tab = 'atividades'; await abrirGrupo(id);
+  toast('Você entrou no grupo! Agora é só adicionar suas fotos e vídeos.');
+  setTimeout(() => $('album')?.scrollIntoView({behavior: 'smooth', block: 'center'}), 300);
+}
+async function copiaLinkGrupo(id) {
+  try { await navigator.clipboard.writeText(linkGrupo(id)); toast('Link copiado! Mande para quem foi no rolê.'); }
+  catch (e) { prompt('Copie o link do grupo:', linkGrupo(id)); }
+}
+function convidaFoiHtml(a) {
+  const txt = `Bora postar as fotos do rolê "${a.title}"? Entra no grupo pelo link e adiciona as tuas fotos e vídeos no álbum: ${linkGrupo(a.id)}`;
+  return `<div class="convfoi"><b>${ic('users', 16)} Alguém foi junto e não está no grupo?</b><span class="meta">Mande o link: a pessoa entra no grupo e posta as fotos e vídeos dela.</span>
+  <div class="row"><button class="sec" onclick="window.open('https://wa.me/?text=' + encodeURIComponent(this.dataset.t), '_blank')" data-t="${esc(txt)}">WhatsApp</button><button class="sec" onclick="copiaLinkGrupo('${a.id}')">Copiar link</button></div></div>`;
+}
+
 // Abre o grupo ou a conversa de uma notificação tocada
 async function abreLink(u) {
   try {
@@ -2857,7 +2892,7 @@ function albumCard(a) {
     const vid = f.tipo === 'video';
     return `<button class="foto${vid ? ' vid' : ''}" style="background-image:url('${esc(S.urls[vid ? f.capa : f.path] || '')}')" onclick="abreFoto('${f.id}')" aria-label="Abrir ${vid ? 'vídeo' : 'foto'} de ${esc(f.profiles?.name || 'alguém')}">${vid ? '<span class="play">▶</span>' : ''}${n ? `<span class="cur ${eu ? 'on' : ''}">♥ ${n}</span>` : ''}</button>`; }).join('')}</div>`
     : `<p class="meta" style="margin:10px 0 0">${j === 'aberto' ? 'Nenhuma foto ainda. Seja a primeira pessoa a compartilhar!' : 'Nenhuma foto neste álbum.'}</p>`;
-  return `<div class="card" id="album"><p class="meta" style="margin:0">${status}</p>${envio}${grade}
+  return `<div class="card" id="album"><p class="meta" style="margin:0">${status}</p>${envio}${grade}${j === 'aberto' ? convidaFoiHtml(a) : ''}
   <p class="meta" style="margin:12px 0 0;font-size:.78rem">Depois da atividade, as fotos e vídeos aparecem em “Como foi” no Início para a galera ver. Nos seus, você pode impedir isso.</p></div>`;
 }
 const albumHtml = a => `<h3 class="sec-t">Fotos do grupo</h3>${albumCard(a)}`;
