@@ -244,6 +244,8 @@ body.off #offbar{display:block}
 .dform{background:var(--card);border:1px solid var(--linha);border-radius:var(--r);padding:12px 14px;margin-top:16px}
 .dchk{display:flex;gap:10px;align-items:flex-start;margin:0;font-weight:400}.dchk input{width:auto;min-height:0;margin-top:4px}.dchk span{display:grid;gap:2px}.dchk small{color:var(--mudo)}
 .dthumbs{display:flex;gap:6px;flex-wrap:wrap;margin-top:8px}.dthumbs i{width:64px;height:64px;border-radius:10px;background:var(--card2) center/cover}
+.conv-av{display:flex;gap:10px;align-items:flex-start;margin:0 0 14px;padding:12px 14px;border:1px solid var(--lima);border-radius:14px;background:rgba(143,224,90,.1);text-align:left}.conv-av b{display:block}.conv-av .i{color:var(--lima);margin-top:2px}
+.conv-capa{height:150px;margin:-16px -16px 14px;border-radius:var(--r) var(--r) 0 0;position:relative}.conv-desc{white-space:pre-line;max-height:28vh;overflow:auto;margin:10px 0 0}
 .gdesc{display:block;width:100%;text-align:left;background:linear-gradient(135deg,rgba(143,224,90,.12),rgba(143,224,90,.03));border:1px solid rgba(143,224,90,.35);border-left:4px solid var(--lima);border-radius:var(--r);padding:14px 16px;margin:14px 0 6px;color:inherit}
 .gdesc .gd-t{display:flex;align-items:center;gap:6px;color:var(--lima);font-weight:800;font-size:.8rem;letter-spacing:.08em;text-transform:uppercase}.gdesc .gd-t span{color:var(--mudo);font-weight:600;text-transform:none;letter-spacing:0}
 .gdesc p{margin:8px 0 0;font-size:1.05rem;line-height:1.55;white-space:pre-line}.gdesc p.curta{display:-webkit-box;-webkit-line-clamp:5;-webkit-box-orient:vertical;overflow:hidden}.gdesc .link{margin-top:6px}
@@ -596,6 +598,7 @@ const IC = {
   cam: '<path d="M4 8h3l1.5-2.5h7L17 8h3v11H4z"/><circle cx="12" cy="13" r="3.2"/>',
   tree: '<path d="M12 3 6 11h3l-4 6h14l-4-6h3z"/><path d="M12 17v4"/>',
   fwd: '<path d="m9 5 7 7-7 7"/>',
+  share: '<path d="M12 15V4M8 7.5 12 3.5l4 4"/><path d="M6 11H5v9h14v-9h-1"/>',
   chat: '<path d="M4 5h16v11H10l-6 4z"/>',
   drop: '<path d="M12 3.5s6 6.2 6 10.7a6 6 0 0 1-12 0C6 9.7 12 3.5 12 3.5z"/>',
   tent: '<path d="M2.5 20h19M12 4.5 4 20M12 4.5 20 20M12 13l-3.2 7M12 13l3.2 7"/>',
@@ -863,7 +866,7 @@ function cardAtividade(a) {
   ${percChips(a)}
   ${a.meeting_point ? `<div class="meta" style="margin-top:6px">Encontro: ${esc(a.meeting_point)}</div>` : ''}
   ${a.description ? `<p class="desc">${esc(a.description)}</p>` : ''}
-  <div class="extra meta">${climaElegivel(a) === 'ok' ? `<span>${climaBox(a, true)}</span>` : ''}<span>${mapaLink(a)}</span>${temPerc(a) ? `<span><button class="link perc-l" onclick="verPercurso('${a.id}')">${ic('route', 16)} Ver percurso</button></span>` : ''}${mediaTxt(a) ? `<span>${mediaTxt(a)}</span>` : ''}</div>
+  <div class="extra meta">${climaElegivel(a) === 'ok' ? `<span>${climaBox(a, true)}</span>` : ''}<span>${mapaLink(a)}</span><span><button class="link perc-l" onclick="convidar('${a.id}')">${ic('share', 16)} Convidar</button></span>${temPerc(a) ? `<span><button class="link perc-l" onclick="verPercurso('${a.id}')">${ic('route', 16)} Ver percurso</button></span>` : ''}${mediaTxt(a) ? `<span>${mediaTxt(a)}</span>` : ''}</div>
   <div class="rodape"><span class="meta">${avatarMini(a.creator)}${esc(a.creator?.name || 'Alguém')}${notaCriador(a.creator_id)}</span>
   <span class="meta">${ic('users', 16)}${a.max_people ? ocup(a) + '/' + a.max_people : a.interests.length}${vagasTxt(a) ? ' · ' + vagasTxt(a) : ''}</span></div>
   ${fora ? `<button class="full sec" disabled>${a.publico === 'mulheres' ? 'Grupo só para mulheres' : 'Grupo só para homens'}</button>` : lotado ? (S.esperaOff ? '<button class="full sec" disabled>Lotado</button>' : naFila ? `<button class="full sec" onclick="esperaSair('${a.id}',this)">Na lista de espera · sair da lista</button><p class="meta" style="margin:6px 0 0;text-align:center">Se abrir uma vaga, você entra sozinho e recebe um aviso.</p>` : `<button class="full" onclick="esperaEntrar('${a.id}',this)">Lotado · entrar na lista de espera</button>`) : `<button class="full ${eu ? 'sec' : ''}" onclick="toggleInteresse('${a.id}',${eu},this)">${eu ? 'Sair do grupo' : 'Bora junto'}</button>`}
@@ -1281,6 +1284,7 @@ function telaGrupo() {
   <h2>${esc(a.title)}</h2>
   <div class="info"><span>${ic('pin', 16)}${cidadeTxt(a)}</span><span>${ic('cal', 16)}${dataTxt(a)}</span><span>${ic('users', 16)}${a.interests.length}${a.max_people ? '/' + a.max_people : ''} participante(s)</span>${pubTag(a)}</div>
   ${a.meeting_point ? `<div class="meta" style="margin-top:6px">Encontro: ${esc(a.meeting_point)}</div>` : ''}
+  ${ativa(a) ? `<button class="sec full" style="margin-top:12px" onclick="convidar('${a.id}')">${ic('share', 18)} Convidar para este rolê</button>` : ''}
   ${descGrupoHtml(a, dono)}
   ${statusFaixa(a)}${orgGrupoHtml(a)}${filaHtml(a)}${presencaGrupoHtml(a)}${compareceuHtml(a)}
   <div class="meta" style="margin-top:6px">${mapaLink(a)}</div>
@@ -1350,7 +1354,7 @@ function telaAuth() {
   return `<div class="entrada"><svg class="curvas" viewBox="0 0 400 300" aria-hidden="true"><path d="M122 40 122 44 120 49 118 52 115 56 111 59 106 61 101 62 96 62 91 62 88 62 84 63 80 65 76 67 71 68 65 69 60 68 55 66 50 64 47 60 44 57 42 53 40 48 39 44 39 40 41 36 43 32 46 29 49 26 52 23 56 21 59 18 62 15 66 13 70 11 75 11 80 11 85 12 89 14 93 15 97 17 101 18 106 19 111 21 116 24 119 27 121 31 122 36Z"/><path d="M165 40 163 49 160 57 155 65 149 72 141 78 132 81 122 83 112 84 103 84 95 85 88 87 80 90 71 93 61 96 50 98 39 96 29 93 21 87 14 81 8 73 4 65 1 57 -1 49 -1 40 1 32 6 24 12 17 18 11 25 6 31 1 38 -4 44 -10 52 -14 61 -17 70 -18 80 -17 89 -15 97 -12 105 -9 114 -7 123 -5 133 -2 142 2 151 7 158 14 163 22 165 31Z"/><path d="M207 40 205 53 200 66 193 77 184 88 172 96 158 102 142 105 128 106 114 106 103 107 92 110 80 115 67 120 52 124 35 126 19 125 4 119 -9 111 -19 101 -27 90 -34 78 -39 65 -42 53 -42 40 -38 28 -32 16 -23 6 -13 -3 -3 -11 7 -18 16 -26 26 -34 38 -41 51 -46 66 -47 80 -46 94 -43 106 -38 118 -34 131 -30 144 -27 159 -23 174 -17 187 -9 198 1 204 13 207 27Z"/><path d="M250 40 246 58 240 74 231 90 218 104 202 115 183 123 163 127 144 128 126 128 110 130 95 133 80 139 62 147 42 152 20 155 -1 153 -21 146 -38 135 -52 121 -63 106 -72 90 -79 74 -82 57 -82 40 -78 23 -69 8 -57 -5 -43 -17 -30 -28 -17 -38 -5 -49 9 -59 24 -68 42 -74 61 -77 80 -75 98 -70 115 -64 131 -58 147 -53 166 -49 185 -44 205 -37 223 -26 237 -12 246 4 250 22Z"/><path d="M292 40 288 62 280 83 269 102 253 120 233 134 209 143 184 148 159 150 137 150 118 152 99 157 80 164 58 173 33 181 6 184 -22 181 -47 172 -68 158 -85 141 -99 123 -110 103 -118 82 -123 61 -123 40 -117 19 -106 0 -91 -17 -74 -31 -58 -44 -42 -57 -26 -71 -9 -84 10 -95 32 -103 56 -106 80 -104 103 -98 124 -90 144 -83 164 -77 187 -71 211 -65 236 -56 258 -42 276 -25 287 -4 292 18Z"/><path d="M335 40 329 66 320 91 306 115 287 136 263 153 235 164 205 170 175 172 149 173 125 175 103 180 80 189 54 200 23 209 -9 213 -42 209 -72 199 -98 182 -118 162 -135 139 -148 115 -158 91 -164 66 -164 40 -157 15 -143 -8 -125 -28 -105 -46 -85 -61 -66 -77 -47 -93 -27 -109 -4 -122 23 -132 51 -135 80 -132 107 -125 132 -116 156 -107 181 -100 208 -94 238 -86 267 -75 294 -59 315 -38 329 -13 335 13Z"/><path d="M365 150 364 154 362 157 360 160 358 163 357 166 355 170 352 173 348 175 344 177 339 177 334 177 330 176 326 174 322 173 319 171 316 170 313 168 310 166 307 164 305 161 303 159 301 156 299 153 296 150 294 146 293 142 293 138 295 134 299 131 304 129 309 128 314 127 318 127 322 127 326 127 330 126 334 127 338 127 341 129 344 130 348 132 351 133 354 135 358 137 361 140 363 143 365 146Z"/><path d="M399 150 397 157 394 164 391 170 387 176 383 183 379 189 374 195 366 200 358 204 348 205 339 204 330 201 322 198 315 195 308 192 302 189 295 186 290 182 285 178 281 173 277 168 272 162 267 157 263 150 258 142 256 134 257 126 261 118 268 112 277 108 287 105 297 104 306 104 314 103 322 103 330 103 338 103 345 105 352 107 359 110 365 113 372 116 379 120 386 124 392 129 397 136 399 143Z"/><path d="M434 150 431 161 426 171 421 180 415 189 410 199 404 209 395 218 385 226 372 231 357 232 343 231 330 227 318 223 307 218 297 213 287 209 278 204 270 198 262 191 256 184 250 177 243 169 236 160 229 150 223 139 219 126 220 114 226 102 237 93 251 87 266 83 281 82 294 81 307 80 318 80 330 79 341 80 353 82 363 86 373 90 383 95 393 100 403 105 413 111 423 119 430 129 434 139Z"/><path d="M469 150 465 164 458 178 451 190 444 203 437 215 428 229 417 241 403 251 386 257 367 259 348 258 330 253 314 247 300 241 286 235 273 229 261 222 250 214 240 205 231 196 223 185 214 175 205 163 195 150 187 135 182 118 184 102 192 86 206 74 225 66 245 61 264 59 282 58 299 57 315 56 330 56 345 57 360 60 374 64 388 70 401 76 414 83 428 90 441 99 454 109 463 121 469 135Z"/><path d="M503 150 499 168 490 184 481 200 472 216 463 232 453 248 439 264 421 276 399 284 376 287 352 284 330 279 310 271 292 263 275 256 259 248 244 240 230 230 217 219 207 207 196 194 185 181 174 166 161 150 151 131 145 110 147 89 157 70 175 55 198 45 223 39 248 36 270 35 291 34 311 33 330 32 349 34 368 37 385 43 402 50 418 58 435 66 452 75 469 86 485 99 497 114 503 132Z"/></svg>
   <div class="cab-auth">${logo(88)}<h1>Bora <span>Junto</span></h1><p class="lema">Encontre gente para trilhas, cachoeiras e camping na Serra Gaúcha.</p>
   <div class="chips"><span>${ic('tree', 16)}Trilhas</span><span>${ic('drop', 16)}Cachoeiras</span><span>${ic('tent', 16)}Camping</span></div></div>
-  <div class="painel-w"><div class="painel auth"><div class="abas-auth" role="tablist"><button type="button" role="tab" aria-selected="${!cad}" class="${cad ? '' : 'on'}" onclick="${modo('login')}">Entrar</button><button type="button" role="tab" aria-selected="${cad}" class="${cad ? 'on' : ''}" onclick="${modo('cadastro')}">Criar conta</button></div>
+  <div class="painel-w"><div class="painel auth">${convitePendente() ? `<div class="conv-av" role="note">${ic('users', 20)}<span><b>Você foi convidado para um rolê!</b><span class="meta">${cad ? 'Crie sua conta e confirme o e-mail' : 'Entre na sua conta'}: o rolê abre direto para você.</span></span></div>` : ''}<div class="abas-auth" role="tablist"><button type="button" role="tab" aria-selected="${!cad}" class="${cad ? '' : 'on'}" onclick="${modo('login')}">Entrar</button><button type="button" role="tab" aria-selected="${cad}" class="${cad ? 'on' : ''}" onclick="${modo('cadastro')}">Criar conta</button></div>
   <form onsubmit="autentica(event)">
   ${cad ? '<label for="an">Nome</label><input id="an" required maxlength="60" autocomplete="name">' : ''}
   <label for="ae">E-mail</label><input id="ae" type="email" required autocomplete="email" inputmode="email" autocapitalize="none" placeholder="voce@email.com">
@@ -1368,7 +1372,7 @@ async function autentica(e) {
   const solta = trava(e.submitter);
   try {
     if (S.authMode === 'cadastro') {
-      const {data, error} = await sb.auth.signUp({email, password, options:{data:{name:$('an').value.trim(), terms_accepted_at: new Date().toISOString()}, emailRedirectTo: location.origin + location.pathname}});
+      const {data, error} = await sb.auth.signUp({email, password, options:{data:{name:$('an').value.trim(), terms_accepted_at: new Date().toISOString(), ...(convitePendente() ? {convite: convitePendente()} : {})}, emailRedirectTo: location.origin + location.pathname}});
       if (error) return say(pt(error.message), true);
       if (!data.session) { S.authMode = 'login'; say('Conta criada. Confirme seu e-mail (olhe também o spam) e depois entre.'); }
     } else {
@@ -2433,12 +2437,79 @@ function convidaFoiHtml(a) {
   <div class="row"><button class="sec" onclick="window.open('https://wa.me/?text=' + encodeURIComponent(this.dataset.t), '_blank')" data-t="${esc(txt)}">WhatsApp</button><button class="sec" onclick="copiaLinkGrupo('${a.id}')">Copiar link</button></div></div>`;
 }
 
+// ---------- Convite para um rolê: link que leva ao cadastro (quem não tem conta) ou direto ao rolê ----------
+const CONV_DIAS = 7, ehId = x => /^[0-9a-f-]{36}$/i.test(x || '');
+const linkConvite = id => linkGrupo(id) + '&c=1';
+const convitePendente = () => { const c = lsGet('bj_convite', null); return c && ehId(c.g) && Date.now() - c.t < CONV_DIAS * 864e5 ? c.g : null; };
+// Chegou pelo link: guarda o rolê até a pessoa criar a conta, confirmar o e-mail e entrar
+(() => {
+  const q = new URLSearchParams(location.search), g = q.get('g');
+  if (!q.get('c') || !ehId(g)) return;
+  lsSet('bj_convite', {g, t: Date.now()});
+  let usou = false; try { usou = Object.keys(localStorage).some(k => k.startsWith('bj_tour_')); } catch (e) {}
+  if (!usou) S.authMode = 'cadastro'; // neste aparelho ninguém entrou ainda
+})();
+// O e-mail pode ser confirmado em outro navegador: por isso o rolê também vai no cadastro
+function conviteGuardado() {
+  if (S.recovery) return null;
+  const p = convitePendente(); if (p) return p;
+  const m = S.user?.user_metadata?.convite;
+  return ehId(m) && !lsGet('bj_conv_' + S.user.id, 0) && Date.now() - new Date(S.user.created_at) < CONV_DIAS * 864e5 ? m : null;
+}
+async function abreConvite(id) {
+  try { localStorage.removeItem('bj_convite'); } catch (e) {}
+  lsSet('bj_conv_' + S.user.id, 1); S.veioConvite = true; S.edit = null;
+  const a = S.acts.find(x => x.id === id);
+  if (!a) { render(); return toast('Este rolê não está mais disponível. Veja os outros aqui no Início.', true); }
+  const eu = a.interests.some(i => i.user_id === S.user.id);
+  if (eu || !ativa(a)) { if (a.status === 'cancelado' && !eu) { render(); return toast('Este rolê foi cancelado. Veja os outros aqui no Início.', true); } return abreAtividade(id); }
+  await abreAtividade(id); // deixa o cartão do rolê à vista, atrás do convite
+  const lotado = a.max_people && ocup(a) >= a.max_people;
+  $('convite')?.remove();
+  const d = document.createElement('div');
+  d.id = 'convite'; d.className = 'modal'; d.setAttribute('role', 'dialog'); d.setAttribute('aria-modal', 'true'); d.setAttribute('aria-label', 'Convite para o rolê');
+  d.innerHTML = `<div class="card folha"><div class="conv-capa c-${a.category}" ${capaAttr(a)}><span class="tag">${CATS[a.category] || 'Atividade'}</span></div>
+    <p class="meta" style="margin:0">Você foi convidado para</p><h3 style="margin:2px 0 8px;font-size:1.3rem">${esc(a.title)}</h3>
+    <div class="info"><span>${ic('pin', 16)}${cidadeTxt(a)}</span><span>${ic('cal', 16)}${dataCurta(a)}</span><span>${ic('users', 16)}${a.interests.length}</span><span class="dif d-${a.difficulty}">${DIFS[a.difficulty] || ''}</span>${pubTag(a)}</div>
+    ${a.description ? `<p class="conv-desc">${esc(a.description)}</p>` : ''}
+    <button class="full" style="margin-top:16px" data-a="${lotado ? 'x' : 'ok'}">${lotado ? 'Lotado · ver a lista de espera' : 'Bora junto'}</button>${lotado ? '' : '<button class="link" style="display:block;margin:10px auto 0" data-a="x">Agora não</button>'}</div>`;
+  d.onclick = async e => {
+    const b = e.target.closest('[data-a]'); if (!b && e.target !== d) return;
+    if (b?.dataset.a !== 'ok') return d.remove();
+    d.remove(); await toggleInteresse(id, false, $('at-' + id)?.querySelector('.corpo > button.full'));
+    if (S.acts.find(x => x.id === id)?.interests.some(i => i.user_id === S.user.id)) { S.tab = 'atividades'; await abrirGrupo(id); scrollTo(0, 0); }
+  };
+  document.body.append(d);
+}
+function convidar(id) {
+  const a = S.acts.find(x => x.id === id); if (!a) return;
+  const url = linkConvite(id), txt = `Bora junto? 🌿 ${a.title} · ${a.city} · ${a.date_mode === 'definida' ? dataCurta(a) : 'data a combinar'}. Entra no rolê por aqui:`;
+  $('convidar')?.remove();
+  const d = document.createElement('div');
+  d.id = 'convidar'; d.className = 'modal'; d.setAttribute('role', 'dialog'); d.setAttribute('aria-modal', 'true'); d.setAttribute('aria-label', 'Convidar para o rolê');
+  d.innerHTML = `<div class="card folha"><b style="font-size:1.15rem">Convidar para o rolê</b><p class="meta" style="margin:4px 0 0">“${esc(a.title)}”</p>
+    <p style="margin:10px 0 0">Quem já tem conta cai direto no rolê. Quem não tem cria a conta e o rolê abre em seguida.</p>
+    <button class="full" style="margin-top:14px" data-a="zap">Enviar no WhatsApp</button>
+    <button class="sec full" style="margin-top:8px" data-a="copia">Copiar link</button>
+    ${navigator.share ? '<button class="sec full" style="margin-top:8px" data-a="mais">Outros aplicativos</button>' : ''}
+    <button class="link" style="display:block;margin:10px auto 0" data-a="x">Fechar</button></div>`;
+  d.onclick = async e => {
+    const ac = e.target.closest('[data-a]')?.dataset.a; if (!ac && e.target !== d) return;
+    if (ac === 'zap') window.open('https://wa.me/?text=' + encodeURIComponent(txt + ' ' + url), '_blank');
+    else if (ac === 'mais') { try { await navigator.share({title: a.title, text: txt, url}); } catch (x) { return; } }
+    else if (ac === 'copia') { try { await navigator.clipboard.writeText(url); toast('Link do rolê copiado!'); } catch (x) { prompt('Copie o link do rolê:', url); } }
+    d.remove();
+  };
+  document.body.append(d);
+}
+
 // Abre o grupo ou a conversa de uma notificação tocada
 async function abreLink(u) {
   try {
     const q = new URL(u, location.href).searchParams, g = q.get('g'), dm = q.get('dm');
     history.replaceState(null, '', location.pathname);
     if (!S.user) return;
+    if (g && q.get('c')) return await abreConvite(g);
     if (g && S.acts.some(a => a.id === g)) { S.edit = null; await abreAtividade(g); }
     else if (dm) { S.tab = 'conversas'; S.edit = null; await abrirConversa(dm); }
     else if (q.get('ativar')) { lsSet('bj_push_conv', 0); setTimeout(() => convitePush('email'), 600); }
@@ -3087,7 +3158,7 @@ sb.auth.onAuthStateChange((_ev, session) => {
   // setTimeout evita travar o Supabase ao fazer consultas dentro deste evento
   setTimeout(async () => {
     try {
-      if (S.user) { await loadProfile(); await loadBlocks(); await loadNotifs(); assinaNotif(); loadPontos(); await loadActs(); await loadDms(); assinaDm(); await loadDestaques(); await loadMinhasPres(); loadHist(S.user.id); await pushEstado(); if (!S.pushOn && !lsGet('bj_push_off_' + S.user.id, 0)) await pushAutoReativa(); badgeIcone(); if (location.search) setTimeout(() => abreLink(location.href), 50); if (S.tour == null && !lsGet('bj_tour_' + S.user.id, 0)) S.tour = 0; } else { S.tour = null; S.profile = null; S.acts = []; S.notifs = []; S.dms = []; S.dm = null; S.parts = {}; fechaDm(); if (S.dmtCanal) { sb.removeChannel(S.dmtCanal); S.dmtCanal = null; } if (S.notifCanal) { sb.removeChannel(S.notifCanal); S.notifCanal = null; } }
+      if (S.user) { await loadProfile(); await loadBlocks(); await loadNotifs(); assinaNotif(); loadPontos(); await loadActs(); await loadDms(); assinaDm(); await loadDestaques(); await loadMinhasPres(); loadHist(S.user.id); await pushEstado(); if (!S.pushOn && !lsGet('bj_push_off_' + S.user.id, 0)) await pushAutoReativa(); badgeIcone(); const conv = /[?&]c=1/.test(location.search) ? null : conviteGuardado(); if (location.search) setTimeout(() => abreLink(location.href), 50); if (conv) setTimeout(() => abreConvite(conv), 60); if (S.tour == null && !conv && !/[?&]c=1/.test(location.search) && !$('convite') && !S.veioConvite && !lsGet('bj_tour_' + S.user.id, 0)) S.tour = 0; } else { S.tour = null; S.profile = null; S.acts = []; S.notifs = []; S.dms = []; S.dm = null; S.parts = {}; fechaDm(); if (S.dmtCanal) { sb.removeChannel(S.dmtCanal); S.dmtCanal = null; } if (S.notifCanal) { sb.removeChannel(S.notifCanal); S.notifCanal = null; } }
     } catch (e) { toast('Erro ao carregar: ' + pt(e.message), true); }
     render();
   }, 0);
