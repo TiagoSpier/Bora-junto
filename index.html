@@ -246,6 +246,7 @@ body.off #offbar{display:block}
 .dthumbs{display:flex;gap:6px;flex-wrap:wrap;margin-top:8px}.dthumbs i{width:64px;height:64px;border-radius:10px;background:var(--card2) center/cover}
 .conv-av{display:flex;gap:10px;align-items:flex-start;margin:0 0 14px;padding:12px 14px;border:1px solid var(--lima);border-radius:14px;background:rgba(143,224,90,.1);text-align:left}.conv-av b{display:block}.conv-av .i{color:var(--lima);margin-top:2px}
 .conv-capa{height:150px;margin:-16px -16px 14px;border-radius:var(--r) var(--r) 0 0;position:relative}.conv-desc{white-space:pre-line;max-height:28vh;overflow:auto;margin:10px 0 0}
+.pedido{border-top:1px solid var(--linha);margin-top:12px;padding-top:8px}.pedido .row{margin-top:6px}
 .gdesc{display:block;width:100%;text-align:left;background:linear-gradient(135deg,rgba(143,224,90,.12),rgba(143,224,90,.03));border:1px solid rgba(143,224,90,.35);border-left:4px solid var(--lima);border-radius:var(--r);padding:14px 16px;margin:14px 0 6px;color:inherit}
 .gdesc .gd-t{display:flex;align-items:center;gap:6px;color:var(--lima);font-weight:800;font-size:.8rem;letter-spacing:.08em;text-transform:uppercase}.gdesc .gd-t span{color:var(--mudo);font-weight:600;text-transform:none;letter-spacing:0}
 .gdesc p{margin:8px 0 0;font-size:1.05rem;line-height:1.55;white-space:pre-line}.gdesc p.curta{display:-webkit-box;-webkit-line-clamp:5;-webkit-box-orient:vertical;overflow:hidden}.gdesc .link{margin-top:6px}
@@ -473,7 +474,7 @@ const PUBS = {todos:'Todos', mulheres:'Só mulheres', homens:'Só homens'};
 const GENEROS = {mulher:'Mulher', homem:'Homem'};
 const PUB_DE = {mulher:'mulheres', homem:'homens'};
 const podeEntrar = a => !a.publico || a.publico === 'todos' || PUB_DE[S.profile?.genero] === a.publico;
-const pubTag = a => a.publico && a.publico !== 'todos' ? `<span class="pub">${ic('users', 14)}${PUBS[a.publico]}</span>` : '';
+const pubTag = a => (a.privado ? `<span class="pub">${ic('lock', 14)}Privado</span>` : '') + (a.publico && a.publico !== 'todos' ? `<span class="pub">${ic('users', 14)}${PUBS[a.publico]}</span>` : '');
 // ====== O QUE LEVAR: COLE AQUI SEUS LINKS DE AFILIADO DO MERCADO LIVRE ======
 // Cada item tem: n = nome que aparece, b = o que buscar no Mercado Livre, l = seu link de afiliado.
 // Enquanto "l" estiver vazio (''), o botão abre uma busca normal no Mercado Livre (sem comissão).
@@ -598,6 +599,7 @@ const IC = {
   cam: '<path d="M4 8h3l1.5-2.5h7L17 8h3v11H4z"/><circle cx="12" cy="13" r="3.2"/>',
   tree: '<path d="M12 3 6 11h3l-4 6h14l-4-6h3z"/><path d="M12 17v4"/>',
   fwd: '<path d="m9 5 7 7-7 7"/>',
+  lock: '<rect x="5" y="11" width="14" height="9.5" rx="2.5"/><path d="M8.5 11V8a3.5 3.5 0 0 1 7 0v3"/>',
   share: '<path d="M12 15V4M8 7.5 12 3.5l4 4"/><path d="M6 11H5v9h14v-9h-1"/>',
   chat: '<path d="M4 5h16v11H10l-6 4z"/>',
   drop: '<path d="M12 3.5s6 6.2 6 10.7a6 6 0 0 1-12 0C6 9.7 12 3.5 12 3.5z"/>',
@@ -661,7 +663,7 @@ function pt(m) {
     ['same as the old','A nova senha precisa ser diferente da antiga.'],['rate limit','Muitas tentativas. Aguarde alguns minutos e tente de novo.'],
     ['For security purposes','Muitas tentativas. Aguarde um minuto e tente de novo.'],['Failed to fetch','Sem conexão com a internet. Tente de novo.'],
     ['NetworkError','Sem conexão com a internet. Tente de novo.'],['row-level security','Você não tem permissão para fazer isso.'],
-    ['duplicate key','Isso já existe.'],['LOTADO','Esta atividade está lotada.'],['REMOVIDO','O organizador removeu você deste grupo.'],['EVENTO_CANCELADO','Esta atividade foi cancelada pelo organizador.'],['JWT expired','Sua sessão expirou. Entre de novo.'],['VOLTA_PASSADA','O horário de volta precisa ser no futuro.'],['VOLTA_LONGE','O horário de volta pode ser no máximo 7 dias à frente.'],['seg_','O alerta de segurança ainda não foi ativado no banco de dados.'],['GENERO_TRAVADO','Seu gênero já foi salvo. Para alterar, fale com o suporte.'],['GENERO_FALTA','Informe seu gênero no perfil para isso.'],['SO_MULHERES','Este grupo é só para mulheres.'],['SO_HOMENS','Este grupo é só para homens.'],['PUBLICO_CRIADOR','Você só pode restringir o grupo para o seu próprio gênero.'],['PUBLICO_MEMBROS','Já tem gente no grupo que não se encaixa nessa restrição.'],['genero','O filtro de gênero ainda não foi ativado no banco de dados.'],['publico','O filtro de gênero ainda não foi ativado no banco de dados.'],['ALBUM_LIMITE','Você já enviou 10 fotos nesta atividade.'],['ALBUM_FECHADO','O envio de fotos deste álbum está fechado.'],['ALBUM_SEM_DATA','O álbum abre quando a data da atividade for definida.'],['Bucket not found','O álbum de fotos ainda não foi ativado no banco de dados.'],['album_','O álbum de fotos ainda não foi ativado no banco de dados.']];
+    ['duplicate key','Isso já existe.'],['LOTADO','Esta atividade está lotada.'],['PRIVADO','Este rolê é privado: peça para entrar e aguarde o organizador aceitar.'],['REMOVIDO','O organizador removeu você deste grupo.'],['EVENTO_CANCELADO','Esta atividade foi cancelada pelo organizador.'],['JWT expired','Sua sessão expirou. Entre de novo.'],['VOLTA_PASSADA','O horário de volta precisa ser no futuro.'],['VOLTA_LONGE','O horário de volta pode ser no máximo 7 dias à frente.'],['seg_','O alerta de segurança ainda não foi ativado no banco de dados.'],['GENERO_TRAVADO','Seu gênero já foi salvo. Para alterar, fale com o suporte.'],['GENERO_FALTA','Informe seu gênero no perfil para isso.'],['SO_MULHERES','Este grupo é só para mulheres.'],['SO_HOMENS','Este grupo é só para homens.'],['PUBLICO_CRIADOR','Você só pode restringir o grupo para o seu próprio gênero.'],['PUBLICO_MEMBROS','Já tem gente no grupo que não se encaixa nessa restrição.'],['genero','O filtro de gênero ainda não foi ativado no banco de dados.'],['publico','O filtro de gênero ainda não foi ativado no banco de dados.'],['ALBUM_LIMITE','Você já enviou 10 fotos nesta atividade.'],['ALBUM_FECHADO','O envio de fotos deste álbum está fechado.'],['ALBUM_SEM_DATA','O álbum abre quando a data da atividade for definida.'],['Bucket not found','O álbum de fotos ainda não foi ativado no banco de dados.'],['album_','O álbum de fotos ainda não foi ativado no banco de dados.']];
   for (const [k, v] of t) if (m.includes(k)) return v;
   return 'Algo deu errado. Tente de novo. (' + m + ')';
 }
@@ -869,7 +871,7 @@ function cardAtividade(a) {
   <div class="extra meta">${climaElegivel(a) === 'ok' ? `<span>${climaBox(a, true)}</span>` : ''}<span>${mapaLink(a)}</span><span><button class="link perc-l" onclick="convidar('${a.id}')">${ic('share', 16)} Convidar</button></span>${temPerc(a) ? `<span><button class="link perc-l" onclick="verPercurso('${a.id}')">${ic('route', 16)} Ver percurso</button></span>` : ''}${mediaTxt(a) ? `<span>${mediaTxt(a)}</span>` : ''}</div>
   <div class="rodape"><span class="meta">${avatarMini(a.creator)}${esc(a.creator?.name || 'Alguém')}${notaCriador(a.creator_id)}</span>
   <span class="meta">${ic('users', 16)}${a.max_people ? ocup(a) + '/' + a.max_people : a.interests.length}${vagasTxt(a) ? ' · ' + vagasTxt(a) : ''}</span></div>
-  ${fora ? `<button class="full sec" disabled>${a.publico === 'mulheres' ? 'Grupo só para mulheres' : 'Grupo só para homens'}</button>` : lotado ? (S.esperaOff ? '<button class="full sec" disabled>Lotado</button>' : naFila ? `<button class="full sec" onclick="esperaSair('${a.id}',this)">Na lista de espera · sair da lista</button><p class="meta" style="margin:6px 0 0;text-align:center">Se abrir uma vaga, você entra sozinho e recebe um aviso.</p>` : `<button class="full" onclick="esperaEntrar('${a.id}',this)">Lotado · entrar na lista de espera</button>`) : `<button class="full ${eu ? 'sec' : ''}" onclick="toggleInteresse('${a.id}',${eu},this)">${eu ? 'Sair do grupo' : 'Bora junto'}</button>`}
+  ${fora ? `<button class="full sec" disabled>${a.publico === 'mulheres' ? 'Grupo só para mulheres' : 'Grupo só para homens'}</button>` : a.privado && !eu && !dono ? pedirHtml(a) : lotado ? (S.esperaOff ? '<button class="full sec" disabled>Lotado</button>' : naFila ? `<button class="full sec" onclick="esperaSair('${a.id}',this)">Na lista de espera · sair da lista</button><p class="meta" style="margin:6px 0 0;text-align:center">Se abrir uma vaga, você entra sozinho e recebe um aviso.</p>` : `<button class="full" onclick="esperaEntrar('${a.id}',this)">Lotado · entrar na lista de espera</button>`) : `<button class="full ${eu ? 'sec' : ''}" onclick="toggleInteresse('${a.id}',${eu},this)">${eu ? 'Sair do grupo' : 'Bora junto'}</button>`}
   </div></article>`;
 }
 const lista = (arr, vazio) => arr.length ? arr.map(cardAtividade).join('') : vazio;
@@ -1047,6 +1049,8 @@ function telaCriar() {
   <label for="mx">Máximo de participantes (opcional)</label><input id="mx" type="number" min="2" max="200" inputmode="numeric" value="${a.max_people || ''}" placeholder="Deixe vazio para sem limite">
   <label for="pu">Quem pode participar</label><select id="pu">${opts(PUBS, a.publico || 'todos')}</select>
   <p class="meta" style="margin:4px 0 0">Em "Só mulheres" ou "Só homens", só entra quem informou esse gênero no perfil.</p>
+  <label for="en">Entrada no grupo</label><select id="en"><option value="aberto" ${a.privado ? '' : 'selected'}>Aberto: qualquer pessoa entra na hora</option><option value="privado" ${a.privado ? 'selected' : ''}>Privado: só entra quem eu aceitar</option></select>
+  <p class="meta" style="margin:4px 0 0">No privado, o rolê continua aparecendo no Início, mas a pessoa pede para entrar e você aceita ou recusa.${ed && a.privado ? ' Se mudar para aberto, quem já pediu entra na hora, até o limite de vagas.' : ''}</p>
   <label for="dm">Data</label><select id="dm" onchange="$('dw').style.display=this.value==='definida'?'block':'none'">
     <option value="a_combinar" ${a.date_mode !== 'definida' ? 'selected' : ''}>A combinar com o grupo</option>
     <option value="definida" ${a.date_mode === 'definida' ? 'selected' : ''}>Data definida</option></select>
@@ -1464,6 +1468,7 @@ async function criar(e) {
   if (temDestaque) campos.destaque = $('dq').checked;
   else if ($('dq').checked) return falha('O destaque ainda não está ativo no banco (falta rodar o destaque.sql no Supabase). Desmarque para publicar.');
   if (campos.destaque && modo !== 'definida') return falha('Para destacar no Início, escolha uma data definida.');
+  campos.privado = $('en').value === 'privado';
   campos.publico = $('pu').value;
   if (campos.publico === 'todos' && !S.acts.some(x => 'publico' in x)) delete campos.publico; // banco ainda sem o filtro: não quebra a criação
   if (campos.publico !== 'todos') {
@@ -1512,6 +1517,7 @@ async function excluir(id) {
 }
 async function toggleInteresse(id, jaTem, btn) {
   const at = S.acts.find(x => x.id === id);
+  if (!jaTem && at?.privado && at.creator_id !== S.user.id) return pedirEntrar(id, btn);
   if (!jaTem && at && at.publico && at.publico !== 'todos') {
     if (!S.profile?.genero && !await escolheGenero(`Este grupo é só para ${at.publico}. Para entrar, informe seu gênero.`)) return;
     if (!podeEntrar(at)) { render(); return toast(at.publico === 'mulheres' ? 'Este grupo é só para mulheres.' : 'Este grupo é só para homens.', true); }
@@ -1646,6 +1652,7 @@ function pessoaHtml() {
   const gA = S.acts.find(x => x.id === S.group);
   const podeRemover = !eu && gA && gA.creator_id === S.user.id && gA.interests.some(i => i.user_id === uid);
   if (eu) acao = `<button class="full" onclick="go('perfil')">Editar meu perfil</button>`;
+  else if (gA?.privado && gA.creator_id === S.user.id && S.fila.some(f => f.user_id === uid)) acao = `<p class="meta">Pediu para entrar neste rolê.</p><div class="row" style="margin-bottom:10px"><button class="sec" onclick="respondePedido('${gA.id}','${uid}',false,this)">Recusar</button><button ${gA.max_people && ocup(gA) >= gA.max_people ? 'disabled' : ''} onclick="respondePedido('${gA.id}','${uid}',true,this)">Aceitar</button></div>`;
   else if (S.dmOff) acao = '';
   else if (!t || (t.status === 'recusada' && t.user_b === S.user.id)) acao = `<button class="full" onclick="pedirConversa('${uid}',this)">${ic('chat', 18)} Chamar para conversa privada</button><p class="meta">A conversa só abre se a pessoa aceitar.</p>`;
   else if (t.status === 'aceita') acao = `<button class="full" onclick="abrirConversa('${t.id}')">${ic('chat', 18)} Abrir conversa privada</button>`;
@@ -1916,6 +1923,48 @@ async function esperaEntrar(id, btn) {
   const dentro = S.acts.find(x => x.id === id)?.interests.some(i => i.user_id === S.user.id);
   toast(dentro ? 'Tinha uma vaga livre: você já entrou no grupo! 🎉' : `Você está na lista de espera (${data}º). Se abrir uma vaga, você entra sozinho e recebe um aviso.`);
 }
+// ---------- Rolê privado: pedir para entrar, e o organizador aceita ou recusa (role-privado.sql) ----------
+function pedirHtml(a) {
+  if (S.espera.has(a.id)) return `<button class="full sec" onclick="cancelaPedido('${a.id}',this)">Pedido enviado · cancelar</button><p class="meta" style="margin:6px 0 0;text-align:center">Você recebe um aviso quando o organizador responder.</p>`;
+  const cheio = a.max_people && ocup(a) >= a.max_people;
+  return `<button class="full" onclick="pedirEntrar('${a.id}',this)">${ic('lock', 18)} Pedir para entrar</button><p class="meta" style="margin:6px 0 0;text-align:center">${cheio ? 'As vagas estão ocupadas agora, mas você pode deixar o pedido.' : 'O organizador aceita quem entra neste rolê.'}</p>`;
+}
+async function pedirEntrar(id, btn) {
+  const at = S.acts.find(x => x.id === id);
+  if (S.espera.has(id)) return toast('Seu pedido já foi enviado. Aguarde a resposta do organizador.');
+  if (at?.publico && at.publico !== 'todos' && !S.profile?.genero && !await escolheGenero(`Este grupo é só para ${at.publico}. Para pedir para entrar, informe seu gênero.`)) return;
+  const solta = btn ? trava(btn) : () => {};
+  const {error} = await sb.rpc('espera_entrar', {atividade: id});
+  if (error) { solta(); return toast('Não foi possível pedir para entrar: ' + pt(error.message), true); }
+  await loadActs(); await loadEspera(); render();
+  const dentro = S.acts.find(x => x.id === id)?.interests.some(i => i.user_id === S.user.id);
+  toast(dentro ? 'Você entrou no grupo!' : 'Pedido enviado! Você recebe um aviso quando o organizador responder.');
+  setTimeout(() => convitePush('grupo'), 900);
+}
+async function cancelaPedido(id, btn) {
+  const solta = trava(btn);
+  const {error} = await sb.rpc('espera_sair', {atividade: id});
+  if (error) { solta(); return toast('Erro: ' + pt(error.message), true); }
+  S.espera.delete(id); render(); toast('Pedido cancelado.');
+}
+async function respondePedido(id, uid, aceitar, btn) {
+  const nome = S.parts[uid]?.name || 'esta pessoa';
+  if (!aceitar && !await confirma(`Recusar o pedido de ${nome}? A pessoa recebe um aviso.`, 'Recusar', true)) return;
+  const solta = trava(btn);
+  const {error} = await sb.rpc('pedido_responder', {atividade: id, pessoa: uid, aceitar});
+  if (error) { solta(); return toast(/LOTADO/.test(error.message) ? 'As vagas já estão ocupadas. Abra mais uma vaga para aceitar.' : 'Não foi possível responder: ' + pt(error.message), true); }
+  S.verP = null; await loadActs(); await Promise.all([loadParts(S.acts.find(x => x.id === id)), loadFila(id), loadPresG(id)]); render(); renderChat();
+  toast(aceitar ? `${nome} entrou no grupo!` : 'Pedido recusado.');
+}
+function pedidosHtml(a) {
+  const n = S.fila.length, cheio = a.max_people && ocup(a) >= a.max_people;
+  return `<h3 class="sec-t">Pedidos para entrar${n ? ` (${n})` : ''}</h3><div class="card"><p class="meta" style="margin:0">${ic('lock', 14)} Rolê privado: só entra quem você aceitar.${a.max_people ? ` Vagas ocupadas: <b>${ocup(a)} de ${a.max_people}</b>, contando você.` : ''}</p>
+    ${n ? S.fila.map(f => { const p = S.parts[f.user_id] || {name: f.nome};
+      return `<div class="pedido"><button class="pessoa" onclick="verPessoa('${f.user_id}')">${avatarEl(p, 'pav')}<span><b>${esc(p.name || 'Sem nome')}</b><span class="meta">${p.city ? esc(p.city) + ' · ' : ''}ver perfil</span></span>${ic('fwd', 18)}</button>
+      <div class="row"><button class="sec" onclick="respondePedido('${a.id}','${f.user_id}',false,this)">Recusar</button><button ${cheio ? 'disabled' : ''} onclick="respondePedido('${a.id}','${f.user_id}',true,this)">Aceitar</button></div></div>`; }).join('')
+      : '<p class="meta" style="margin:10px 0 0">Nenhum pedido por enquanto. Quando alguém pedir, você recebe um aviso.</p>'}
+    ${cheio ? `<p class="meta" style="margin:12px 0 8px">As vagas estão completas.${n ? ' Para aceitar mais alguém, abra outra vaga.' : ''}</p><button class="sec full" onclick="abrirVagas('${a.id}',1,this)">+1 vaga</button>` : ''}</div>`;
+}
 async function esperaSair(id, btn) {
   const solta = trava(btn);
   const {error} = await sb.rpc('espera_sair', {atividade: id});
@@ -1958,12 +2007,13 @@ function compareceuHtml(a) {
 S.fila = [];
 async function loadFila(id) {
   const a = S.acts.find(x => x.id === id); S.fila = [];
-  if (!a || a.creator_id !== S.user.id || !a.max_people) return;
+  if (!a || a.creator_id !== S.user.id || (!a.max_people && !a.privado)) return;
   const {data, error} = await sb.rpc('espera_lista', {atividade: id});
   if (!error) S.fila = data || [];
+  if (a.privado && S.fila.length) await loadParts({interests: S.fila});
 }
 async function abrirVagas(id, qtd, btn) {
-  const fila = S.fila.length, entra = Math.min(qtd, fila);
+  const fila = S.acts.find(x => x.id === id)?.privado ? 0 : S.fila.length, entra = Math.min(qtd, fila);
   if (!await confirma(`Abrir ${qtd === 1 ? '1 vaga' : qtd + ' vagas'}?` + (entra ? ` ${entra === 1 ? 'A primeira pessoa da fila entra' : `As ${entra} primeiras pessoas da fila entram`} no grupo na hora e ${entra === 1 ? 'recebe' : 'recebem'} um aviso.` : ''), 'Abrir vagas')) return;
   const solta = trava(btn);
   const {data, error} = await sb.rpc('vagas_abrir', {atividade: id, qtd});
@@ -1972,6 +2022,7 @@ async function abrirVagas(id, qtd, btn) {
   toast(`Pronto! Agora são ${data} vagas.` + (entra ? ` ${entra === 1 ? '1 pessoa entrou' : entra + ' pessoas entraram'} no grupo.` : ''));
 }
 function filaHtml(a) {
+  if (a.privado && a.creator_id === S.user.id && a.status !== 'cancelado') return pedidosHtml(a);
   if (a.creator_id !== S.user.id || !a.max_people || a.status === 'cancelado') return '';
   const livres = Math.max(0, a.max_people - ocup(a)), n = S.fila.length;
   if (!n && livres) return '';
@@ -1989,7 +2040,7 @@ function removerDoGrupo(uid) {
   const d = document.createElement('div');
   d.className = 'modal'; d.style.zIndex = 30; d.setAttribute('role', 'dialog'); d.setAttribute('aria-modal', 'true'); d.setAttribute('aria-label', 'Remover do grupo');
   d.innerHTML = `<div class="card folha"><b style="font-size:1.05rem">Remover ${esc(p.name || 'esta pessoa')} do grupo?</b>
-    <p class="meta" style="margin:6px 0 0">A pessoa sai do grupo e do chat, recebe um aviso e a vaga vai para o próximo da lista de espera.</p>
+    <p class="meta" style="margin:6px 0 0">A pessoa sai do grupo e do chat, recebe um aviso e a vaga ${a.privado ? 'fica livre para você aceitar outra pessoa' : 'vai para o próximo da lista de espera'}.</p>
     <label for="rmot">Motivo (opcional, a pessoa vai ver)</label><input id="rmot" maxlength="140" placeholder="Ex.: entrou por engano, vagas eram para amigos">
     <label style="display:flex;gap:10px;align-items:center;margin-top:12px;font-weight:500"><input type="checkbox" id="rimp" style="width:auto;min-height:0"> Não deixar entrar de novo nesta atividade</label>
     <p class="meta" style="margin:4px 0 0">Se foi só um engano, deixe desmarcado: a pessoa poderá voltar se quiser.</p>
@@ -2414,13 +2465,14 @@ function conviteFoi(a) {
   d.innerHTML = j === 'aberto'
     ? `<div class="card folha"><b style="font-size:1.15rem">Você foi no rolê?</b><p class="meta" style="margin:6px 0 0">“${esc(a.title)}”${dia ? ' · ' + dia : ''}</p>
       <p style="margin:10px 0 0">Entre no grupo para postar suas fotos e vídeos. Elas aparecem em “Como foi” para a galera ver.</p>
-      <button class="full" style="margin-top:14px" data-a="ok">Eu fui! Entrar no grupo</button><button class="link" style="display:block;margin:10px auto 0" data-a="x">Agora não</button></div>`
+      <button class="full" style="margin-top:14px" data-a="ok">${a.privado ? 'Eu fui! Pedir para entrar' : 'Eu fui! Entrar no grupo'}</button><button class="link" style="display:block;margin:10px auto 0" data-a="x">Agora não</button></div>`
     : `<div class="card folha"><b>Este rolê já aconteceu</b><p class="meta" style="margin:6px 0 0">“${esc(a.title)}”${dia ? ' · ' + dia : ''}. O álbum de fotos já fechou.</p><button class="full" style="margin-top:14px" data-a="x">Ver os próximos rolês</button></div>`;
   d.onclick = async e => { const ac = e.target.closest('[data-a]')?.dataset.a; if (!ac && e.target !== d) return; d.remove();
     if (ac === 'ok') await entraQuemFoi(a.id); else irRoles(); };
   document.body.append(d);
 }
 async function entraQuemFoi(id) {
+  if (S.acts.find(x => x.id === id)?.privado) return pedirEntrar(id);
   const {error} = await sb.from('interests').insert({activity_id: id, user_id: S.user.id});
   if (error && !/duplicate key/.test(error.message)) return toast('Não foi possível entrar: ' + pt(error.message), true);
   await loadActs(); S.tab = 'atividades'; await abrirGrupo(id);
@@ -2464,7 +2516,7 @@ async function abreConvite(id) {
   const eu = a.interests.some(i => i.user_id === S.user.id);
   if (eu || !ativa(a)) { if (a.status === 'cancelado' && !eu) { render(); return toast('Este rolê foi cancelado. Veja os outros aqui no Início.', true); } return abreAtividade(id); }
   await abreAtividade(id); // deixa o cartão do rolê à vista, atrás do convite
-  const lotado = a.max_people && ocup(a) >= a.max_people;
+  const pediu = a.privado && S.espera.has(id), lotado = !a.privado && a.max_people && ocup(a) >= a.max_people;
   $('convite')?.remove();
   const d = document.createElement('div');
   d.id = 'convite'; d.className = 'modal'; d.setAttribute('role', 'dialog'); d.setAttribute('aria-modal', 'true'); d.setAttribute('aria-label', 'Convite para o rolê');
@@ -2472,7 +2524,7 @@ async function abreConvite(id) {
     <p class="meta" style="margin:0">Você foi convidado para</p><h3 style="margin:2px 0 8px;font-size:1.3rem">${esc(a.title)}</h3>
     <div class="info"><span>${ic('pin', 16)}${cidadeTxt(a)}</span><span>${ic('cal', 16)}${dataCurta(a)}</span><span>${ic('users', 16)}${a.interests.length}</span><span class="dif d-${a.difficulty}">${DIFS[a.difficulty] || ''}</span>${pubTag(a)}</div>
     ${a.description ? `<p class="conv-desc">${esc(a.description)}</p>` : ''}
-    <button class="full" style="margin-top:16px" data-a="${lotado ? 'x' : 'ok'}">${lotado ? 'Lotado · ver a lista de espera' : 'Bora junto'}</button>${lotado ? '' : '<button class="link" style="display:block;margin:10px auto 0" data-a="x">Agora não</button>'}</div>`;
+    <button class="full" style="margin-top:16px" data-a="${lotado || pediu ? 'x' : 'ok'}">${lotado ? 'Lotado · ver a lista de espera' : pediu ? 'Pedido enviado, aguardando resposta' : a.privado ? 'Pedir para entrar' : 'Bora junto'}</button>${a.privado && !pediu ? '<p class="meta" style="margin:8px 0 0;text-align:center">O organizador aceita quem entra neste rolê.</p>' : ''}${lotado || pediu ? '' : '<button class="link" style="display:block;margin:10px auto 0" data-a="x">Agora não</button>'}</div>`;
   d.onclick = async e => {
     const b = e.target.closest('[data-a]'); if (!b && e.target !== d) return;
     if (b?.dataset.a !== 'ok') return d.remove();
@@ -2488,7 +2540,7 @@ function convidar(id) {
   const d = document.createElement('div');
   d.id = 'convidar'; d.className = 'modal'; d.setAttribute('role', 'dialog'); d.setAttribute('aria-modal', 'true'); d.setAttribute('aria-label', 'Convidar para o rolê');
   d.innerHTML = `<div class="card folha"><b style="font-size:1.15rem">Convidar para o rolê</b><p class="meta" style="margin:4px 0 0">“${esc(a.title)}”</p>
-    <p style="margin:10px 0 0">Quem já tem conta cai direto no rolê. Quem não tem cria a conta e o rolê abre em seguida.</p>
+    <p style="margin:10px 0 0">Quem já tem conta cai direto no rolê. Quem não tem cria a conta e o rolê abre em seguida.${a.privado ? ' Como o rolê é privado, a pessoa ainda precisa ser aceita pelo organizador.' : ''}</p>
     <button class="full" style="margin-top:14px" data-a="zap">Enviar no WhatsApp</button>
     <button class="sec full" style="margin-top:8px" data-a="copia">Copiar link</button>
     ${navigator.share ? '<button class="sec full" style="margin-top:8px" data-a="mais">Outros aplicativos</button>' : ''}
