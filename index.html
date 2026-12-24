@@ -314,6 +314,7 @@ details.perc summary::after{content:"＋";margin-left:auto;color:var(--lima)}det
 .lotado{color:#ffb4a8;font-weight:600}
 .levar summary{display:flex;justify-content:space-between;align-items:center;gap:10px;cursor:pointer;font-weight:700;list-style:none}
 .levar summary::-webkit-details-marker{display:none}
+.lver{display:block;font-weight:400;font-size:.82rem;color:var(--mudo);margin-top:2px}.levar[open] .lver{display:none}.levar summary .meta{white-space:nowrap}
 .levar summary::after{content:"▾";color:var(--lima);transition:transform .15s}.levar[open] summary::after{transform:rotate(180deg)}
 .levar summary .meta{margin-left:auto;font-weight:400;font-size:.82rem}
 .litem{display:flex;align-items:center;gap:10px;padding:10px 0;border-top:1px solid var(--linha)}
@@ -1226,9 +1227,9 @@ const ckFeitos = (a, lista) => lista.filter(i => S.ck && S.ck.id === a.id ? S.ck
 function levarHtml(a) {
   const lista = ckLista(a); if (!lista.length) return '';
   const feitos = ckFeitos(a, lista), conta = S.ck && S.ck.id === a.id, dono = a.creator_id === S.user.id;
-  const aberto = S.ckAberto ?? feitos < lista.length;
+  const aberto = !!S.ckAberto; // começa sempre fechado; fica aberto enquanto a pessoa usa
   return `<div id="levarw"><h3 class="sec-t">O que levar</h3><details class="card levar" ${aberto ? 'open' : ''} ontoggle="S.ckAberto=this.open">
-  <summary><span>Seu checklist</span><span id="levarN" class="meta">${feitos} de ${lista.length} separados</span></summary>
+  <summary><span>Seu checklist<small class="lver">Toque para ver os itens e onde comprar</small></span><span id="levarN" class="meta">${feitos} de ${lista.length} separados</span></summary>
   ${lista.map(i => { const ok = conta ? S.ck.marcas.has(i.chave) : levarMarcados(a.id).includes(+i.chave);
     return `<div class="litem"><label><input type="checkbox" ${ok ? 'checked' : ''} onchange="marcaLevar('${a.id}','${esc(i.chave).replace(/'/g, '&#39;')}',this.checked)"><span>${esc(i.n)}${i.tag ? `<small class="ltag">${i.tag}</small>` : ''}</span></label>
     ${i.link ? `<a href="${esc(i.link)}" target="_blank" rel="sponsored noopener">Ver</a>` : ''}${i.del ? `<button class="lx" onclick="${i.del}" aria-label="Remover ${esc(i.n)}">${ic('x', 15)}</button>` : ''}</div>`; }).join('')}
