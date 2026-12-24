@@ -247,6 +247,12 @@ body.off #offbar{display:block}
 .conv-av{display:flex;gap:10px;align-items:flex-start;margin:0 0 14px;padding:12px 14px;border:1px solid var(--lima);border-radius:14px;background:rgba(143,224,90,.1);text-align:left}.conv-av b{display:block}.conv-av .i{color:var(--lima);margin-top:2px}
 .conv-capa{height:150px;margin:-16px -16px 14px;border-radius:var(--r) var(--r) 0 0;position:relative}.conv-desc{white-space:pre-line;max-height:28vh;overflow:auto;margin:10px 0 0}
 .pedido{border-top:1px solid var(--linha);margin-top:12px;padding-top:8px}.pedido .row{margin-top:6px}
+.gtabs{display:flex;gap:4px;position:sticky;top:8px;z-index:20;background:var(--card);border:1px solid var(--linha);border-radius:15px;padding:4px;margin:16px 58px 4px 0}
+.gtabs button{flex:1;background:none;color:var(--mudo);min-height:44px;padding:6px;border-radius:11px;font-weight:650;display:flex;align-items:center;justify-content:center;gap:6px}.gtabs button.on{background:var(--lima);color:var(--on-lima)}
+.gtabs .pt{width:8px;height:8px;border-radius:50%;background:var(--lima)}.gtabs .on .pt{display:none}.gtabs .pt[hidden]{display:none}
+.soChat .chatbox{margin-top:12px}.soChat .chat{height:calc(100dvh - 390px);min-height:280px}
+.onde p{display:flex;gap:10px;align-items:flex-start;margin:0 0 10px}.onde p:last-child{margin-bottom:0}.onde .i{color:var(--lima);flex:0 0 auto;margin-top:2px}.onde small{display:block;color:var(--mudo);font-size:.82rem}
+.levar>.card,.levar>.cx{background:none;border:0;padding:0;margin:14px 0 0}
 .gdesc{display:block;width:100%;text-align:left;background:linear-gradient(135deg,rgba(143,224,90,.12),rgba(143,224,90,.03));border:1px solid rgba(143,224,90,.35);border-left:4px solid var(--lima);border-radius:var(--r);padding:14px 16px;margin:14px 0 6px;color:inherit}
 .gdesc .gd-t{display:flex;align-items:center;gap:6px;color:var(--lima);font-weight:800;font-size:.8rem;letter-spacing:.08em;text-transform:uppercase}.gdesc .gd-t span{color:var(--mudo);font-weight:600;text-transform:none;letter-spacing:0}
 .gdesc p{margin:8px 0 0;font-size:1.05rem;line-height:1.55;white-space:pre-line}.gdesc p.curta{display:-webkit-box;-webkit-line-clamp:5;-webkit-box-orient:vertical;overflow:hidden}.gdesc .link{margin-top:6px}
@@ -850,7 +856,9 @@ function badge(a) {
   }
   return '<div class="dia livre">Data a combinar</div>';
 }
-const dataCurta = a => a.date_mode !== 'definida' || !a.event_date ? 'A combinar' : new Date(a.event_date + 'T12:00').toLocaleDateString('pt-BR', {weekday:'short', day:'2-digit', month:'short'}).replace(/\./g, '');
+const horaTxt = a => a.hora ? +a.hora.slice(0, 2) + 'h' + (a.hora.slice(3, 5) === '00' ? '' : a.hora.slice(3, 5)) : '';
+const semPonto = a => /^\s*(a combinar.*)?$/i.test(a.meeting_point || '');
+const dataCurta = a => a.date_mode !== 'definida' || !a.event_date ? 'A combinar' : new Date(a.event_date + 'T12:00').toLocaleDateString('pt-BR', {weekday:'short', day:'2-digit', month:'short'}).replace(/\./g, '') + (a.hora ? ' · ' + horaTxt(a) : '');
 // Atividade ainda válida para aparecer no Início (as que já passaram ficam só em Minhas atividades).
 const ativa = a => a.status !== 'cancelado' && !(a.date_mode === 'definida' && a.event_date && a.event_date < hoje());
 function cardAtividade(a) {
@@ -867,7 +875,7 @@ function cardAtividade(a) {
   <div class="corpo"><h3>${esc(a.title)}</h3>
   <div class="info"><span>${ic('pin', 16)}${cidadeTxt(a)}</span><span>${ic('cal', 16)}${dataCurta(a)}</span><span class="dif d-${a.difficulty}">${DIFS[a.difficulty] || ''}</span>${pubTag(a)}</div>
   ${percChips(a)}
-  ${a.meeting_point ? `<div class="meta" style="margin-top:6px">Encontro: ${esc(a.meeting_point)}</div>` : ''}
+  ${semPonto(a) ? '' : `<div class="meta" style="margin-top:6px">Encontro: ${esc(a.meeting_point)}</div>`}
   ${a.description ? `<p class="desc">${esc(a.description)}</p>` : ''}
   <div class="extra meta">${climaElegivel(a) === 'ok' ? `<span>${climaBox(a, true)}</span>` : ''}<span>${mapaLink(a)}</span><span><button class="link perc-l" onclick="convidar('${a.id}')">${ic('share', 16)} Convidar</button></span>${temPerc(a) ? `<span><button class="link perc-l" onclick="verPercurso('${a.id}')">${ic('route', 16)} Ver percurso</button></span>` : ''}${mediaTxt(a) ? `<span>${mediaTxt(a)}</span>` : ''}</div>
   <div class="rodape"><span class="meta">${avatarMini(a.creator)}${esc(a.creator?.name || 'Alguém')}${notaCriador(a.creator_id)}</span>
@@ -1055,7 +1063,7 @@ function telaCriar() {
   <label for="dm">Data</label><select id="dm" onchange="$('dw').style.display=this.value==='definida'?'block':'none'">
     <option value="a_combinar" ${a.date_mode !== 'definida' ? 'selected' : ''}>A combinar com o grupo</option>
     <option value="definida" ${a.date_mode === 'definida' ? 'selected' : ''}>Data definida</option></select>
-  <div id="dw" style="display:${a.date_mode === 'definida' ? 'block' : 'none'}"><label for="ed">Dia</label><input id="ed" type="date" ${ed ? '' : `min="${hoje()}"`} value="${a.event_date || ''}"></div>
+  <div id="dw" style="display:${a.date_mode === 'definida' ? 'block' : 'none'}"><div class="row"><div><label for="ed">Dia</label><input id="ed" type="date" ${ed ? '' : `min="${hoje()}"`} value="${a.event_date || ''}"></div><div><label for="eh">Horário (opcional)</label><input id="eh" type="time" value="${(a.hora || '').slice(0, 5)}"></div></div></div>
   <label for="cv">Foto de capa (opcional)</label><input id="cv" type="file" accept="image/*" onchange="prevCapa(this)">
   <div id="pv" class="prev" ${a.cover_url ? `style="display:block;background-image:url('${esc(a.cover_url)}')"` : ''}></div>
   ${destaqueForm(a)}
@@ -1284,26 +1292,57 @@ function telaGrupo() {
     return `<div class="opc"><span><b>${fd(o.option_date)}</b> <span class="meta">${new Date(o.option_date + 'T12:00').toLocaleDateString('pt-BR', {weekday: 'short'})}</span><br><span class="meta">${o.date_votes.length === 1 ? '1 voto' : o.date_votes.length + ' votos'}</span>${atual ? '<br><span style="color:var(--lima);font-size:.8rem;font-weight:700">✓ Data escolhida</span>' : ''}</span>
     <button class="${eu ? 'sec' : ''}" onclick="votar('${o.id}',${eu})">${eu ? 'Tirar voto' : 'Votar'}</button>
     ${dono && !atual ? `<button class="sec" onclick="definirData('${o.option_date}')">Definir</button>` : ''}</div>`; }).join('') : '<p class="meta" style="margin-top:0">Nenhuma data sugerida para os próximos dias.</p>';
-  return `<div class="wrap"><button class="voltar" onclick="go('atividades')">${ic('back', 18)} Minhas atividades</button>
-  <div class="gcapa c-${a.category}" ${capaAttr(a)}><span class="tag">${CATS[a.category] || 'Atividade'}</span>${badge(a)}</div>
+  const aba = S.gaba || 'role', n = a.interests.length, com = a.date_mode === 'definida' && a.event_date;
+  const topo = `<button class="voltar" onclick="go('atividades')">${ic('back', 18)} Minhas atividades</button>
+  ${aba === 'chat' ? '' : `<div class="gcapa c-${a.category}" ${capaAttr(a)}><span class="tag">${CATS[a.category] || 'Atividade'}</span>${badge(a)}</div>`}
   <h2>${esc(a.title)}</h2>
-  <div class="info"><span>${ic('pin', 16)}${cidadeTxt(a)}</span><span>${ic('cal', 16)}${dataTxt(a)}</span><span>${ic('users', 16)}${a.interests.length}${a.max_people ? '/' + a.max_people : ''} participante(s)</span>${pubTag(a)}</div>
-  ${a.meeting_point ? `<div class="meta" style="margin-top:6px">Encontro: ${esc(a.meeting_point)}</div>` : ''}
-  ${ativa(a) ? `<button class="sec full" style="margin-top:12px" onclick="convidar('${a.id}')">${ic('share', 18)} Convidar para este rolê</button>` : ''}
+  <div class="info"><span>${ic('pin', 16)}${cidadeTxt(a)}</span>${aba === 'chat' && com ? `<span>${ic('cal', 16)}${dataCurta(a)}</span>` : ''}<span>${ic('users', 16)}${a.max_people ? `${ocup(a)} de ${a.max_people} pessoas` : n === 1 ? '1 pessoa' : n + ' pessoas'}</span>${aba === 'chat' ? '' : `<span class="dif d-${a.difficulty}">${DIFS[a.difficulty] || ''}</span>${pubTag(a)}`}</div>
+  <div class="gtabs" role="tablist" aria-label="Partes do rolê">${[['role', 'Rolê'], ['chat', 'Chat'], ['fotos', 'Fotos']].map(([k, t]) => `<button role="tab" aria-selected="${aba === k}" class="${aba === k ? 'on' : ''}" onclick="abaGrupo('${k}')">${t}${k === 'chat' ? `<i id="chatPt" class="pt" title="Mensagem nova" ${chatNovo() ? '' : 'hidden'}></i>` : ''}</button>`).join('')}</div>`;
+  if (aba === 'chat') return `<div class="wrap soChat">${topo}
+  <div class="chatbox"><div id="chat" class="chat" aria-live="polite" onscroll="chatRolou(this)">${chatHtml()}</div>${btnNovas('chat')}
+  ${compositor('cm', 'enviar', 'Mensagem para o grupo')}</div></div>`;
+  if (aba === 'fotos') return `<div class="wrap">${topo}${albumHtml(a)}</div>`;
+  const veio = passou(a), clima = climaElegivel(a) === 'ok';
+  return `<div class="wrap">${topo}
+  ${statusFaixa(a)}${orgGrupoHtml(a)}${faltaHtml(a, dono)}${filaHtml(a)}${presencaGrupoHtml(a)}${compareceuHtml(a)}
+  ${veio && a.status !== 'cancelado' ? avaliacaoHtml(a) + lixoHtml(a) : ''}
   ${descGrupoHtml(a, dono)}
-  ${statusFaixa(a)}${orgGrupoHtml(a)}${filaHtml(a)}${presencaGrupoHtml(a)}${compareceuHtml(a)}
-  <div class="meta" style="margin-top:6px">${mapaLink(a)}</div>
-  ${temPerc(a) ? `<h3 class="sec-t">Percurso</h3>${percursoHtml(a)}` : ''}${a.rota?.length ? '' : mapaEmbed(a)}
+  ${com ? ondeHtml(a) : datasHtml(a, dono, ops) + (semPonto(a) ? '' : ondeHtml(a))}
+  ${clima ? `<h3 class="sec-t">Previsão do tempo</h3><div class="card">${climaBox(a, false)}</div>` : ''}
+  ${temPerc(a) ? `<h3 class="sec-t">Percurso</h3>${percursoHtml(a)}` : ''}
   ${participantesHtml(a)}
-  <h3 class="sec-t">Previsão do tempo</h3><div class="card">${climaBox(a, false)}</div>
-  ${dono ? statusOrganizador(a) : ''}
+  ${ativa(a) ? `<button class="sec full" style="margin-top:12px" onclick="convidar('${a.id}')">${ic('share', 18)} Convidar para este rolê</button>` : ''}
   ${levarHtml(a)}
   ${a.status === 'cancelado' ? '' : segurancaHtml(a)}
-  ${datasHtml(a, dono, ops)}
-  ${avaliacaoHtml(a)}${lixoHtml(a)}${albumHtml(a)}<h3 class="sec-t">Chat do grupo</h3>
-  <div class="chatbox"><div class="chat-h"><span class="ci">${ic('chat', 20)}</span><div><b>${esc(a.title)}</b><span class="meta">${a.interests.length === 1 ? '1 participante' : a.interests.length + ' participantes'} · só quem está no grupo vê</span></div></div>
-  <div id="chat" class="chat" aria-live="polite" onscroll="chatRolou(this)">${chatHtml()}</div>${btnNovas('chat')}
-  ${compositor('cm', 'enviar', 'Mensagem para o grupo')}</div></div>`;
+  ${dono ? organizarHtml(a, com, ops) : ''}</div>`;
+}
+// Abas do rolê: Rolê, Chat e Fotos
+function abaGrupo(k) { S.gaba = k; S.chatLonge = false; render(); renderChat(); scrollTo(0, 0); }
+const chatNovo = () => { const v = lsGet('bj_chat_' + S.group, ''); return S.msgs.some(x => x.user_id !== S.user.id && !bloqueado(x.user_id) && x.created_at > v); };
+function chatVisto() {
+  if (!S.group) return;
+  if ($('chat')) { const u = S.msgs.filter(x => !x.pend).map(x => x.created_at).sort().at(-1); if (u) lsSet('bj_chat_' + S.group, u); }
+  const p = $('chatPt'); if (p) p.hidden = !chatNovo();
+}
+// Quando e onde, num lugar só
+function ondeHtml(a) {
+  const com = a.date_mode === 'definida' && a.event_date, d = com ? new Date(a.event_date + 'T12:00').toLocaleDateString('pt-BR', {weekday: 'long', day: 'numeric', month: 'long'}) : '';
+  const mapa = a.rota?.length || (a.lat == null && semPonto(a)) ? '' : mapaEmbed(a);
+  return `<h3 class="sec-t">${com ? 'Quando e onde' : 'Onde'}</h3><div class="card onde">${com ? `<p>${ic('cal', 20)}<span><b>${d.charAt(0).toUpperCase() + d.slice(1)}${a.hora ? ', às ' + horaTxt(a) : ''}</b>${a.hora || !ativa(a) ? '' : '<small>Horário a combinar</small>'}</span></p>` : ''}
+  <p>${ic('pin', 20)}<span><b>${semPonto(a) ? 'Ponto de encontro a combinar' : esc(a.meeting_point)}</b><small>${mapaLink(a)}</small></span></p>${mapa}</div>`;
+}
+// Lembra o organizador do que falta combinar
+function faltaHtml(a, dono) {
+  if (!dono || !ativa(a) || a.date_mode !== 'definida' || !a.event_date || (a.hora && !semPonto(a))) return '';
+  const f = [a.hora ? '' : 'o horário', semPonto(a) ? 'o ponto de encontro' : ''].filter(Boolean).join(' e ');
+  return `<div class="card" style="border-color:var(--lima);margin-top:16px"><b>Falta definir ${f}</b><p class="meta" style="margin:4px 0 10px">Assim todo mundo sabe quando e onde encontrar o grupo.</p><button class="full" onclick="editar('${a.id}')">Completar agora</button></div>`;
+}
+// Ferramentas do organizador, fechadas até ele precisar
+function organizarHtml(a, com) {
+  const st = statusOrganizador(a);
+  return `<h3 class="sec-t">Organizar</h3><button class="sec full" onclick="editar('${a.id}')">Editar rolê</button>
+  ${com && ativa(a) ? `<details class="perc"><summary>Mudar a data</summary><p class="meta" style="margin:8px 0">O grupo é avisado da nova data e quem confirmou presença precisa confirmar de novo.</p>${campoData(a)}</details>` : ''}
+  ${st ? `<details class="perc" id="planos" ${a.status === 'cancelado' ? 'open' : ''}><summary>${a.status === 'cancelado' ? 'Reativar o rolê' : 'Adiar ou cancelar'}</summary>${st}</details>` : ''}`;
 }
 // Descrição em destaque no topo do grupo
 function descGrupoHtml(a, dono) {
@@ -1456,7 +1495,7 @@ async function criar(e) {
   const edAntes = S.edit && S.acts.find(x => x.id === S.edit)?.event_date;
   if (modo === 'definida' && $('ed').value < hoje() && $('ed').value !== edAntes) return falha('Escolha hoje ou uma data futura.');
   const campos = {title: $('t').value.trim(), description: $('d').value.trim(), category: $('c').value, difficulty: $('df').value,
-    city: $('ci').value.trim(), meeting_point: $('mp').value.trim() || null, max_people: parseInt($('mx').value) || null, date_mode: modo, event_date: modo === 'definida' ? $('ed').value : null};
+    city: $('ci').value.trim(), meeting_point: $('mp').value.trim() || null, max_people: parseInt($('mx').value) || null, date_mode: modo, event_date: modo === 'definida' ? $('ed').value : null, hora: modo === 'definida' ? $('eh').value || null : null};
   if (!campos.title || !campos.city) return falha('Preencha o título e a cidade.');
   Object.assign(campos, percursoCampos());
   if (S.acts.some(x => 'lat' in x)) { // banco com ponto de partida
@@ -1556,9 +1595,9 @@ async function loadOpts() {
   const {data} = await sb.from('date_options').select('*, date_votes(user_id)').eq('activity_id', S.group).order('option_date');
   S.opts = data || [];
 }
-function renderChat(nova) { pintaChat('chat', chatHtml(), nova); renderDm(nova); }
-async function abrirGrupo(id) {
-  S.descAberta = false;
+function renderChat(nova) { pintaChat('chat', chatHtml(), nova); chatVisto(); renderDm(nova); }
+async function abrirGrupo(id, aba) {
+  S.descAberta = false; S.gaba = aba || 'role'; S.segAberto = undefined;
   fechaCanal(); fechaDm(); S.dm = null; S.verP = null; S.nota = null; S.group = id; S.msgs = []; S.opts = []; S.chatLonge = false; S.editMsg = null;
   S.seg = []; S.fotos = []; S.ckAberto = undefined; await Promise.all([loadChecklist(id), loadMsgs(), loadOpts(), loadParts(S.acts.find(a => a.id === id)), loadSeg(id), loadFotos(id), loadLixo(id), loadPresG(id), loadFila(id)]);
   segEnviaFila();
@@ -1579,14 +1618,9 @@ async function enviar() {
   await loadMsgs(); renderChat();
 }
 // Datas: com a data definida pelo organizador, a votação some (volta se a atividade for adiada)
+const campoData = a => `<div class="row"><input id="ddono" type="date" min="${hoje()}" value="${a.date_mode === 'definida' && a.event_date ? a.event_date : ''}" aria-label="Data da atividade"><button onclick="definirDireto()">Definir data</button></div>`;
 function datasHtml(a, dono, ops) {
-  const campoDono = `<div class="row"><input id="ddono" type="date" min="${hoje()}" value="${a.date_mode === 'definida' && a.event_date ? a.event_date : ''}" aria-label="Data da atividade"><button onclick="definirDireto()">Definir data</button></div>`;
-  if (a.date_mode === 'definida' && a.event_date) {
-    const sem = new Date(a.event_date + 'T12:00').toLocaleDateString('pt-BR', {weekday: 'long', day: 'numeric', month: 'long', year: 'numeric'});
-    return `<h3 class="sec-t">Data</h3><div class="card"><b style="font-size:1.05rem">📅 ${sem.charAt(0).toUpperCase() + sem.slice(1)}</b>
-      <p class="meta" style="margin:4px 0 0">${dono ? 'Você definiu a data. A votação foi encerrada.' : 'Data definida pelo organizador.'}</p>
-      ${dono ? `<details class="perc" style="margin-top:12px"><summary>Mudar a data</summary><p class="meta" style="margin:8px 0">O grupo é avisado da nova data e quem confirmou presença precisa confirmar de novo.</p>${campoDono}</details>` : ''}</div>`;
-  }
+  const campoDono = campoData(a);
   return `<h3 class="sec-t">Datas</h3><div class="card"><p class="meta" style="margin-top:0">A data está a combinar: sugira e vote nas opções.</p>${ops}
   <div class="row" style="margin-top:8px"><input id="nd" type="date" min="${hoje()}" aria-label="Sugerir uma data"><button class="sec" onclick="propor()">Sugerir data</button></div>
   ${dono ? `<div style="border-top:1px solid var(--linha);margin-top:14px;padding-top:12px"><b>Você organiza: defina a data quando quiser</b>
@@ -1880,7 +1914,7 @@ async function confirmaEvento(id) {
 }
 async function orgMudar(id) { // abre o grupo na parte de adiar/cancelar
   $('presmodal')?.remove(); S.tab = 'atividades'; S.edit = null; await abrirGrupo(id);
-  setTimeout(() => [...document.querySelectorAll('h3.sec-t')].find(h => /Mudança de planos/.test(h.textContent))?.scrollIntoView({behavior: 'smooth', block: 'start'}), 150);
+  setTimeout(() => { const d = $('planos'); if (d) { d.open = true; d.scrollIntoView({behavior: 'smooth', block: 'center'}); } }, 150);
 }
 const orgBotoes = a => `<div class="row" style="margin-top:10px"><button onclick="confirmaEvento('${a.id}')" ${S.presEnv ? 'disabled' : ''}>✅ Confirmar evento</button>
   <button class="sec" onclick="orgMudar('${a.id}')">Adiar ou cancelar</button></div>`;
@@ -2075,10 +2109,10 @@ function motivoSugerido(a) {
   return '';
 }
 function statusOrganizador(a) {
-  if (a.status === 'cancelado') return `<h3 class="sec-t">Mudança de planos</h3><div class="card"><p class="meta" style="margin-top:0">A atividade está cancelada. Se o plano voltar, você pode reativar.</p>
+  if (a.status === 'cancelado') return `<div><p class="meta">A atividade está cancelada. Se o plano voltar, você pode reativar.</p>
   <button class="sec full" onclick="mudaStatus('confirmado')">Reativar atividade</button></div>`;
   if (passou(a)) return '';
-  return `<h3 class="sec-t">Mudança de planos</h3><div class="card"><p class="meta" style="margin-top:0">Tempo ruim ou outro imprevisto? Todo o grupo recebe o aviso no sininho e no chat.</p>
+  return `<div><p class="meta">Tempo ruim ou outro imprevisto? Todo o grupo recebe o aviso no sininho e no chat.</p>
   <label for="smot">Motivo (aparece para o grupo)</label><input id="smot" maxlength="200" value="${esc(motivoSugerido(a))}" placeholder="Ex.: Previsão de chuva forte">
   <div class="row" style="margin-top:8px">${a.status === 'adiado' ? '' : `<button class="sec" onclick="mudaStatus('adiado')">Adiar</button>`}<button class="sec" style="color:var(--erro)" onclick="mudaStatus('cancelado')">Cancelar atividade</button></div>
   ${a.status === 'adiado' ? '<p class="meta" style="margin-bottom:0">Já está adiada: defina a nova data em “Datas” e ela volta a ficar confirmada.</p>' : ''}</div>`;
@@ -2204,7 +2238,10 @@ function segurancaHtml(a) {
     return `<div class="seg-p"><span><b>${esc(s.nome || 'Participante')}</b> · <span class="${atr ? 'erro-t' : ''}">${atr ? 'Atrasado' : SEG_ST[s.status]}</span><br>
       <span class="meta">${s.status === 'voltou' ? 'Voltou ' + dhm(s.finished_at) : 'Volta prevista ' + dhm(s.return_at)}</span></span>
       ${s.status !== 'voltou' && s.last_lat != null ? `<a href="${mapsPos(s.last_lat, s.last_lng)}" target="_blank" rel="noopener" class="meta">Última posição<br>${hm(s.last_pos_at)}</a>` : ''}</div>`; }).join('')}</div>` : '';
-  return `<div id="seg"><h3 class="sec-t">Alerta de segurança</h3><div class="card">${corpo}${lista}${dicas}</div></div>`;
+  const uso = !!eu || outros.some(s => s.status !== 'voltou');
+  if (!uso && a.date_mode === 'definida' && a.event_date && diasAte(a.event_date) < -1) return '<div id="seg"></div>'; // já passou e ninguém está na trilha
+  const sub = eu ? 'Você está em atividade' : uso ? 'Tem gente do grupo na trilha' : 'Toque antes de sair: o grupo fica sabendo a hora da sua volta';
+  return `<div id="seg"><h3 class="sec-t">Alerta de segurança</h3><details class="card levar" ${S.segAberto ?? uso ? 'open' : ''} ontoggle="S.segAberto=this.open"><summary><span>Avisar que estou saindo<small class="lver">${sub}</small></span></summary><div class="cx">${corpo}${lista}${dicas}</div></details></div>`;
 }
 async function segSair(id, btn) {
   const v = $('segV').value; if (!v) return toast('Informe o horário previsto de volta.', true);
@@ -2324,10 +2361,11 @@ async function lerTodas() {
   await loadNotifs(); refreshSino();
 }
 async function abreNotificacao(id, actId) {
+  const nt = S.notifs.find(x => x.id === id);
   await sb.from('notifications').update({read: true}).eq('id', id);
   await loadNotifs(); fechaNotif(); refreshSino();
   S.edit = null;
-  if (S.acts.some(a => a.id === actId)) await abreAtividade(actId);
+  if (S.acts.some(a => a.id === actId)) await abreAtividade(actId, nt?.type === 'mensagem' || / escreveu em /.test(nt?.text || '') ? 'chat' : null);
   else { S.tab = 'conversas'; fechaCanal(); fechaDm(); S.group = null; S.dm = null; await loadDms(); render(); } // aviso de conversa privada
 }
 
@@ -2409,9 +2447,9 @@ function pushDicaHtml() { // convite na tela Início, até a pessoa ativar ou di
     <div style="display:flex;gap:14px;margin-top:8px"><button class="link" style="color:var(--lima);text-decoration:none;font-weight:700" onclick="${ehIOS && !instalado() ? "go('perfil')" : 'ativaPush()'}">${ehIOS && !instalado() ? 'Ver como ativar' : 'Ativar'}</button><button class="link" onclick="lsSet('bj_push_dica',1);render()">Agora não</button></div></div></div>`;
 }
 // Aviso de atividade: quem está no grupo vai para o grupo; quem não está vê o card no Início
-async function abreAtividade(id) {
+async function abreAtividade(id, aba) {
   const a = S.acts.find(x => x.id === id); if (!a) return;
-  if (a.interests.some(i => i.user_id === S.user.id)) { S.tab = 'atividades'; return abrirGrupo(id); }
+  if (a.interests.some(i => i.user_id === S.user.id)) { S.tab = 'atividades'; return abrirGrupo(id, aba); }
   if (!ativa(a) && a.status !== 'cancelado') return conviteFoi(a); // rolê que já passou: quem foi entra para postar as fotos
   fechaCanal(); fechaDm(); S.group = null; S.dm = null;
   Object.assign(S.f, {city: '', cat: '', dif: '', pub: ''}); S.tab = 'inicio'; render();
@@ -2476,7 +2514,7 @@ async function entraQuemFoi(id) {
   if (S.acts.find(x => x.id === id)?.privado) return pedirEntrar(id);
   const {error} = await sb.from('interests').insert({activity_id: id, user_id: S.user.id});
   if (error && !/duplicate key/.test(error.message)) return toast('Não foi possível entrar: ' + pt(error.message), true);
-  await loadActs(); S.tab = 'atividades'; await abrirGrupo(id);
+  await loadActs(); S.tab = 'atividades'; await abrirGrupo(id, 'fotos');
   toast('Você entrou no grupo! Agora é só adicionar suas fotos e vídeos.');
   setTimeout(() => $('album')?.scrollIntoView({behavior: 'smooth', block: 'center'}), 300);
 }
@@ -2563,7 +2601,7 @@ async function abreLink(u) {
     history.replaceState(null, '', location.pathname);
     if (!S.user) return;
     if (g && q.get('c')) return await abreConvite(g);
-    if (g && S.acts.some(a => a.id === g)) { S.edit = null; await abreAtividade(g); }
+    if (g && S.acts.some(a => a.id === g)) { S.edit = null; await abreAtividade(g, q.get('aba')); }
     else if (dm) { S.tab = 'conversas'; S.edit = null; await abrirConversa(dm); }
     else if (q.get('ativar')) { lsSet('bj_push_conv', 0); setTimeout(() => convitePush('email'), 600); }
     else if (q.get('aba') === 'conversas') { S.tab = 'conversas'; S.group = null; S.dm = null; await loadDms(); render(); }
@@ -3181,7 +3219,7 @@ function abreComoFoi(id, k) {
     ${f.tipo === 'video' ? `<video src="${esc(S.urls[f.path])}" poster="${esc(S.urls[f.capa] || '')}" controls playsinline autoplay></video>` : `<img src="${esc(S.urls[f.path])}" alt="Foto ${S.foiVer.k + 1} de ${esc(g.titulo)}">`}
     ${g.fotos.length > 1 ? `<button class="fv-n fv-ant" onclick="abreComoFoi('${id}',${S.foiVer.k - 1})" aria-label="Foto anterior">${ic('back', 22)}</button><button class="fv-n fv-prox" onclick="abreComoFoi('${id}',${S.foiVer.k + 1})" aria-label="Próxima foto">${ic('fwd', 22)}</button>` : ''}
     <div class="fv-pe"><span class="fv-pts">${g.fotos.map((_, j) => `<i class="${j === S.foiVer.k ? 'on' : ''}"></i>`).join('')}</span>
-    ${eu ? `<button class="sec" onclick="fechaComoFoi();abreAtividade('${id}')">Abrir o grupo</button>` : `<button onclick="fechaComoFoi();irRoles()">Quero ir no próximo!</button>`}</div></div>`);
+    ${eu ? `<button class="sec" onclick="fechaComoFoi();abreAtividade('${id}','fotos')">Abrir o grupo</button>` : `<button onclick="fechaComoFoi();irRoles()">Quero ir no próximo!</button>`}</div></div>`);
   $('foiview').focus();
 }
 function fechaComoFoi() { $('foiview')?.remove(); S.foiVer = null; }
