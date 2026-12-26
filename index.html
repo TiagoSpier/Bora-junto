@@ -2939,6 +2939,9 @@ function pontoTira() { pontoMarca(null); }
 // Do dia da atividade até 7 dias depois, cada participante envia UMA foto do lixo que trouxe de volta (10 pontos).
 // As regras são garantidas no banco (lixo-zero.sql). A foto fica no armazenamento privado do álbum: só o grupo vê.
 const LIXO_PTS = 10, LIXO_DIAS = 7;
+// Prazo: 7 dias depois do rolê. Os criados até 25/12/2026 aceitam foto até 01/01/2027 (igual ao banco, lixo-galeria.sql)
+function lixoFim(a) { const f = somaDias(a.event_date, LIXO_DIAS); return new Date(a.created_at) < new Date('2026-12-26T00:00:00-03:00') && f < '2027-01-01' ? '2027-01-01' : f; }
+const lixoJanela = a => a.date_mode !== 'definida' || !a.event_date ? 'sem_data' : hoje() < a.event_date ? 'antes' : hoje() <= lixoFim(a) ? 'aberto' : 'fechado';
 const NIVEIS = [[0, 'Iniciante na trilha'], [10, 'Amigo da Natureza'], [50, 'Guardião da Trilha'], [100, 'Protetor da Serra']];
 Object.assign(S, {lixo: [], lixoOff: false, lixoEnv: false, pontos: null});
 async function loadLixo(id) {
@@ -2961,13 +2964,13 @@ function seloHtml() {
 }
 function lixoCard(a) {
   if (S.lixoOff || a.status === 'cancelado') return '';
-  const j = albumJanela(a), minha = S.lixo.find(l => l.user_id === S.user.id), fim = a.event_date ? fd(somaDias(a.event_date, LIXO_DIAS)) : '';
+  const j = lixoJanela(a), minha = S.lixo.find(l => l.user_id === S.user.id), fim = a.event_date ? fd(lixoFim(a)) : '';
   let corpo;
   if (minha) corpo = `<div class="ok"><button class="th" style="background-image:url('${esc(S.urls[minha.path] || '')}')" onclick="verLixo('${minha.user_id}')" aria-label="Ver sua foto"></button>
     <div><span class="pts">+${LIXO_PTS} pontos</span><div class="meta">Você comprovou que trouxe seu lixo de volta. Valeu!</div>
-    ${j === 'aberto' ? `<label class="link" style="display:inline-block;cursor:pointer">Trocar foto<input type="file" accept="image/*" capture="environment" hidden onchange="enviaLixo(this)"></label>` : ''}</div></div>`;
-  else if (j === 'aberto') corpo = `<p class="meta" style="margin:0">Trouxe seu lixo de volta? Tire uma foto do saco com o lixo recolhido e ganhe <b class="pts">${LIXO_PTS} pontos</b>. Envio até ${fim}.</p>
-    <label class="envfoto ${S.lixoEnv ? 'ocupado' : ''}">${S.lixoEnv ? 'Enviando...' : ic('cam', 18) + ' Recolhi meu lixo · enviar foto'}<input type="file" accept="image/*" capture="environment" onchange="enviaLixo(this)"></label>`;
+    ${j === 'aberto' ? `<label class="link" style="display:inline-block;cursor:pointer">Trocar foto<input type="file" accept="image/*" hidden onchange="enviaLixo(this)"></label>` : ''}</div></div>`;
+  else if (j === 'aberto') corpo = `<p class="meta" style="margin:0">Trouxe seu lixo de volta? Tire uma foto do lixo recolhido ou escolha uma da galeria e ganhe <b class="pts">${LIXO_PTS} pontos</b>. Envio até ${fim}.</p>
+    <label class="envfoto ${S.lixoEnv ? 'ocupado' : ''}">${S.lixoEnv ? 'Enviando...' : ic('cam', 18) + ' Recolhi meu lixo · enviar foto'}<input type="file" accept="image/*" onchange="enviaLixo(this)"></label>`;
   else if (j === 'fechado') corpo = `<p class="meta" style="margin:0">O envio das fotos encerrou em ${fim}.</p>`;
   else corpo = `<p class="meta" style="margin:0">No dia da atividade, leve um saco e traga todo o seu lixo de volta. Depois, envie uma foto do lixo recolhido aqui e ganhe <b class="pts">${LIXO_PTS} pontos</b>.</p>`;
   const outros = S.lixo.filter(l => !bloqueado(l.user_id));
