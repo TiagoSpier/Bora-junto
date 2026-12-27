@@ -280,6 +280,13 @@ details.perc summary::after{content:"＋";margin-left:auto;color:var(--lima)}det
 .pstats div{background:var(--card2);border-radius:12px;padding:9px 10px}
 .pstats small{display:block;color:var(--mudo);font-size:.72rem}.pstats b{font-size:1.05rem}
 .perfil-alt{margin-top:12px}.perfil-alt svg{width:100%;height:auto;display:block}
+.pcard2{padding:0;overflow:hidden}.pcard2 .pstats{padding:12px 12px 0}.pmini{position:relative}.pmini .rmapa{margin:0;border-radius:0;height:210px}.pabre{position:absolute;inset:0;background:none;border:0;border-radius:0;display:flex;align-items:flex-end;justify-content:center;padding:0 0 26px;width:100%;z-index:1}.pabre span{display:inline-flex;gap:7px;align-items:center;background:#10200a;color:#a6f56c;border-radius:99px;padding:10px 16px;font-size:.9rem;font-weight:700}
+.palt{display:block;width:100%;background:none;border:0;padding:12px 12px 12px;color:var(--mudo);font-weight:400;text-align:left}.palt svg{display:block;width:100%;height:56px}.palt small{font-size:.76rem}
+.trv{position:fixed;inset:0;z-index:30;background:var(--bg);display:flex;flex-direction:column}.trv-m{flex:1;min-height:220px;background:var(--card2);z-index:0}.trv-b{position:absolute;top:calc(14px + env(safe-area-inset-top,0px));width:44px;height:44px;min-height:0;padding:0;border-radius:50%;background:#10200a;color:#fff;border:0;display:grid;place-items:center;z-index:2}.trv-eu{right:14px;top:calc(66px + env(safe-area-inset-top,0px))}.trv .leaflet-top{top:calc(8px + env(safe-area-inset-top,0px))}
+.trv-s{position:relative;background:var(--card);border-radius:20px 20px 0 0;margin-top:-18px;padding:18px 18px calc(16px + env(safe-area-inset-bottom,0px));z-index:1;max-height:62vh;overflow:auto}.trv-s h2{font-size:1.25rem;margin:0}.trv-s>.meta{margin:2px 0 0}.trv-n{display:flex;gap:26px;margin:14px 0}.trv-n small{display:block;color:var(--mudo);font-size:.76rem}.trv-n b{font-size:1.3rem;letter-spacing:-.02em}
+.trv-l{display:flex;justify-content:space-between;align-items:center;gap:8px;font-size:.9rem;color:var(--mudo);margin-bottom:6px}.trv-l b{color:var(--texto)}.trv-l button{min-height:36px;padding:6px 13px;font-size:.82rem;background:var(--card2);color:var(--texto);border:1px solid var(--linha);border-radius:99px;width:auto}.trv-l button[aria-pressed=true]{background:var(--lima);color:var(--on-lima)}
+.trv-g{position:relative;touch-action:none;cursor:ew-resize}.trv-g svg{display:block;width:100%;height:92px}.trv-g i{position:absolute;top:0;bottom:0;left:0;width:2px;margin-left:-1px;background:#fff;pointer-events:none}.trv-g i::after{content:"";position:absolute;left:-6px;top:-6px;width:14px;height:14px;border-radius:50%;background:#fff}.trv-e{display:flex;justify-content:space-between;font-size:.76rem;color:var(--mudo);margin-top:5px}.trv-e em{font-style:normal;margin:0 6px}.trv-e em::before{content:"";display:inline-block;width:9px;height:9px;border-radius:50%;background:var(--c);margin-right:4px}
+.trv-a{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-top:14px}.trv-a>*{display:flex;align-items:center;justify-content:center;gap:6px;min-height:46px;border-radius:12px;font-weight:700;font-size:.9rem;text-decoration:none;border:1px solid var(--lima)}.trv-a a{background:var(--lima);color:var(--on-lima)}.trv-a button{background:none;color:var(--lima);padding:0}.trv-t{background:#10200a;color:#fff;border:0;box-shadow:none;font:700 12px/1 system-ui,sans-serif;padding:5px 8px;border-radius:8px}.trv-t::before{display:none}
 .rmapa{height:240px;border-radius:14px;margin-top:12px;background:var(--card2);overflow:hidden;z-index:0}
 .pacoes{display:flex;flex-wrap:wrap;gap:8px 16px;margin-top:10px}
 .pacoes a,.pacoes button{display:inline-flex;align-items:center;gap:5px;color:var(--lima);font-weight:600;font-size:.86rem;text-decoration:none;background:none;padding:0;min-height:0}
@@ -2727,14 +2734,104 @@ function percursoHtml(a) {
   if (a.duracao_h) st.push(['Tempo estimado', '~' + horasTxt(a.duracao_h)]);
   if (a.percurso_tipo) st.push(['Percurso', TIPOS_PERC[a.percurso_tipo]]);
   const r = a.rota?.length ? a.rota : null;
-  return `<div class="card">${st.length ? `<div class="pstats">${st.map(([k, v]) => `<div><small>${k}</small><b>${v}</b></div>`).join('')}</div>` : ''}
-    ${r ? perfilSvg(r) + `<div class="rmapa" data-id="${a.id}" role="img" aria-label="Mapa do traçado da trilha"></div>
-    <div class="pacoes"><a href="https://www.google.com/maps/dir/?api=1&destination=${r[0][0]},${r[0][1]}" target="_blank" rel="noopener">${ic('pin', 16)} Como chegar ao início</a>
-    <button type="button" onclick="baixaGpx('${a.id}')">${ic('dl', 16)} Baixar GPX</button></div>
-    <p class="meta" style="font-size:.74rem;margin:8px 0 0">Traçado enviado por quem organiza. Use como referência e confira sinalização e condições no local.</p>` : ''}</div>`;
+  const nums = st.length ? `<div class="pstats">${st.map(([k, v]) => `<div><small>${k}</small><b>${v}</b></div>`).join('')}</div>` : '';
+  if (!r) return `<div class="card">${nums}</div>`;
+  return `<div class="card pcard2"><div class="pmini"><div class="rmapa" data-id="${a.id}" data-mini="1" role="img" aria-label="Mapa do traçado da trilha"></div>
+    <button type="button" class="pabre" onclick="trilhaAbre('${a.id}')" aria-label="Abrir o mapa da trilha em tela cheia"><span>${ic('route', 16)} Abrir mapa da trilha</span></button></div>
+    ${nums}<button type="button" class="palt" onclick="trilhaAbre('${a.id}')" aria-label="Ver a altimetria">${perfilMini(r)}</button></div>`;
+}
+// ---------- Tela da trilha: mapa em tela cheia + números + altimetria que move o ponto no mapa ----------
+const distAcum = pts => { const xs = [0]; for (let i = 1; i < pts.length; i++) xs.push(xs[i - 1] + distM(pts[i - 1], pts[i])); return xs; };
+const RAMPA = [['#8fe05a', 'Leve'], ['#ffc53d', 'Média'], ['#ff6b57', 'Forte']];
+const nivelRampa = g => Math.abs(g) < 10 ? 0 : Math.abs(g) < 22 ? 1 : 2;
+function rampas(pts, xs) { // inclinação média (%) numa janela de uns 120 m, para o GPS não criar picos falsos
+  return pts.map((p, i) => { let a = i, b = i; while (a > 0 && xs[i] - xs[a] < 60) a--; while (b < pts.length - 1 && xs[b] - xs[i] < 60) b++;
+    const d = xs[b] - xs[a]; return p[2] == null || d < 8 || pts[a][2] == null || pts[b][2] == null ? 0 : (pts[b][2] - pts[a][2]) / d * 100; });
+}
+function perfilMini(rota) {
+  const pts = rota.filter(p => p[2] != null); if (pts.length < 2) return '';
+  const xs = distAcum(pts), tot = xs.at(-1) || 1, es = pts.map(p => p[2]), mn = Math.min(...es), mx = Math.max(...es), f = Math.max(20, mx - mn);
+  const l = pts.map((p, i) => `${i ? 'L' : 'M'}${(xs[i] / tot * 320).toFixed(1)} ${(50 - (p[2] - mn) / f * 42).toFixed(1)}`).join('');
+  return `<svg viewBox="0 0 320 56" preserveAspectRatio="none" aria-hidden="true"><path d="${l}L320 56L0 56Z" fill="rgba(143,224,90,.2)"/><path d="${l}" fill="none" stroke="#8fe05a" stroke-width="2" vector-effect="non-scaling-stroke"/></svg><small>${Math.round(mn)} m a ${Math.round(mx)} m de altitude</small>`;
+}
+let trl = null;
+async function trilhaAbre(id) {
+  const a = S.acts.find(x => x.id === id); if (!a?.rota?.length) return;
+  trilhaFecha(); document.querySelectorAll('.modal').forEach(m => m.querySelector('.percm') && m.remove());
+  const pts = a.rota, xs = distAcum(pts), tot = xs.at(-1) || 1, alt = pts.filter(p => p[2] != null).length > 1, e = estatRota(pts), g = alt ? rampas(pts, xs) : [];
+  const km = a.distancia_km || e.km, sub = a.subida_m ?? e.sub, h = a.duracao_h || e.horas;
+  const st = [['Distância', num1(km) + ' km'], ...(sub != null ? [['Subida', sub + ' m']] : []), ['Tempo', '~' + horasTxt(h)]];
+  const d = document.createElement('div');
+  d.id = 'trv'; d.className = 'trv'; d.setAttribute('role', 'dialog'); d.setAttribute('aria-modal', 'true'); d.setAttribute('aria-label', 'Mapa da trilha');
+  d.innerHTML = `<div class="trv-m" id="trvm"><p class="meta" style="padding:90px 16px">Carregando o mapa...</p></div>
+    <button type="button" class="trv-b" style="left:14px" onclick="history.back()" aria-label="Voltar">${ic('x', 20)}</button>
+    <button type="button" class="trv-b trv-eu" onclick="trilhaEu()" aria-label="Mostrar onde estou">${ic('pin', 20)}</button>
+    <div class="trv-s"><h2>${esc(a.title)}</h2><p class="meta">${esc(a.city)}${a.difficulty ? ' · ' + esc(DIFS[a.difficulty] || '') : ''}${a.percurso_tipo ? ' · ' + TIPOS_PERC[a.percurso_tipo] : ''}</p>
+      <div class="trv-n">${st.map(([k, v]) => `<div><small>${k}</small><b>${v}</b></div>`).join('')}</div>
+      ${alt ? `<div class="trv-l"><span id="trvk" aria-live="off"></span><button type="button" id="trvr" aria-pressed="false" onclick="trilhaRampa()">Inclinação</button></div>
+      <div class="trv-g" id="trvg" role="slider" tabindex="0" aria-label="Posição na trilha" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0"><svg viewBox="0 0 320 92" preserveAspectRatio="none" aria-hidden="true"></svg><i></i></div>
+      <div class="trv-e"><span>0 km</span><span id="trvleg">Arraste para ver a altitude</span><span>${num1(tot / 1000)} km</span></div>` : ''}
+      <div class="trv-a"><a href="https://www.google.com/maps/dir/?api=1&destination=${pts[0][0]},${pts[0][1]}" target="_blank" rel="noopener">${ic('pin', 16)} Como chegar</a><button type="button" onclick="baixaGpx('${a.id}')">${ic('dl', 16)} Baixar GPX</button></div>
+      <p class="meta" style="font-size:.74rem;margin:10px 0 0">Traçado enviado por quem organiza. Use como referência e confira as condições no local.</p></div>`;
+  document.body.append(d); document.body.style.overflow = 'hidden';
+  trl = {a, pts, xs, tot, g, alt, cor: false}; history.pushState({trilha: 1}, ''); addEventListener('popstate', trilhaFecha, {once: true});
+  if (alt) { trilhaPerfil(); trilhaArrasta(); }
+  try { await carregaLeaflet(); } catch (x) { if ($('trvm')) $('trvm').innerHTML = '<p class="meta" style="padding:90px 16px">Não foi possível carregar o mapa agora.</p>'; return; }
+  if (!d.isConnected) return;
+  $('trvm').innerHTML = ''; const m = trl.m = L.map('trvm', {zoomControl: false}); baseMapa(m);
+  const ll = pts.map(p => [p[0], p[1]]);
+  m.fitBounds(L.latLngBounds(ll), {paddingTopLeft: [40, 84], paddingBottomRight: [64, 34], maxZoom: 16}); // antes da linha: sem vista definida o mapa não desenha
+  m.createPane('trilha').style.zIndex = 390; // a linha fica sempre embaixo dos pontos
+  trl.linha = L.layerGroup().addTo(m); trilhaLinha();
+  const pt = (c, t) => L.circleMarker(c[0], {radius: 8, color: '#fff', weight: 3, fillColor: c[1], fillOpacity: 1}).addTo(m).bindTooltip(t, {permanent: true, direction: 'right', offset: [8, 0], className: 'trv-t'});
+  pt([ll[0], '#3fa62a'], 'Início'); if (distM(pts[0], pts.at(-1)) > 60) pt([ll.at(-1), '#e5533d'], 'Fim');
+  trl.pt = L.circleMarker(ll[0], {radius: 9, color: '#10200a', weight: 3, fillColor: '#fff', fillOpacity: 1}).addTo(m);
+  if (alt) trilhaVai(trl.f || 0);
+}
+function trilhaFecha() { if (!trl && !$('trv')) return; try { trl?.m?.remove(); } catch (e) {} trl = null; $('trv')?.remove(); document.body.style.overflow = ''; removeEventListener('popstate', trilhaFecha); }
+function trilhaLinha() {
+  const {pts, g, linha, cor} = trl; if (!linha) return; linha.clearLayers();
+  const ll = pts.map(p => [p[0], p[1]]), op = {lineCap: 'round', lineJoin: 'round', interactive: false, pane: 'trilha'};
+  L.polyline(ll, {...op, color: '#10200a', weight: 9, opacity: .85}).addTo(linha);
+  if (!cor) return void L.polyline(ll, {...op, color: '#a6f56c', weight: 5}).addTo(linha);
+  for (let i = 0; i < ll.length - 1;) { const n = nivelRampa(g[i]); let j = i + 1; while (j < ll.length - 1 && nivelRampa(g[j]) === n) j++; L.polyline(ll.slice(i, j + 1), {...op, color: RAMPA[n][0], weight: 5}).addTo(linha); i = j; }
+}
+function trilhaPerfil() {
+  const {pts, xs, tot, g, cor} = trl, es = pts.map(p => p[2]).filter(e => e != null), mn = Math.min(...es), f = Math.max(20, Math.max(...es) - mn);
+  const P = trl.P = pts.map((p, i) => [xs[i] / tot * 320, 84 - ((p[2] ?? mn) - mn) / f * 74]), cam = q => q.map((p, i) => `${i ? 'L' : 'M'}${p[0].toFixed(1)} ${p[1].toFixed(1)}`).join('');
+  let s = '';
+  if (!cor) s = `<path d="${cam(P)}L320 92L0 92Z" fill="rgba(143,224,90,.22)"/><path d="${cam(P)}" fill="none" stroke="#8fe05a" stroke-width="2.5" vector-effect="non-scaling-stroke"/>`;
+  else for (let i = 0; i < P.length - 1;) { const n = nivelRampa(g[i]); let j = i + 1; while (j < P.length - 1 && nivelRampa(g[j]) === n) j++; const q = P.slice(i, j + 1); s += `<path d="${cam(q)}L${q.at(-1)[0].toFixed(1)} 92L${q[0][0].toFixed(1)} 92Z" fill="${RAMPA[n][0]}" fill-opacity=".38"/><path d="${cam(q)}" fill="none" stroke="${RAMPA[n][0]}" stroke-width="2.5" vector-effect="non-scaling-stroke"/>`; i = j; }
+  $('trvg').querySelector('svg').innerHTML = s;
+}
+function trilhaRampa() {
+  trl.cor = !trl.cor; $('trvr').setAttribute('aria-pressed', trl.cor); trilhaPerfil(); trilhaLinha(); trl.pt?.bringToFront();
+  $('trvleg').innerHTML = trl.cor ? RAMPA.map(([c, n]) => `<em style="--c:${c}">${n}</em>`).join('') : 'Arraste para ver a altitude';
+}
+function trilhaVai(f) {
+  if (!trl) return; const {pts, xs, tot, g} = trl, x = Math.max(0, Math.min(1, f)) * tot; trl.f = x / tot;
+  let i = xs.findIndex(v => v >= x); if (i < 1) i = 1;
+  const k = (x - xs[i - 1]) / ((xs[i] - xs[i - 1]) || 1), mix = n => (pts[i - 1][n] ?? 0) + ((pts[i][n] ?? 0) - (pts[i - 1][n] ?? 0)) * k;
+  trl.pt?.setLatLng([mix(0), mix(1)]);
+  const inc = Math.round(g[i]), el = $('trvg'); el.querySelector('i').style.left = trl.f * 100 + '%';
+  el.setAttribute('aria-valuenow', Math.round(trl.f * 100)); el.setAttribute('aria-valuetext', `${num1(x / 1000)} km, ${Math.round(mix(2))} metros`);
+  $('trvk').innerHTML = `<b>${num1(x / 1000)} km</b> · ${Math.round(mix(2))} m · ${Math.abs(inc) < 3 ? 'plano' : (inc > 0 ? 'subida ' : 'descida ') + Math.abs(inc) + '%'}`;
+}
+function trilhaArrasta() {
+  const el = $('trvg'), vai = e => { const r = el.getBoundingClientRect(); trilhaVai((e.clientX - r.left) / r.width); };
+  el.onpointerdown = e => { el.setPointerCapture(e.pointerId); vai(e); el.onpointermove = vai; };
+  el.onpointerup = el.onpointercancel = () => el.onpointermove = null;
+  el.onkeydown = e => { const d = {ArrowRight: .02, ArrowLeft: -.02}[e.key]; if (d) { e.preventDefault(); trilhaVai((trl.f || 0) + d); } };
+}
+async function trilhaEu() { // a posição aparece só neste aparelho, e só quando a pessoa toca
+  const p = await pegaPosicao(); if (!trl?.m) return;
+  if (!p) return toast('Não consegui ver sua localização. Libere a localização para o app e tente de novo.', true);
+  trl.eu?.remove(); trl.eu = L.circleMarker([p.lat, p.lng], {radius: 8, color: '#fff', weight: 3, fillColor: '#2f7de1', fillOpacity: 1}).addTo(trl.m).bindTooltip('Você', {permanent: true, direction: 'right', offset: [8, 0], className: 'trv-t'});
+  trl.m.fitBounds(L.latLngBounds(trl.pts.map(q => [q[0], q[1]])).extend([p.lat, p.lng]), {paddingTopLeft: [40, 84], paddingBottomRight: [64, 34], maxZoom: 16});
 }
 function verPercurso(id) {
   const a = S.acts.find(x => x.id === id); if (!a) return;
+  if (a.rota?.length) return trilhaAbre(id);
   const d = document.createElement('div');
   d.className = 'modal'; d.setAttribute('role', 'dialog'); d.setAttribute('aria-modal', 'true'); d.setAttribute('aria-label', 'Percurso');
   d.innerHTML = `<div class="folha" style="max-height:88vh;overflow:auto"><div class="nhead" style="background:var(--card);border-radius:var(--r) var(--r) 0 0;border:1px solid var(--linha);border-bottom:0"><h3 style="font-size:1.05rem">${esc(a.title)}</h3><button class="ico-b" data-x="1" aria-label="Fechar">${ic('x', 18)}</button></div>${percursoHtml(a).replace('class="card"', 'class="card" style="border-radius:0 0 var(--r) var(--r);margin:0"')}</div>`;
@@ -2776,7 +2873,7 @@ function carregaVetor() {
 const mapaEstilo = () => { try { const v = localStorage.getItem('bj-mapa2'); return v === 'relevo' ? 'relevo' : 'mapa'; } catch (e) { return 'mapa'; } };
 const camadaRelevo = () => L.tileLayer('https://{s}.tile.opentopomap.org/{z}/{x}/{y}.png', {maxZoom: 17, attribution: '© OpenStreetMap · OpenTopoMap'});
 // Coloca o fundo do mapa e o botão Mapa | Relevo
-async function baseMapa(m) {
+async function baseMapa(m, semBotao) {
   let atual = null;
   const poe = async v => {
     let nova;
@@ -2791,7 +2888,7 @@ async function baseMapa(m) {
     L.DomEvent.disableClickPropagation(d);
     d.onclick = e => { const v = e.target.dataset?.v; if (!v) return; try { localStorage.setItem('bj-mapa2', v); } catch (x) {} poe(v); };
     return d; }});
-  new C().addTo(m);
+  if (!semBotao) new C().addTo(m);
   await poe(mapaEstilo());
 }
 async function desenhaMapas() {
@@ -2800,13 +2897,14 @@ async function desenhaMapas() {
   try { await carregaLeaflet(); } catch (e) { els.forEach(el => el.innerHTML = '<p class="meta" style="padding:12px">Não foi possível carregar o mapa agora.</p>'); return; }
   for (const el of els) {
     const a = S.acts.find(x => x.id === el.dataset.id); if (!a?.rota?.length || !el.isConnected) continue;
-    const m = L.map(el, {scrollWheelZoom: false, attributionControl: true});
-    baseMapa(m);
+    const mini = el.dataset.mini, m = L.map(el, mini ? {zoomControl: false, dragging: false, touchZoom: false, doubleClickZoom: false, scrollWheelZoom: false, keyboard: false} : {scrollWheelZoom: false});
+    baseMapa(m, mini);
     const ll = a.rota.map(p => [p[0], p[1]]);
-    const linha = L.polyline(ll, {color: '#2f7d1c', weight: 4, opacity: .9}).addTo(m);
+    L.polyline(ll, {color: '#10200a', weight: 8, opacity: .85, lineCap: 'round'}).addTo(m);
+    const linha = L.polyline(ll, {color: '#a6f56c', weight: 4.5, lineCap: 'round'}).addTo(m);
     L.circleMarker(ll[0], {radius: 7, color: '#fff', weight: 2, fillColor: '#3fa62a', fillOpacity: 1}).addTo(m).bindTooltip('Início');
     L.circleMarker(ll[ll.length - 1], {radius: 7, color: '#fff', weight: 2, fillColor: '#e5533d', fillOpacity: 1}).addTo(m).bindTooltip('Fim');
-    m.fitBounds(linha.getBounds(), {padding: [18, 18]});
+    m.fitBounds(linha.getBounds(), mini ? {paddingTopLeft: [18, 18], paddingBottomRight: [18, 74]} : {padding: [18, 18]});
   }
 }
 new MutationObserver(() => { if (document.querySelector('.rmapa:not([data-ok])')) desenhaMapas(); }).observe(document.body, {childList: true, subtree: true});
