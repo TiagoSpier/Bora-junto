@@ -2365,7 +2365,7 @@ async function abreNotificacao(id, actId) {
   await sb.from('notifications').update({read: true}).eq('id', id);
   await loadNotifs(); fechaNotif(); refreshSino();
   S.edit = null;
-  if (S.acts.some(a => a.id === actId)) await abreAtividade(actId, nt?.type === 'mensagem' || / escreveu em /.test(nt?.text || '') ? 'chat' : null);
+  if (S.acts.some(a => a.id === actId)) await abreAtividade(actId, nt?.type === 'mensagem' || / escreveu em /.test(nt?.text || '') ? 'chat' : / postou no álbum de /.test(nt?.text || '') ? 'fotos' : null);
   else { S.tab = 'conversas'; fechaCanal(); fechaDm(); S.group = null; S.dm = null; await loadDms(); render(); } // aviso de conversa privada
 }
 
