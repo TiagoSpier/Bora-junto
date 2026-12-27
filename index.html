@@ -3047,7 +3047,7 @@ function albumCard(a) {
   const status = {
     sem_data: 'O álbum abre no dia da atividade, assim que a data for definida.',
     antes: `O álbum abre no dia da atividade (${fd(a.event_date)}) e fica aberto por ${ALBUM_DIAS} dias.`,
-    aberto: `Envie até ${ALBUM_MAX} fotos ou vídeos (até ${VIDEO_MAX_S} s) até ${fim}. Você enviou ${minhas} de ${ALBUM_MAX}.`,
+    aberto: `Envie até ${ALBUM_MAX} fotos ou vídeos (vídeo de até ${VIDEO_MAX_S} s) até ${fim}. Você enviou ${minhas} de ${ALBUM_MAX}.`,
     fechado: `O envio de fotos encerrou em ${fim}.`
   }[j];
   const envio = j === 'aberto' && resta > 0
@@ -3062,40 +3062,61 @@ function albumCard(a) {
 }
 const albumHtml = a => `<h3 class="sec-t">Fotos do grupo</h3>${albumCard(a)}`;
 function albumRender() { const c = $('album'), a = S.acts.find(x => x.id === S.group); if (c && a) c.outerHTML = albumCard(a); }
-// ---------- Vídeos no álbum: até 60 s; vídeos grandes ou .mov são convertidos para um mp4 leve no próprio aparelho ----------
+// ---------- Vídeos no álbum: até 60 s. Até 45 MB vai direto (inclusive .mov do iPhone, que tem o mesmo conteúdo de um mp4);
+// maior que isso, o próprio aparelho deixa mais leve antes de enviar ----------
+const avisoErro = m => Object.assign(new Error(m), {nosso: true}); // mensagem já pronta para a pessoa
+const ehVideo = f => f.type.startsWith('video/') || (!f.type && /\.(mov|mp4|m4v|webm)$/i.test(f.name));
 const VIDEO_MAX_S = 60, VIDEO_MAX_MB = 45;
 function metaVideo(url) {
   return new Promise((ok, no) => { const v = document.createElement('video'); v.preload = 'metadata'; v.muted = true; v.playsInline = true;
-    v.onloadedmetadata = () => ok(v); v.onerror = () => no(new Error('Não consegui abrir este vídeo.')); v.src = url; });
+    v.onloadedmetadata = () => ok(v); v.onerror = () => no(avisoErro('Não consegui abrir este vídeo.')); v.src = url; });
 }
-async function capaVideo(url) {
-  const v = await metaVideo(url);
-  await new Promise(r => { v.onseeked = r; v.currentTime = Math.min(0.6, (v.duration || 1) / 2); setTimeout(r, 3000); });
-  const esc = Math.min(1, 900 / Math.max(v.videoWidth, v.videoHeight)), cv = document.createElement('canvas');
-  cv.width = Math.round(v.videoWidth * esc); cv.height = Math.round(v.videoHeight * esc);
-  cv.getContext('2d').drawImage(v, 0, 0, cv.width, cv.height);
+async function capaVideo(url) { // se a capa falhar, o vídeo é enviado mesmo assim
+  const cv = document.createElement('canvas'); cv.width = 720; cv.height = 900;
+  try {
+    const v = await metaVideo(url); v.preload = 'auto';
+    await Promise.race([v.play().then(() => v.pause()).catch(() => {}), new Promise(r => setTimeout(r, 3000))]); // no iPhone, só depois de tocar há imagem
+    await new Promise(r => { v.onseeked = r; v.currentTime = Math.min(0.6, (v.duration || 1) / 2); setTimeout(r, 3000); });
+    const esc = Math.min(1, 900 / Math.max(v.videoWidth, v.videoHeight));
+    cv.width = Math.round(v.videoWidth * esc) || 720; cv.height = Math.round(v.videoHeight * esc) || 900;
+    cv.getContext('2d').drawImage(v, 0, 0, cv.width, cv.height);
+  } catch (e) {}
   return await new Promise(r => cv.toBlob(r, 'image/jpeg', 0.82));
 }
-async function comprimeVideo(url, prog) {
-  const v = await metaVideo(url); v.muted = false;
+// O celular só deixa tocar o vídeo com som logo depois de um toque: por isso a pergunta vem aqui dentro
+async function comprimeVideo(url, mb, prog) {
+  const mime = ['video/mp4;codecs=avc1', 'video/mp4', 'video/webm;codecs=vp9', 'video/webm'].find(m => window.MediaRecorder && MediaRecorder.isTypeSupported(m));
+  const falha = `Este aparelho não consegue diminuir o vídeo. Corte um trecho mais curto (até ${VIDEO_MAX_MB} MB) e envie de novo.`;
+  if (!mime || !HTMLCanvasElement.prototype.captureStream) throw avisoErro(falha);
+  const v = await metaVideo(url);
+  if (!await confirma(`Este vídeo tem ${mb} MB, e o máximo é ${VIDEO_MAX_MB} MB. Posso deixá-lo mais leve agora: leva uns ${Math.ceil(v.duration)} segundos, com a tela aberta.`, 'Preparar vídeo')) return null;
   const esc = Math.min(1, 1280 / Math.max(v.videoWidth, v.videoHeight)), w = Math.round(v.videoWidth * esc / 2) * 2, h = Math.round(v.videoHeight * esc / 2) * 2;
   const cv = document.createElement('canvas'); cv.width = w; cv.height = h; const cx = cv.getContext('2d');
   const stream = cv.captureStream(30);
-  let ac = null;
-  try { ac = new (window.AudioContext || window.webkitAudioContext)(); const dst = ac.createMediaStreamDestination(); ac.createMediaElementSource(v).connect(dst); dst.stream.getAudioTracks().forEach(t => stream.addTrack(t)); } catch (e) {}
-  const mime = ['video/mp4;codecs=avc1', 'video/mp4', 'video/webm;codecs=vp9', 'video/webm'].find(m => window.MediaRecorder && MediaRecorder.isTypeSupported(m));
-  if (!mime) throw new Error('Este aparelho não consegue preparar o vídeo. Tente um vídeo menor que ' + VIDEO_MAX_MB + ' MB.');
-  const rec = new MediaRecorder(stream, {mimeType: mime, videoBitsPerSecond: 2500000, audioBitsPerSecond: 96000}), partes = [];
-  rec.ondataavailable = e => e.data.size && partes.push(e.data);
-  const fim = new Promise(r => rec.onstop = r);
-  rec.start(1000); await v.play();
-  await new Promise(r => { const passo = () => { if (v.ended) return r(); cx.drawImage(v, 0, 0, w, h); prog(v.currentTime / v.duration); (v.requestVideoFrameCallback ? v.requestVideoFrameCallback(passo) : requestAnimationFrame(passo)); }; v.onended = r; passo(); });
-  rec.stop(); await fim; try { ac?.close(); } catch (e) {}
-  return new Blob(partes, {type: mime.split(';')[0]});
+  let ac = null, vigia;
+  v.muted = false; v.style.cssText = 'position:fixed;left:0;top:0;width:2px;height:2px;opacity:.01;pointer-events:none'; document.body.append(v);
+  try {
+    try { ac = new (window.AudioContext || window.webkitAudioContext)(); ac.resume?.(); const dst = ac.createMediaStreamDestination(); ac.createMediaElementSource(v).connect(dst); dst.stream.getAudioTracks().forEach(t => stream.addTrack(t)); } catch (e) {}
+    try { await v.play(); } catch (e) { v.muted = true; await v.play(); } // sem som é melhor do que não enviar
+    const rec = new MediaRecorder(stream, {mimeType: mime, videoBitsPerSecond: 2500000, audioBitsPerSecond: 96000}), partes = [];
+    rec.ondataavailable = e => e.data.size && partes.push(e.data);
+    const fim = new Promise(r => rec.onstop = r);
+    rec.start(1000);
+    await new Promise((ok, no) => {
+      let ult = -1, quando = Date.now();
+      vigia = setInterval(() => { if (v.currentTime !== ult) { ult = v.currentTime; quando = Date.now(); } else if (Date.now() - quando > 12000) no(avisoErro('O preparo do vídeo parou. Deixe a tela aberta e tente de novo, ou corte um trecho mais curto.')); }, 1000);
+      const passo = () => { if (v.ended) return ok(); cx.drawImage(v, 0, 0, w, h); prog(v.currentTime / v.duration); (v.requestVideoFrameCallback ? v.requestVideoFrameCallback(passo) : requestAnimationFrame(passo)); };
+      v.onended = ok; passo();
+    });
+    rec.stop(); await fim;
+    return new Blob(partes, {type: mime.split(';')[0]});
+  } catch (e) { throw e.nosso ? e : avisoErro(falha); }
+  finally { clearInterval(vigia); v.pause(); v.remove(); try { ac?.close(); } catch (e) {} }
 }
 async function enviaFotos(inp) {
   const a = S.acts.find(x => x.id === S.group); if (!a) return;
-  let files = [...inp.files].filter(f => f.type.startsWith('image/') || f.type.startsWith('video/')); inp.value = '';
+  const todos = [...inp.files]; let files = todos.filter(f => f.type.startsWith('image/') || ehVideo(f)); inp.value = '';
+  if (todos.length && !files.length) return toast('Este tipo de arquivo não é aceito. Envie uma foto ou um vídeo.', true);
   const resta = ALBUM_MAX - S.fotos.filter(f => f.user_id === S.user.id).length;
   if (!files.length || resta <= 0) return;
   if (files.length > resta) { toast(`Você pode enviar só mais ${resta}. Vou enviar os ${resta} primeiros.`); files = files.slice(0, resta); }
@@ -3106,16 +3127,17 @@ async function enviaFotos(inp) {
     const base = `${a.id}/${S.user.id}/${Date.now()}-${Math.random().toString(36).slice(2, 8)}`, subidos = [];
     try {
       let reg;
-      if (f.type.startsWith('video/')) {
+      if (ehVideo(f)) {
         const url = URL.createObjectURL(f);
         try {
           const v = await metaVideo(url);
-          if (v.duration > VIDEO_MAX_S + 1) throw new Error(`O vídeo tem ${Math.round(v.duration)} s. O máximo é ${VIDEO_MAX_S} segundos: corte no celular e envie de novo.`);
-          let blob = f, tipo = f.type;
-          if (f.size > VIDEO_MAX_MB * 1048576 || !/^video\/(mp4|webm)$/.test(f.type)) {
-            blob = await comprimeVideo(url, p => { S.albumEnv = `Preparando o vídeo${n}... ${Math.round(p * 100)}% (deixe a tela aberta)`; albumRender(); });
+          if (v.duration > VIDEO_MAX_S + 1) throw avisoErro(`O vídeo tem ${Math.round(v.duration)} s. O máximo é ${VIDEO_MAX_S} segundos: corte no celular e envie de novo.`);
+          let tipo = f.type === 'video/webm' || /\.webm$/i.test(f.name) ? 'video/webm' : 'video/mp4', blob = new Blob([f], {type: tipo});
+          if (f.size > VIDEO_MAX_MB * 1048576) {
+            blob = await comprimeVideo(url, Math.round(f.size / 1048576), p => { S.albumEnv = `Preparando o vídeo${n}... ${Math.round(p * 100)}% (deixe a tela aberta)`; albumRender(); });
+            if (!blob) continue; // a pessoa desistiu
             tipo = blob.type;
-            if (blob.size > 50 * 1048576) throw new Error('O vídeo ficou grande demais. Tente um trecho mais curto.');
+            if (blob.size > 50 * 1048576) throw avisoErro('O vídeo ficou grande demais. Tente um trecho mais curto.');
           }
           S.albumEnv = `Enviando o vídeo${n}...`; albumRender();
           const capa = await capaVideo(url);
@@ -3132,7 +3154,7 @@ async function enviaFotos(inp) {
       const {error: e2} = await sb.from('album_fotos').insert(reg);
       if (e2) throw e2;
       ok++;
-    } catch (e) { if (subidos.length) await sb.storage.from('album').remove(subidos); toast('Não foi possível enviar: ' + pt(e.message), true); break; }
+    } catch (e) { if (subidos.length) await sb.storage.from('album').remove(subidos); toast(e.nosso ? e.message : 'Não foi possível enviar: ' + pt(e.message), true); break; }
   }
   S.albumEnv = null; await loadFotos(a.id); albumRender();
   if (ok) toast(ok === 1 ? 'Adicionado ao álbum.' : ok + ' itens adicionados ao álbum.');
